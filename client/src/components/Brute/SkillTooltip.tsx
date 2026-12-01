@@ -104,7 +104,7 @@ export const SkillTooltip = ({
                     verticalAlign: 'middle',
                   }} src={`/images/stats/${stat}.webp`} />
                   {modifier.opponent ? t(`opponent-${stat}`) : t(statName(stat))}
-                  {(typeof modifier.weaponType !== 'undefined') && ` (${modifier.weaponType ? t('weaponType', { type: modifier.weaponType }) : t('noWeaponType')})`}
+                  {(typeof modifier.weaponType !== 'undefined') && ` (${modifier.weaponType ? t('weaponType', { type: t(modifier.weaponType) }) : t('noWeaponType')})`}
                   {modifier.details && ` ${t(modifier.details)}`}
                 </Text>
               )}
@@ -133,7 +133,7 @@ export const SkillTooltip = ({
                     verticalAlign: 'middle',
                   }} src={`/images/stats/${stat}.webp`} />
                   {modifier.opponent ? t(`opponent-${stat}`) : t(statName(stat))}
-                  {(typeof modifier.weaponType !== 'undefined') && ` (${modifier.weaponType ? t('weaponType', { type: modifier.weaponType }) : t('noWeaponType')})`}
+                  {(typeof modifier.weaponType !== 'undefined') && ` (${modifier.weaponType ? t('weaponType', { type: t(modifier.weaponType) }) : t('noWeaponType')})`}
                   {modifier.details && ` ${t(modifier.details)}`}
                 </Text>
               )}
