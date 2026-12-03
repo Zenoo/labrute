@@ -1,5 +1,5 @@
 {
-  "createForEvent": "Create a brute for {{event}}",
+  "createForEvent": "Crea un Bruto da {{event}}",
   "loginError": "Login error",
   "loginSuccess": "Login success",
   "pleaseLogin": "Please login before creating a Brute",
