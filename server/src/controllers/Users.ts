@@ -1,5 +1,5 @@
 import {
-  AchievementData, BanBrowserRequest, BanFingerprintRequest,
+  AchievementData, BanBrowserRequest, BanFingerprintRequest, BanReason,
   CalculatedLevelUpStats, EditSharedBrowserRequest, ExpectedError,
   ForbiddenError,
   GetSharedBrowserResponse,
@@ -971,7 +971,9 @@ export const Users = {
     try {
       const authed = await auth(prisma, req, { admin: true });
 
-      if (!isUuid(req.body.userId) || !req.body.reason) {
+      // Only Eternaltwin can create a ban that an account enable event can lift.
+      if (!isUuid(req.body.userId) || !req.body.reason
+        || req.body.reason === BanReason.ETERNALTWIN_DISABLED) {
         throw new InvalidAPIUseError(authed, translate('invalidParameters', authed));
       }
 

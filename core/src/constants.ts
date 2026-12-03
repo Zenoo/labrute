@@ -191,6 +191,7 @@ export enum BanReason {
   MULTIPLE_ACCOUNTS = 'multipleAccounts',
   API_ABUSE = 'apiAbuse',
   UNWELCOME_BEHAVIOR = 'unwelcomeBehavior',
+  ETERNALTWIN_DISABLED = 'eternaltwin_disabled',
 }
 
 export const FightLogTemplateCount = 48;

@@ -1,5 +1,6 @@
 [backend]
 store = "Postgres"
+oauth_client = "Mock"
 
 [postgres]
 # Database name
@@ -10,3 +11,8 @@ port = 5433
 
 [opentelemetry]
 enabled = false
+
+[seed.app.brute_dev]
+# Fresh databases need the webhook channel and OAuth client to share an ID.
+id = "cc6b641b-bf32-4bdc-8d76-5abc2371591e"
+event_stream_uri = "http://localhost:9000/api/eternaltwin/events"

@@ -186,9 +186,11 @@ export const UserView = () => {
                   onChange={(e) => setBanReason(e.target.value)}
                   sx={{ m: 1 }}
                 >
-                  {Object.values(BanReason).map((reason) => (
-                    <MenuItem key={reason} value={reason}>{t(`banReason.${reason}`)}</MenuItem>
-                  ))}
+                  {Object.values(BanReason)
+                    .filter((reason) => reason !== BanReason.ETERNALTWIN_DISABLED)
+                    .map((reason) => (
+                      <MenuItem key={reason} value={reason}>{t(`banReason.${reason}`)}</MenuItem>
+                    ))}
                 </Select>
                 <FantasyButton
                   onClick={banUser}

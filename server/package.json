@@ -25,9 +25,9 @@
     "run:fixErroredBonuses": "pnpm compile && node ./lib/scripts/fixErroredBonuses.js"
   },
   "dependencies": {
-    "@eternaltwin/client-node": "^0.16.4",
-    "@eternaltwin/core": "^0.16.0",
-    "@eternaltwin/oauth-client-http": "^0.16.1",
+    "@eternaltwin/client-node": "0.17.3",
+    "@eternaltwin/core": "0.17.3",
+    "@eternaltwin/oauth-client-http": "0.17.3",
     "@labrute/core": "workspace:*",
     "@labrute/prisma": "workspace:*",
     "@opentelemetry/api": "^1.9.0",

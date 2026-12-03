@@ -15,6 +15,7 @@ import { lockMiddleware } from './utils/middlewares/locks.js';
 import { readyCheck } from './utils/middlewares/readyCheck.js';
 import { ServerState } from './utils/ServerState.js';
 import { securityCheck } from './utils/middlewares/securityCheck.js';
+import { initEternaltwinEvents } from './controllers/EternaltwinEvents.js';
 
 export function main(cx: ServerContext) {
   cx.logger.info(`Server started (v${Version})`);
@@ -24,6 +25,9 @@ export function main(cx: ServerContext) {
 
   // Trust the reverse proxy so req.secure/protocol reflect the external TLS connection.
   app.set('trust proxy', cx.config.isProduction);
+
+  // The webhook authenticates independently of the browser and game middleware.
+  initEternaltwinEvents(app, cx);
 
   // Cookie parser
   app.use(cookieParser(cx.config.cookieSecret));

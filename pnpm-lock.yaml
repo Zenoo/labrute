@@ -174,8 +174,8 @@ importers:
         specifier: ^9.39.4
         version: 9.39.4
       '@eternaltwin/cli':
-        specifier: ^0.16.0
-        version: 0.16.4
+        specifier: 0.17.3
+        version: 0.17.3
       '@types/node':
         specifier: ^18.11.15
         version: 18.19.127
@@ -379,14 +379,14 @@ importers:
   server:
     dependencies:
       '@eternaltwin/client-node':
-        specifier: ^0.16.4
-        version: 0.16.4(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)
+        specifier: 0.17.3
+        version: 0.17.3(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)
       '@eternaltwin/core':
-        specifier: ^0.16.0
-        version: 0.16.4
+        specifier: 0.17.3
+        version: 0.17.3
       '@eternaltwin/oauth-client-http':
-        specifier: ^0.16.1
-        version: 0.16.4(supports-color@8.1.1)
+        specifier: 0.17.3
+        version: 0.17.3(supports-color@8.1.1)
       '@labrute/core':
         specifier: workspace:*
         version: link:../core
@@ -886,48 +886,48 @@ packages:
     resolution: {integrity: sha512-43/qtrDUokr7LJqoF2c3+RInu/t4zfrpYdoSDfYyhg52rwLV6TnOvdG4fXm7IkSB3wErkcmJS9iEhjVtOSEjjA==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
 
-  '@eternaltwin/cli@0.16.4':
-    resolution: {integrity: sha512-Q6jiHzhdCnNDh+OU3ODKx754qRK5tejMBlbmm3uX+me90bIcVVdEiYunWPMMCZSowyUkww3YbFO7FLw37aQxjw==}
+  '@eternaltwin/cli@0.17.3':
+    resolution: {integrity: sha512-754/dozHiwkUQxM/Do2sLQVxav4pzexUb6eFvqm8nJg2umGMMF+BhasuH5Qxbu+jtvv1GdDVf+6ojO3z8fnvOA==}
     engines: {node: '>=14.13.1'}
     hasBin: true
 
-  '@eternaltwin/client-node@0.16.4':
-    resolution: {integrity: sha512-viGtJ1sTcod9YGH6x8YG5KfNc12iA0pWDLbJbqEqSJTlJOlyz8zPRuzrz19ap+GKTfVJgu62LV1A2UTsf2J7IQ==}
+  '@eternaltwin/client-node@0.17.3':
+    resolution: {integrity: sha512-rkKEnqAwsXbN5L7szj5AG0Ud8Yx4DE7pJcIMXu4gjib9mxbPklvTulqmOa4QO2CSH36Wtu2ZBT28G5x1NLmLog==}
     engines: {node: '>=14.13.1'}
 
-  '@eternaltwin/core@0.16.4':
-    resolution: {integrity: sha512-Yo5iEH1ZnZUFxxG7sM3TybJp6kym0dYPAILKCX+EbNRIEBjaliKHcN3tFbJfmaTboL1kyOn2i5WKCFBinQrIEw==}
+  '@eternaltwin/core@0.17.3':
+    resolution: {integrity: sha512-vzPvJDtw91AQOmcYXpIZPp6xay7RDay0S5nCxygNzTlVITaO7kLvcdw8bm3bUk9F69JQmd+d8xUDdgpFWfje2Q==}
     engines: {node: '>=14.13.1'}
 
-  '@eternaltwin/exe-x86_64-apple-darwin@0.16.4':
-    resolution: {integrity: sha512-Am9kNN39KAkW+vHIdcsSlWHM0lTy2qxp1J6nIDWc7z32Fur4JKbi+xWH0yRWzanHELqo2u4rGs05DYhPRrylUQ==}
+  '@eternaltwin/exe-x86_64-apple-darwin@0.17.3':
+    resolution: {integrity: sha512-ID0P96+YCNQ4JuL/gW0JXVRfoxD0CvEZmN/i9kZVGqO66WwO3yR9SZnpdlWihS9yecGyzUS0m0cH9W5UK1HBoA==}
     cpu: [x64]
     os: [darwin]
     hasBin: true
 
-  '@eternaltwin/exe-x86_64-pc-windows-gnu@0.16.4':
-    resolution: {integrity: sha512-DGkwHQkGITqZKdAMuBubvXz4lDraW8EKdg8c4CfqMIziyaZfnAr7rNfeFU7Tra5IRjHWQHQjsFdGVPzM+6Bu6A==}
+  '@eternaltwin/exe-x86_64-pc-windows-gnu@0.17.3':
+    resolution: {integrity: sha512-zUjgUnn0u3eHcdnLG1iTRPCRP8dGMjZmvi/ZMBnoaRK+iYNh/fzyyZYmj6Xh7vlY5HxDRp82sjq+H7B/FtM7Hg==}
     cpu: [x64]
     os: [win32]
     hasBin: true
 
-  '@eternaltwin/exe-x86_64-unknown-linux-gnu@0.16.4':
-    resolution: {integrity: sha512-oukunf7ork5/tOiktAX5i12UB0JzFtSxL/955rafnSZ+ewwK86qA4dgou/uxT1zONPvSoIU/anRRCKln38j4yA==}
+  '@eternaltwin/exe-x86_64-unknown-linux-gnu@0.17.3':
+    resolution: {integrity: sha512-rRbZY+bIl6+fVGhK7ZVdDNP1gM3W18DcVDRo0D6gDAU5k/WETsNcbhC/lXBbldmKYTtMeORtg/NxzKxJP3G8jw==}
     cpu: [x64]
     os: [linux]
     hasBin: true
 
-  '@eternaltwin/exe-x86_64-unknown-linux-musl@0.16.4':
-    resolution: {integrity: sha512-P33P4yAKE+NK3bPB3tIkHICo1Jtknum/K9rg7VHWaj0nvDJZy6isVg7HEtVDN+ChjVA5PTfDry1TJ+CBGAOj6g==}
+  '@eternaltwin/exe-x86_64-unknown-linux-musl@0.17.3':
+    resolution: {integrity: sha512-lyKwJaMPfuieLWliio6PTDQqSH/4NFgRhtG0sfh253nQYEf36qkQD7f8xcZEASSBoFlHgXvz8Gouic8jQffGow==}
     cpu: [x64]
     os: [linux]
     hasBin: true
 
-  '@eternaltwin/exe@0.16.4':
-    resolution: {integrity: sha512-4pbFFzsCapGRC3UPIzW9M1Wprb0eTcZU6j+Lp4sFC1G7HFKSD/K15ruK7SRqe7vSBKcVAxOBboJLWZDiSlN0lg==}
+  '@eternaltwin/exe@0.17.3':
+    resolution: {integrity: sha512-1IRVPIZWZovls2vNJ5JEhRsS8Ft7d1ndvtyl4eJh1ugvB70Rr7g1LqQyzs8sdabxsUGptbNKair+FlOFtDDu/Q==}
 
-  '@eternaltwin/oauth-client-http@0.16.4':
-    resolution: {integrity: sha512-TpxHd4RyGbdC3LStQ/IVdLN5KMS9pBYjavBflRD+jaSY2nG7JWQNjvGRVLvu4fA+K+RSUlVTVGzINwZRqYdnJQ==}
+  '@eternaltwin/oauth-client-http@0.17.3':
+    resolution: {integrity: sha512-hip5afjJZDGWbxWO11KAzdDLJpDS/KPRvbAjV8qGu1mRxvQMlXampzrWnSlTjzZ2Y3YdBDZ4giG+sAlRneKyFA==}
     engines: {node: '>=14.13.1'}
 
   '@fingerprintjs/fingerprintjs@5.2.0':
@@ -1737,6 +1737,9 @@ packages:
   '@types/jws@3.2.11':
     resolution: {integrity: sha512-OOaTrLV6XdF1XvBgMeH1MjNuOaGCrRZWNSIds1AQaRgLdOWlAk2yMsfrJn+ekLgUow3xksWIM231lyFab7mHHw==}
 
+  '@types/methods@1.1.4':
+    resolution: {integrity: sha512-ymXWVrDiCxTBE3+RIrrP533E70eA+9qu7zdWoHuOmGujkYtzf4HQF96b8nwHLqhuf4ykX61IGRIB38CC6/sImQ==}
+
   '@types/mime@1.3.5':
     resolution: {integrity: sha512-/pyBZWSLD2n0dcHE3hq8s8ZvcETHtEuF+3E7XVt0Ig2nvsVQXdghHVcEkIWjy9A0wKfTn97a/PSDYohKIlnP/w==}
 
@@ -1792,8 +1795,8 @@ packages:
   '@types/serve-static@1.15.10':
     resolution: {integrity: sha512-tRs1dB+g8Itk72rlSI2ZrW6vZg0YrLI81iQSTkMmOqnqCaNr/8Ek4VwWcN5vZgCYWbg/JJSGBlUaYGAOP73qBw==}
 
-  '@types/superagent@4.1.24':
-    resolution: {integrity: sha512-mEafCgyKiMFin24SDzWN7yAADt4gt6YawFiNMp0QS5ZPboORfyxFt0s3VzJKhTaKg9py/4FUmrHLTNfJKt9Rbw==}
+  '@types/superagent@8.1.11':
+    resolution: {integrity: sha512-KA7srSW/HENDtOw9DOqaFLgWuMqN9WgjEw62lh9dpvRaZDkhdOkazASd7X7i2eMUYLHa1U37ZttnePsH5zTDHw==}
 
   '@types/ws@8.18.1':
     resolution: {integrity: sha512-ThVF6DCVhA8kUGy+aazFQ4kXQ7E1Ty7A3ypFOe0IcJV8O/M511G99AW24irKrW56Wt44yG9+ij8FaqoBGkuBXg==}
@@ -2912,8 +2915,9 @@ packages:
     resolution: {integrity: sha512-buewHzMvYL29jdeQTVILecSaZKnt/RJWjoZCF5OW60Z67/GmSLBkOFM7qh1PI3zFNtJbaZL5eQu1vLfazOwj4g==}
     engines: {node: '>=12.20.0'}
 
-  formidable@2.1.5:
-    resolution: {integrity: sha512-Oz5Hwvwak/DCaXVVUtPn4oLMLLy1CdclLKO1LFgU7XzDpVMUU5UjlSLpGMocyQNNk8F6IJW9M/YdooSn2MRI+Q==}
+  formidable@3.5.4:
+    resolution: {integrity: sha512-YikH+7CUTOtP44ZTnUhR7Ic2UASBPOqmaRkRKxRbywPTe5VxF7RRCck4af9wutiZ/QKM5nME9Bie2fFaPz5Gug==}
+    engines: {node: '>=14.0.0'}
 
   forwarded-parse@2.1.2:
     resolution: {integrity: sha512-alTFZZQDKMporBH77856pXgzhEzaUVmLCDk+egLgIgHst3Tpndzz8MnKe+GzRJRfvVdn69HhpW7cmXzvtLvJAw==}
@@ -3315,16 +3319,16 @@ packages:
   keyv@4.5.4:
     resolution: {integrity: sha512-oxVHkHR/EJf2CNXnWxRLW6mg7JyCCUcG0DtEGmL2ctUo1PNTin1PUil+r/+4r5MpVgC/fn1kjsx7mjSujKqIpw==}
 
-  kryo-json@0.15.1:
-    resolution: {integrity: sha512-UINgEsW/cIPJhTo+tolB7xFNJn6UUURgkAJjoqd/vhFTPKwUn+4tczKdX5SSTZsSddWEalq6NUqjimfnXIFDaQ==}
+  kryo-json@0.16.1:
+    resolution: {integrity: sha512-PaDFgipa0TmR5cP9eCAw/Tz56NkCWYwQ1uSA3n4kP4WNtxaTtFe6MDItpKMI0G+wGWoD2eJVC2JNoSIg8chy7g==}
     engines: {node: '>=18.13.0'}
 
-  kryo-search-params@0.15.1:
-    resolution: {integrity: sha512-3nUQ6NUC40xoewmxdELP1H3zrIB8mD4BGtTKlDhbmABlE24NSZu8p/bYR3eBJOh0QSkXG2wOcZrNhbgvr5O8Kg==}
+  kryo-search-params@0.16.1:
+    resolution: {integrity: sha512-RGdWr+nQBbpas/XnaZJ/5Lj/kjId9RoS7+EBII9l3QY6jGzVUi8r0v27SQp32J0OwFinD2FelTgDXtgW+q/MYg==}
     engines: {node: '>=18.13.0'}
 
-  kryo@0.15.3:
-    resolution: {integrity: sha512-C7szw3MPeRdmlsjKthiQdO7t79zHmVOCNK7LMYjlH812Vef4Rdw1lKTvKm/F7RNZ0C84Sh6KKp9gKoasm6BKnw==}
+  kryo@0.16.1:
+    resolution: {integrity: sha512-noMmNm5Jg45ifyOktpdg+XZZwQvXnzsS/p5rMjfeYjg4h1W9dHbMQNr2DWQAkFbgoia4DNeN2icfOqfxyL9JEw==}
     engines: {node: '>=18.13.0'}
 
   labrute-pixi-fighter@1.0.20:
@@ -3807,12 +3811,12 @@ packages:
     resolution: {integrity: sha512-6YHEFRL9mfgcAvql/XhwTvf5jKcOiiupt2FiJxHkiX1z4j7WL8J/jRHYLluORvc1XxB5rV20KoeK00gVJamspg==}
     engines: {node: '>=0.6'}
 
-  qs@6.15.3:
-    resolution: {integrity: sha512-O9gl3zCl5h5blw1KGUzQKhA5oUXSl8rwUIM5o0S3nCXMliSvy5Dzx7/DJcI+SwgICv+IneSZwhBh1oSyEHA71A==}
-    engines: {node: '>=0.6'}
-
   qs@6.16.2:
     resolution: {integrity: sha512-VYdnB5S7/0IeXzBacUtwNAaM6d7Y/PgYnNC7bJCI6meqA/OgnsQbZMtVW8Dt2D1PHgbHGtYmhSoEIgvt7xZ2ZA==}
+    engines: {node: '>=0.6'}
+
+  qs@6.17.1:
+    resolution: {integrity: sha512-jd3COkaKVgGUW+ZHyEHCG9bH7RoaaiWuMgzsIBjUMVjLAaWGWpoUAVwljVvBHxRu/2qEHnadLGZrkutYUBPQJA==}
     engines: {node: '>=0.6'}
 
   range-parser@1.2.1:
@@ -4172,10 +4176,9 @@ packages:
   stylis@4.2.0:
     resolution: {integrity: sha512-Orov6g6BB1sDfYgzWfTHDOxamtX1bE/zo104Dh9e6fqJ3PooipYyfJ0pUmrZO2wAvO8YbEyeFrkV91XTsGMSrw==}
 
-  superagent@8.1.2:
-    resolution: {integrity: sha512-6WTxW1EB6yCxV5VFOIPQruWGHqc3yI7hEmZK6h+pyk69Lk/Ut7rLUY6W/ONF2MjBuGjvmMiIpsrVJ2vjrHlslA==}
-    engines: {node: '>=6.4.0 <13 || >=14'}
-    deprecated: Please upgrade to superagent v10.2.2+, see release notes at https://github.com/forwardemail/superagent/releases/tag/v10.2.2 - maintenance is supported by Forward Email @ https://forwardemail.net
+  superagent@10.4.2:
+    resolution: {integrity: sha512-u+PFV+VKiAKKzJqnCvveNya3N+pR/8jUZs/ek6jRfE41fpSCNdFY61L7NYmSgB6I9TTFM50ywoPXRKgw2k3wKw==}
+    engines: {node: '>=14.18.0'}
 
   supports-color@7.2.0:
     resolution: {integrity: sha512-qpCAvRl9stuOHveKsn7HncJRvv501qIacKzQlO/+Lwxc9+0q2wLyv4Dfvt80/DPn2pqOBsJdDiogXGR9+OvwRw==}
@@ -5265,70 +5268,71 @@ snapshots:
       '@eslint/core': 0.17.0
       levn: 0.4.1
 
-  '@eternaltwin/cli@0.16.4':
+  '@eternaltwin/cli@0.17.3':
     dependencies:
-      '@eternaltwin/exe': 0.16.4
+      '@eternaltwin/exe': 0.17.3
       foreground-child: 3.3.1
       tslib: 2.8.1
 
-  '@eternaltwin/client-node@0.16.4(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)':
+  '@eternaltwin/client-node@0.17.3(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)':
     dependencies:
-      '@eternaltwin/core': 0.16.4
+      '@eternaltwin/core': 0.17.3
       '@types/jsonwebtoken': 9.0.10
       axios: 1.20.0(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)
       jsonwebtoken: 9.0.3
-      kryo: 0.15.3
-      kryo-json: 0.15.1
-      kryo-search-params: 0.15.1
+      kryo: 0.16.1
+      kryo-json: 0.16.1
+      kryo-search-params: 0.16.1
       tslib: 2.8.1
       url-join: 5.0.0
     transitivePeerDependencies:
       - debug
       - supports-color
 
-  '@eternaltwin/core@0.16.4':
+  '@eternaltwin/core@0.17.3':
     dependencies:
       '@types/jsonwebtoken': 9.0.10
       jsonwebtoken: 9.0.3
-      kryo: 0.15.3
+      kryo: 0.16.1
+      kryo-json: 0.16.1
       rxjs: 7.8.2
       tslib: 2.8.1
 
-  '@eternaltwin/exe-x86_64-apple-darwin@0.16.4':
+  '@eternaltwin/exe-x86_64-apple-darwin@0.17.3':
     optional: true
 
-  '@eternaltwin/exe-x86_64-pc-windows-gnu@0.16.4':
+  '@eternaltwin/exe-x86_64-pc-windows-gnu@0.17.3':
     optional: true
 
-  '@eternaltwin/exe-x86_64-unknown-linux-gnu@0.16.4':
+  '@eternaltwin/exe-x86_64-unknown-linux-gnu@0.17.3':
     optional: true
 
-  '@eternaltwin/exe-x86_64-unknown-linux-musl@0.16.4':
+  '@eternaltwin/exe-x86_64-unknown-linux-musl@0.17.3':
     optional: true
 
-  '@eternaltwin/exe@0.16.4':
+  '@eternaltwin/exe@0.17.3':
     dependencies:
       furi: 3.0.0
       tslib: 2.8.1
     optionalDependencies:
-      '@eternaltwin/exe-x86_64-apple-darwin': 0.16.4
-      '@eternaltwin/exe-x86_64-pc-windows-gnu': 0.16.4
-      '@eternaltwin/exe-x86_64-unknown-linux-gnu': 0.16.4
-      '@eternaltwin/exe-x86_64-unknown-linux-musl': 0.16.4
+      '@eternaltwin/exe-x86_64-apple-darwin': 0.17.3
+      '@eternaltwin/exe-x86_64-pc-windows-gnu': 0.17.3
+      '@eternaltwin/exe-x86_64-unknown-linux-gnu': 0.17.3
+      '@eternaltwin/exe-x86_64-unknown-linux-musl': 0.17.3
 
-  '@eternaltwin/oauth-client-http@0.16.4(supports-color@8.1.1)':
+  '@eternaltwin/oauth-client-http@0.17.3(supports-color@8.1.1)':
     dependencies:
-      '@eternaltwin/core': 0.16.4
+      '@eternaltwin/core': 0.17.3
       '@types/auth-header': 1.0.6
       '@types/jsonwebtoken': 9.0.10
       '@types/jws': 3.2.11
-      '@types/superagent': 4.1.24
+      '@types/superagent': 8.1.11
       auth-header: 1.0.0
       jsonwebtoken: 9.0.3
       jws: 4.0.1
-      kryo: 0.15.3
-      kryo-json: 0.15.1
-      superagent: 8.1.2(supports-color@8.1.1)
+      kryo: 0.16.1
+      kryo-json: 0.16.1
+      superagent: 10.4.2(supports-color@8.1.1)
       tslib: 2.8.1
     transitivePeerDependencies:
       - supports-color
@@ -6157,6 +6161,8 @@ snapshots:
     dependencies:
       '@types/node': 20.19.41
 
+  '@types/methods@1.1.4': {}
+
   '@types/mime@1.3.5': {}
 
   '@types/ms@2.1.0': {}
@@ -6217,10 +6223,12 @@ snapshots:
       '@types/node': 20.19.41
       '@types/send': 0.17.6
 
-  '@types/superagent@4.1.24':
+  '@types/superagent@8.1.11':
     dependencies:
       '@types/cookiejar': 2.1.5
+      '@types/methods': 1.1.4
       '@types/node': 20.19.41
+      form-data: 4.0.6
 
   '@types/ws@8.18.1':
     dependencies:
@@ -7619,12 +7627,11 @@ snapshots:
     dependencies:
       fetch-blob: 3.2.0
 
-  formidable@2.1.5:
+  formidable@3.5.4:
     dependencies:
       '@paralleldrive/cuid2': 2.3.1
       dezalgo: 1.0.4
       once: 1.4.0
-      qs: 6.15.3
 
   forwarded-parse@2.1.2: {}
 
@@ -8040,16 +8047,18 @@ snapshots:
     dependencies:
       json-buffer: 3.0.1
 
-  kryo-json@0.15.1:
+  kryo-json@0.16.1:
     dependencies:
-      kryo: 0.15.3
+      kryo: 0.16.1
 
-  kryo-search-params@0.15.1:
+  kryo-search-params@0.16.1:
     dependencies:
-      kryo: 0.15.3
-      kryo-json: 0.15.1
+      kryo: 0.16.1
+      kryo-json: 0.16.1
 
-  kryo@0.15.3: {}
+  kryo@0.16.1:
+    dependencies:
+      tslib: 2.8.1
 
   labrute-pixi-fighter@1.0.20(pixi.js@8.19.0):
     dependencies:
@@ -8476,12 +8485,12 @@ snapshots:
     dependencies:
       side-channel: 1.1.0
 
-  qs@6.15.3:
+  qs@6.16.2:
     dependencies:
       es-define-property: 1.0.1
       side-channel: 1.1.1
 
-  qs@6.16.2:
+  qs@6.17.1:
     dependencies:
       es-define-property: 1.0.1
       side-channel: 1.1.1
@@ -8912,18 +8921,17 @@ snapshots:
 
   stylis@4.2.0: {}
 
-  superagent@8.1.2(supports-color@8.1.1):
+  superagent@10.4.2(supports-color@8.1.1):
     dependencies:
       component-emitter: 1.3.1
       cookiejar: 2.1.4
       debug: 4.4.3(supports-color@8.1.1)
       fast-safe-stringify: 2.1.1
-      form-data: 4.0.5
-      formidable: 2.1.5
+      form-data: 4.0.6
+      formidable: 3.5.4
       methods: 1.1.2
       mime: 2.6.0
-      qs: 6.15.1
-      semver: 7.8.0
+      qs: 6.17.1
     transitivePeerDependencies:
       - supports-color
 

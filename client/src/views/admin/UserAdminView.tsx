@@ -312,9 +312,11 @@ export const UserAdminView = () => {
                       onChange={(e) => setBanReason(e.target.value)}
                       sx={{ m: 1 }}
                     >
-                      {Object.values(BanReason).map((reason) => (
-                        <MenuItem key={reason} value={reason}>{t(`user:banReason.${reason}`)}</MenuItem>
-                      ))}
+                      {Object.values(BanReason)
+                        .filter((reason) => reason !== BanReason.ETERNALTWIN_DISABLED)
+                        .map((reason) => (
+                          <MenuItem key={reason} value={reason}>{t(`user:banReason.${reason}`)}</MenuItem>
+                        ))}
                     </Select>
                     <Button
                       onClick={banUser}

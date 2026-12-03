@@ -1,10 +1,14 @@
 import type { User } from '@labrute/prisma';
-import { formatAppealCode } from '@labrute/core';
+import { BanReason, formatAppealCode } from '@labrute/core';
 import { translate } from '../translate.js';
 
 export const bannedAccountMessage = (user: Pick<User,
   'id' | 'lang' | 'banReason' | 'banAppealCode' | 'appealReference'
 >) => {
+  if (user.banReason === BanReason.ETERNALTWIN_DISABLED) {
+    return translate('deletedAccount', user);
+  }
+
   const code = formatAppealCode(user.id, user.banAppealCode, user.appealReference);
 
   return `${translate('bannedAccount', user, {

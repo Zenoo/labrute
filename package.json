@@ -52,7 +52,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.4",
-    "@eternaltwin/cli": "^0.16.0",
+    "@eternaltwin/cli": "0.17.3",
     "@types/node": "^18.11.15",
     "audiosprite": "^0.7.2",
     "concurrently": "^7.6.0",
