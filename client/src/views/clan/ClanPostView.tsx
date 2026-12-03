@@ -1,9 +1,15 @@
-import ClassicEditor from '@ckeditor/ckeditor5-build-classic';
+
 import { CKEditor } from '@ckeditor/ckeditor5-react';
 import { ClanGetThreadResponse } from '@labrute/core';
 import {
   Box, Paper, useTheme,
 } from '@mui/material';
+import {
+  Autoformat, BlockQuote, Bold, ClassicEditor, Essentials, Heading, Image, ImageCaption,
+  ImageInsertViaUrl, ImageStyle, ImageToolbar, Indent, Italic, Link as EditorLink, List, MediaEmbed,
+  Paragraph, PasteFromOffice, PictureEditing, Table, TableToolbar, TextTransformation,
+} from 'ckeditor5';
+import 'ckeditor5/ckeditor5.css';
 import React, {
   useEffect, useMemo, useState,
 } from 'react';
@@ -169,13 +175,36 @@ export const ClanPostView = () => {
           data={content}
           onChange={changeContent}
           config={{
-            // Doesn't work since there is a commonJS issue
-            // plugins: [Image],
-            // image: {
-            //   insert: {
-            //     integrations: ['url']
-            //   }
-            // },
+            licenseKey: import.meta.env.VITE_CKEDITOR_LICENSE_KEY || 'GPL',
+            plugins: [
+              Essentials,
+              Autoformat,
+              BlockQuote,
+              Bold,
+              Heading,
+              Image,
+              ImageCaption,
+              ImageInsertViaUrl,
+              ImageStyle,
+              ImageToolbar,
+              Indent,
+              Italic,
+              EditorLink,
+              List,
+              MediaEmbed,
+              Paragraph,
+              PasteFromOffice,
+              PictureEditing,
+              Table,
+              TableToolbar,
+              TextTransformation,
+            ],
+            table: {
+              contentToolbar: ['tableColumn', 'tableRow', 'mergeTableCells'],
+            },
+            image: {
+              toolbar: ['imageStyle:inline', 'imageStyle:block', 'imageStyle:side', '|', 'toggleImageCaption', 'imageTextAlternative'],
+            },
             toolbar: [
               'undo',
               'redo',
@@ -186,7 +215,7 @@ export const ClanPostView = () => {
               'italic',
               '|',
               'link',
-              // 'insertImage',
+              'insertImageViaUrl',
               'insertTable',
               'blockQuote',
               'mediaEmbed',

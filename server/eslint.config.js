@@ -35,10 +35,9 @@ export default [
       // Import rules
       'import-x/extensions': [
         'error',
+        'ignorePackages',
         {
-          js: 'never',
-          ts: 'never',
-          json: 'always',
+          js: 'always',
         },
       ],
     },

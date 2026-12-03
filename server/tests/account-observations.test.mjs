@@ -228,7 +228,7 @@ before(async () => {
   }
 
   const shortCodeMigration = readFileSync(new URL(
-    '../prisma/migrations/20261118150000_short_account_appeal_codes/migration.sql', import.meta.url,
+    '../prisma/migrations/20261118160000_short_account_appeal_codes/migration.sql', import.meta.url,
   ), 'utf8');
 
   const [shortCodeDdl, shortCodeBackfill] = shortCodeMigration.split('DO $$');

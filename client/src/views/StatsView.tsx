@@ -35,18 +35,18 @@ import {
   WeaponName,
 } from '@labrute/prisma';
 import { useParams } from 'react-router';
-import { Page } from '../components/Page.js';
-import { SkillIcon } from '../components/SkillIcon.js';
-import { Text } from '../components/Text.js';
-import { useAlert } from '../hooks/useAlert.js';
-import { useServer } from '../hooks/useServer.js';
-import { catchError } from '../utils/catchError.js';
+import { Page } from '../components/Page';
+import { SkillIcon } from '../components/SkillIcon';
+import { Text } from '../components/Text';
+import { useAlert } from '../hooks/useAlert';
+import { useServer } from '../hooks/useServer';
+import { catchError } from '../utils/catchError';
 import { Trans, useTranslation } from 'react-i18next';
-import { Loader } from '../components/Loader.js';
+import { Loader } from '../components/Loader';
 import { Settings } from '@mui/icons-material';
-import { SkillTooltip } from '../components/Brute/SkillTooltip.js';
-import { WeaponTooltip } from '../components/Brute/WeaponTooltip.js';
-import { PetTooltip } from '../components/Brute/PetTooltip.js';
+import { SkillTooltip } from '../components/Brute/SkillTooltip';
+import { WeaponTooltip } from '../components/Brute/WeaponTooltip';
+import { PetTooltip } from '../components/Brute/PetTooltip';
 
 type ActivityBin = {
   count: number;

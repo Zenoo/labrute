@@ -42,6 +42,9 @@ function initOpentelemetry(config: TelemetryConfig): NodeSDK {
       [SEMRESATTRS_SERVICE_NAME]: config.eternaltwin.app,
       [SEMRESATTRS_DEPLOYMENT_ENVIRONMENT]: config.eternaltwin.channel,
     }),
+    // Older SDKs only exported metrics when OTEL_METRICS_EXPORTER was set.
+    // Keep that default while letting the SDK handle any existing exporter setting.
+    metricReaders: process.env.OTEL_METRICS_EXPORTER?.trim() ? undefined : [],
     spanProcessors: [
       config.isProduction ? new BatchSpanProcessor(exporter) : new SimpleSpanProcessor(exporter),
     ],
