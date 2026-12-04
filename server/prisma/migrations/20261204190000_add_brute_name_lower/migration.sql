@@ -1,0 +1,2 @@
+ALTER TABLE "Brute"
+  ADD COLUMN "nameLower" TEXT GENERATED ALWAYS AS (lower("name")) STORED NOT NULL;

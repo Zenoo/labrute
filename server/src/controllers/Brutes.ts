@@ -75,7 +75,6 @@ import { resetBrute } from '../utils/brute/resetBrute.js';
 import { updateBruteData } from '../utils/brute/updateBruteData.js';
 import { updateClanPoints } from '../utils/clan/updateClanPoints.js';
 import { createUserLog } from '../utils/createUserLog.js';
-import { ilike } from '../utils/ilike.js';
 import { sendError } from '../utils/sendError.js';
 import { ServerState } from '../utils/ServerState.js';
 import { translate } from '../utils/translate.js';
@@ -194,7 +193,7 @@ export const Brutes = {
     try {
       const brute = await traced('brutes.getForVersus.findBrute', () => prisma.brute.findFirst({
         where: {
-          name: ilike(req.params.name),
+          nameLower: req.params.name.toLowerCase(),
           deletedAt: null,
         },
         select: {
@@ -225,7 +224,7 @@ export const Brutes = {
     try {
       const brute = await traced('brutes.getForHook.findBrute', () => prisma.brute.findFirst({
         where: {
-          name: ilike(req.params.name),
+          nameLower: req.params.name?.toLowerCase(),
           deletedAt: null,
         },
         include: {
@@ -297,7 +296,7 @@ export const Brutes = {
       const brute = await traced('brutes.getForAdmin.findBrute', () => prisma.brute.findFirst({
         where: {
           id: isId ? req.params.identifier : undefined,
-          name: !isId ? ilike(req.params.identifier) : undefined,
+          nameLower: isId ? undefined : req.params.identifier.toLowerCase(),
           deletedAt: req.params.includeDeleted === 'true' ? undefined : null,
         },
         include: {
@@ -316,7 +315,7 @@ export const Brutes = {
       if (req.params.includeDeleted === 'true' && !isId) {
         duplicates.push(...await traced('brutes.getForAdmin.findDuplicates', () => prisma.brute.findMany({
           where: {
-            name: ilike(req.params.identifier),
+            nameLower: req.params.identifier?.toLowerCase(),
             id: { not: brute.id },
           },
           select: {
@@ -342,18 +341,22 @@ export const Brutes = {
       sendError(res, error);
     }
   },
-  isNameAvailable: (prisma: PrismaClient) => async (req: Request, res: Response) => {
+  isNameAvailable: (prisma: PrismaClient) => async (
+    req: Request<{ name: string }>,
+    res: Response<boolean>,
+  ) => {
     try {
       await auth(prisma, req);
 
-      const count = await traced('brutes.isNameAvailable.countBrutes', () => prisma.brute.count({
+      const brute = await traced('brutes.isNameAvailable.findBrute', () => prisma.brute.findFirst({
         where: {
-          name: ilike(req.params.name),
+          nameLower: req.params.name.toLowerCase(),
           deletedAt: null,
         },
+        select: { id: true },
       }));
 
-      res.status(200).send(count === 0);
+      res.status(200).send(!brute);
     } catch (error) {
       sendError(res, error);
     }
@@ -411,14 +414,15 @@ export const Brutes = {
       }
 
       // Check if name is available
-      const count = await traced('brutes.create.countBrutes', () => prisma.brute.count({
+      const existingBrute = await traced('brutes.create.findBruteWithName', () => prisma.brute.findFirst({
         where: {
-          name: ilike(req.body.name),
+          nameLower: req.body.name.toLowerCase(),
           deletedAt: null,
         },
+        select: { id: true },
       }));
 
-      if (count > 0) {
+      if (existingBrute) {
         throw new LimitError(translate('nameAlreadyTaken', authed));
       }
 
@@ -504,7 +508,7 @@ export const Brutes = {
 
       const master = masterName ? await traced('brutes.create.findMaster', () => prisma.brute.findFirst({
         where: {
-          name: ilike(masterName),
+          nameLower: masterName?.toLowerCase(),
           deletedAt: null,
           userId: {
             not: user.id,
@@ -616,7 +620,7 @@ export const Brutes = {
       // Get brute
       const brute = await traced('brutes.getLevelUpChoices.findBrute', () => prisma.brute.findFirst({
         where: {
-          name: ilike(req.params.name),
+          nameLower: req.params.name?.toLowerCase(),
           deletedAt: null,
           userId: authed.id,
         },
@@ -699,7 +703,7 @@ export const Brutes = {
       // Get brute
       const brute = await traced('brutes.levelUp.findBrute', () => prisma.brute.findFirst({
         where: {
-          name: ilike(req.params.name),
+          nameLower: req.params.name?.toLowerCase(),
           deletedAt: null,
           userId: authed.id,
         },
@@ -857,7 +861,7 @@ export const Brutes = {
           // Reroll if name already exists
           while (!generatedName || await traced('brutes.levelUp.checkBotNameExists', () => prisma.brute.count({
             where: {
-              name: ilike(generatedName),
+              nameLower: generatedName?.toLowerCase(),
               deletedAt: null,
             },
           })) > 0) {
@@ -939,7 +943,7 @@ export const Brutes = {
       // Get brute
       const brute = await traced('brutes.getOpponents.findBrute', () => prisma.brute.findFirst({
         where: {
-          name: ilike(req.params.name),
+          nameLower: req.params.name?.toLowerCase(),
           deletedAt: null,
           userId: user.id,
         },
@@ -1026,7 +1030,7 @@ export const Brutes = {
       // Get brute
       const brute = await traced('brutes.sacrifice.findBrute', () => prisma.brute.findFirst({
         where: {
-          name: ilike(req.params.name),
+          nameLower: req.params.name?.toLowerCase(),
           deletedAt: null,
           userId: authed.id,
         },
@@ -1202,7 +1206,7 @@ export const Brutes = {
         where: {
           ranking: rank,
           brute: {
-            name: ilike(req.params.name),
+            nameLower: req.params.name?.toLowerCase(),
             deletedAt: null,
             userId: {
               not: null,
@@ -1306,7 +1310,7 @@ export const Brutes = {
       // Get the brute ranking
       const brute = await traced('brutes.getRanking.findBruteRanking', () => prisma.brute.findFirst({
         where: {
-          name: ilike(name),
+          nameLower: name?.toLowerCase(),
           deletedAt: null,
         },
         select: {
@@ -1348,7 +1352,7 @@ export const Brutes = {
 
       const brute = await traced('brutes.exists.findBrute', () => prisma.brute.findFirst({
         where: {
-          name: ilike(name),
+          nameLower: name.toLowerCase(),
           deletedAt: null,
         },
         select: { name: true },
@@ -1385,7 +1389,7 @@ export const Brutes = {
 
       const userBrute = await traced('brutes.rankUp.findUserBrute', () => prisma.brute.findFirst({
         where: {
-          name: ilike(name),
+          nameLower: name?.toLowerCase(),
           deletedAt: null,
           userId: authed.id,
         },
@@ -1522,7 +1526,7 @@ export const Brutes = {
 
       const userBrute = await traced('brutes.ascend.findUserBrute', () => prisma.brute.findFirst({
         where: {
-          name: ilike(name),
+          nameLower: name?.toLowerCase(),
           deletedAt: null,
           userId: authed.id,
         },
@@ -1638,7 +1642,7 @@ export const Brutes = {
 
       const brute = await traced('brutes.getDestiny.findBrute', () => prisma.brute.findFirst({
         where: {
-          name: ilike(name),
+          nameLower: name?.toLowerCase(),
           deletedAt: null,
         },
       }));
@@ -1730,7 +1734,7 @@ export const Brutes = {
 
       const brute = await traced('brutes.getFightsLeft.findBrute', () => prisma.brute.findFirst({
         where: {
-          name: ilike(name),
+          nameLower: name?.toLowerCase(),
           deletedAt: null,
         },
         select: {
@@ -1824,7 +1828,7 @@ export const Brutes = {
 
       const brute = await traced('brutes.adminUpdate.findBrute', () => prisma.brute.findFirst({
         where: {
-          name: ilike(name),
+          nameLower: name?.toLowerCase(),
           deletedAt: null,
         },
       }));
@@ -1838,6 +1842,8 @@ export const Brutes = {
         where: { id: brute.id },
         data: {
           ...req.body,
+          // PostgreSQL derives this from name.
+          nameLower: undefined,
         },
         select: { id: true },
       }));
@@ -1882,7 +1888,7 @@ export const Brutes = {
       // Check if another brute has the same name
       const brutesWithSameName = await traced('brutes.restore.countBrutesWithSameName', () => prisma.brute.count({
         where: {
-          name: ilike(brute.name),
+          nameLower: brute.name?.toLowerCase(),
           deletedAt: null,
         },
       }));
@@ -2004,7 +2010,7 @@ export const Brutes = {
       // Get brute
       const brute = await traced('brutes.reset.findBrute', () => prisma.brute.findFirst({
         where: {
-          name: ilike(req.params.name),
+          nameLower: req.params.name?.toLowerCase(),
           deletedAt: null,
           userId: authed.id,
         },
@@ -2056,7 +2062,7 @@ export const Brutes = {
       // Check if user owns the brute
       const brute = await traced('brutes.resetVisuals.findBrute', () => prisma.brute.findFirst({
         where: {
-          name: ilike(req.params.name),
+          nameLower: req.params.name?.toLowerCase(),
           deletedAt: null,
           userId: user.id,
         },
@@ -2155,7 +2161,7 @@ export const Brutes = {
       // Check if user owns the brute
       const brute = await traced('brutes.unlockColor.findBrute', () => prisma.brute.findFirst({
         where: {
-          name: ilike(req.params.name),
+          nameLower: req.params.name?.toLowerCase(),
           deletedAt: null,
           userId: user.id,
         },
@@ -2290,14 +2296,15 @@ export const Brutes = {
       }
 
       // Check if name is available
-      const count = await traced('brutes.changeName.checkNameAvailability', () => prisma.brute.count({
+      const existingBrute = await traced('brutes.changeName.checkNameAvailability', () => prisma.brute.findFirst({
         where: {
-          name: ilike(newName),
+          nameLower: newName.toLowerCase(),
           deletedAt: null,
         },
+        select: { id: true },
       }));
 
-      if (count > 0) {
+      if (existingBrute) {
         throw new ForbiddenError(translate('nameAlreadyTaken', authed));
       }
 
@@ -2305,7 +2312,7 @@ export const Brutes = {
       const brute = await traced('brutes.changeName.findBrute', () => prisma.brute.findFirst({
         where: {
           userId: authed.id,
-          name: ilike(name),
+          nameLower: name?.toLowerCase(),
           deletedAt: null,
         },
         select: {
@@ -2392,7 +2399,7 @@ export const Brutes = {
 
       const brute = await traced('brutes.getInventory.findBrute', () => prisma.brute.findFirst({
         where: {
-          name: ilike(req.params.name),
+          nameLower: req.params.name?.toLowerCase(),
           deletedAt: null,
           userId: authed.id,
         },
@@ -2471,7 +2478,7 @@ export const Brutes = {
 
       const brute = await traced('brutes.getClanIdAsMaster.findBrute', () => prisma.brute.findFirst({
         where: {
-          name: ilike(req.params.name),
+          nameLower: req.params.name?.toLowerCase(),
           deletedAt: null,
           userId: authed.id,
         },
@@ -2513,7 +2520,7 @@ export const Brutes = {
       // Get brute
       const brute = await traced('brutes.updateEventRoundWatched.findBrute', () => prisma.brute.findFirst({
         where: {
-          name: ilike(req.params.name),
+          nameLower: req.params.name?.toLowerCase(),
           deletedAt: null,
           userId: user.id,
           eventId: { not: null },
@@ -2696,7 +2703,7 @@ export const Brutes = {
     try {
       const brute = await traced('brutes.getPupils.findBrute', () => prisma.brute.findFirst({
         where: {
-          name: ilike(req.params.name),
+          nameLower: req.params.name?.toLowerCase(),
           deletedAt: null,
         },
         select: {

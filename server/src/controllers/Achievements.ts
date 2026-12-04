@@ -9,7 +9,6 @@ import {
 import { AchievementName, PrismaClient } from '@labrute/prisma';
 import type { Request, Response } from 'express';
 import dayjs from 'dayjs';
-import { ilike } from '../utils/ilike.js';
 import { sendError } from '../utils/sendError.js';
 import { traced } from '../utils/trace.js';
 import { translate } from '../utils/translate.js';
@@ -267,7 +266,7 @@ export const Achievements = {
         where: {
           brute: {
             deletedAt: null,
-            name: ilike(req.params.name),
+            nameLower: req.params.name?.toLowerCase(),
           },
         },
         select: {

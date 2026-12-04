@@ -1,5 +1,4 @@
 import {
-  ARENA_OPPONENTS_MAX_GAP,
   RESET_PRICE,
   ServerHookBrute,
   applySkillModifiers,
@@ -14,7 +13,6 @@ import {
   getWeaponsList,
   keys,
   pets,
-  randomItem,
 } from '@labrute/core';
 import {
   Brute,
@@ -29,7 +27,7 @@ import dayjs from 'dayjs';
 import { createUserLog } from '../createUserLog.js';
 import { translate } from '../translate.js';
 import { checkLevelUpAchievements } from './checkLevelUpAchievements.js';
-import { getOpponents } from './getOpponents.js';
+import { getOpponents, getReplacementOpponentId } from './getOpponents.js';
 import { removeChoiceFromDestiny } from './removeChoiceFromDestiny.js';
 import { traced } from '../trace.js';
 
@@ -319,46 +317,7 @@ export const resetBrute = async ({
 
   // Replace this brute in their opponents
   for (const currentBrute of opponentOf) {
-    // Get same level random opponent
-    const bruteSearch = {
-      name: {
-        notIn: [
-          currentBrute.name,
-          ...currentBrute.opponents.map((o) => o.name),
-        ],
-      },
-      level: currentBrute.level,
-      deletedAt: null,
-    };
-
-    const bruteIds = await traced('resetBrute.findBruteIds', () => prisma.brute.findMany({
-      where: bruteSearch,
-      select: { id: true },
-    }).then((brutes) => brutes.map((b) => b.id)));
-
-    let newOpponentId: string | null = null;
-
-    if (bruteIds.length === 0) {
-      // Search lower levels if no same level brutes
-      const lowerBruteIds = await traced('resetBrute.findLowerBruteIds', () => prisma.brute.findMany({
-        where: {
-          ...bruteSearch,
-          level: {
-            lt: +brute.level,
-            gte: +brute.level - ARENA_OPPONENTS_MAX_GAP,
-          },
-        },
-        select: { id: true },
-      }).then((brutes) => brutes.map((b) => b.id)));
-
-      if (lowerBruteIds.length > 0) {
-        // Select a random lower level opponent
-        newOpponentId = randomItem(lowerBruteIds);
-      }
-    } else {
-      // Select a new random opponent
-      newOpponentId = randomItem(bruteIds);
-    }
+    const newOpponentId = await getReplacementOpponentId(prisma, currentBrute, brute.level);
 
     if (newOpponentId) {
       // Replace the brute with the new opponent

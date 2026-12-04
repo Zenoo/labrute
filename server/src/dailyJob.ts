@@ -45,7 +45,6 @@ import { shuffle } from './utils/shuffle.js';
 import { cleanupAccountObservations, reportMultipleAccountObservations } from './utils/accountObservations.js';
 import { enforceMultipleAccountCases } from './utils/automaticCaseActions.js';
 import { traced } from './utils/trace.js';
-import { ilike } from './utils/ilike.js';
 import { computeDailyStats } from './utils/stats/computeDailyStats.js';
 import {
   adjectives, animals, colors, languages, names, starWars, uniqueNamesGenerator,
@@ -1238,11 +1237,11 @@ const checkNameDuplicates = async (prisma: PrismaClient) => {
     count: number;
     ids: string[];
   }[] = await prisma.$queryRaw`
-    SELECT LOWER(name) name, COUNT(*) count, ARRAY_AGG(id ORDER BY "createdAt") ids
+    SELECT "nameLower" AS name, COUNT(*) count, ARRAY_AGG(id ORDER BY "createdAt") ids
     FROM "Brute"
     WHERE "deletedAt" IS NULL
     AND "willBeDeletedAt" IS NULL
-    GROUP BY LOWER(name)
+    GROUP BY "nameLower"
     HAVING COUNT(*) > 1;
   `;
 
@@ -2471,7 +2470,7 @@ const generateBots = async (prisma: PrismaClient) => {
       // Reroll if name already exists
       while (!generatedName || await traced('dailyJob.checkBotNameExists', () => prisma.brute.count({
         where: {
-          name: ilike(generatedName),
+          nameLower: generatedName?.toLowerCase(),
           deletedAt: null,
         },
       })) > 0) {

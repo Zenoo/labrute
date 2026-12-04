@@ -11648,6 +11648,7 @@ export namespace Prisma {
   export type BruteMinAggregateOutputType = {
     id: string | null
     name: string | null
+    nameLower: string | null
     deletedAt: Date | null
     createdAt: Date | null
     willBeDeletedAt: Date | null
@@ -11700,6 +11701,7 @@ export namespace Prisma {
   export type BruteMaxAggregateOutputType = {
     id: string | null
     name: string | null
+    nameLower: string | null
     deletedAt: Date | null
     createdAt: Date | null
     willBeDeletedAt: Date | null
@@ -11752,6 +11754,7 @@ export namespace Prisma {
   export type BruteCountAggregateOutputType = {
     id: number
     name: number
+    nameLower: number
     deletedAt: number
     createdAt: number
     willBeDeletedAt: number
@@ -11870,6 +11873,7 @@ export namespace Prisma {
   export type BruteMinAggregateInputType = {
     id?: true
     name?: true
+    nameLower?: true
     deletedAt?: true
     createdAt?: true
     willBeDeletedAt?: true
@@ -11922,6 +11926,7 @@ export namespace Prisma {
   export type BruteMaxAggregateInputType = {
     id?: true
     name?: true
+    nameLower?: true
     deletedAt?: true
     createdAt?: true
     willBeDeletedAt?: true
@@ -11974,6 +11979,7 @@ export namespace Prisma {
   export type BruteCountAggregateInputType = {
     id?: true
     name?: true
+    nameLower?: true
     deletedAt?: true
     createdAt?: true
     willBeDeletedAt?: true
@@ -12121,6 +12127,7 @@ export namespace Prisma {
   export type BruteGroupByOutputType = {
     id: string
     name: string
+    nameLower: string
     deletedAt: Date | null
     createdAt: Date
     willBeDeletedAt: Date | null
@@ -12200,6 +12207,7 @@ export namespace Prisma {
   export type BruteSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     name?: boolean
+    nameLower?: boolean
     deletedAt?: boolean
     createdAt?: boolean
     willBeDeletedAt?: boolean
@@ -12294,6 +12302,7 @@ export namespace Prisma {
   export type BruteSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     name?: boolean
+    nameLower?: boolean
     deletedAt?: boolean
     createdAt?: boolean
     willBeDeletedAt?: boolean
@@ -12360,6 +12369,7 @@ export namespace Prisma {
   export type BruteSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     name?: boolean
+    nameLower?: boolean
     deletedAt?: boolean
     createdAt?: boolean
     willBeDeletedAt?: boolean
@@ -12426,6 +12436,7 @@ export namespace Prisma {
   export type BruteSelectScalar = {
     id?: boolean
     name?: boolean
+    nameLower?: boolean
     deletedAt?: boolean
     createdAt?: boolean
     willBeDeletedAt?: boolean
@@ -12483,7 +12494,7 @@ export namespace Prisma {
     clanRoleId?: boolean
   }
 
-  export type BruteOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "deletedAt" | "createdAt" | "willBeDeletedAt" | "deletionReason" | "destinyPath" | "previousDestinyPath" | "level" | "xp" | "hpStat" | "hpModifier" | "hpValue" | "strengthStat" | "strengthModifier" | "strengthValue" | "agilityStat" | "agilityModifier" | "agilityValue" | "speedStat" | "speedModifier" | "speedValue" | "ranking" | "gender" | "userId" | "body" | "colors" | "weapons" | "skills" | "pets" | "ascensions" | "ascendedWeapons" | "ascendedSkills" | "ascendedPets" | "masterId" | "pupilsCount" | "clanId" | "registeredForTournament" | "nextTournamentDate" | "currentTournamentDate" | "currentTournamentStepWatched" | "globalTournamentWatchedDate" | "globalTournamentRoundWatched" | "eventTournamentWatchedDate" | "eventTournamentRoundWatched" | "lastFight" | "fightsLeft" | "victories" | "losses" | "opponentsGeneratedAt" | "canRankUpSince" | "favorite" | "wantToJoinClanId" | "tournamentWins" | "eventId" | "resets" | "clanRoleId", ExtArgs["result"]["brute"]>
+  export type BruteOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "nameLower" | "deletedAt" | "createdAt" | "willBeDeletedAt" | "deletionReason" | "destinyPath" | "previousDestinyPath" | "level" | "xp" | "hpStat" | "hpModifier" | "hpValue" | "strengthStat" | "strengthModifier" | "strengthValue" | "agilityStat" | "agilityModifier" | "agilityValue" | "speedStat" | "speedModifier" | "speedValue" | "ranking" | "gender" | "userId" | "body" | "colors" | "weapons" | "skills" | "pets" | "ascensions" | "ascendedWeapons" | "ascendedSkills" | "ascendedPets" | "masterId" | "pupilsCount" | "clanId" | "registeredForTournament" | "nextTournamentDate" | "currentTournamentDate" | "currentTournamentStepWatched" | "globalTournamentWatchedDate" | "globalTournamentRoundWatched" | "eventTournamentWatchedDate" | "eventTournamentRoundWatched" | "lastFight" | "fightsLeft" | "victories" | "losses" | "opponentsGeneratedAt" | "canRankUpSince" | "favorite" | "wantToJoinClanId" | "tournamentWins" | "eventId" | "resets" | "clanRoleId", ExtArgs["result"]["brute"]>
   export type BruteInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     user?: boolean | Brute$userArgs<ExtArgs>
     master?: boolean | Brute$masterArgs<ExtArgs>
@@ -12577,6 +12588,7 @@ export namespace Prisma {
     scalars: $Extensions.GetPayloadResult<{
       id: string
       name: string
+      nameLower: string
       deletedAt: Date | null
       createdAt: Date
       willBeDeletedAt: Date | null
@@ -13090,6 +13102,7 @@ export namespace Prisma {
   interface BruteFieldRefs {
     readonly id: FieldRef<"Brute", 'String'>
     readonly name: FieldRef<"Brute", 'String'>
+    readonly nameLower: FieldRef<"Brute", 'String'>
     readonly deletedAt: FieldRef<"Brute", 'DateTime'>
     readonly createdAt: FieldRef<"Brute", 'DateTime'>
     readonly willBeDeletedAt: FieldRef<"Brute", 'DateTime'>
@@ -59768,6 +59781,7 @@ export namespace Prisma {
   export const BruteScalarFieldEnum: {
     id: 'id',
     name: 'name',
+    nameLower: 'nameLower',
     deletedAt: 'deletedAt',
     createdAt: 'createdAt',
     willBeDeletedAt: 'willBeDeletedAt',
@@ -61256,6 +61270,7 @@ export namespace Prisma {
     NOT?: BruteWhereInput | BruteWhereInput[]
     id?: UuidFilter<"Brute"> | string
     name?: StringFilter<"Brute"> | string
+    nameLower?: StringFilter<"Brute"> | string
     deletedAt?: DateTimeNullableFilter<"Brute"> | Date | string | null
     createdAt?: DateTimeFilter<"Brute"> | Date | string
     willBeDeletedAt?: DateTimeNullableFilter<"Brute"> | Date | string | null
@@ -61349,6 +61364,7 @@ export namespace Prisma {
   export type BruteOrderByWithRelationInput = {
     id?: SortOrder
     name?: SortOrder
+    nameLower?: SortOrder
     deletedAt?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     willBeDeletedAt?: SortOrderInput | SortOrder
@@ -61445,6 +61461,7 @@ export namespace Prisma {
     OR?: BruteWhereInput[]
     NOT?: BruteWhereInput | BruteWhereInput[]
     name?: StringFilter<"Brute"> | string
+    nameLower?: StringFilter<"Brute"> | string
     deletedAt?: DateTimeNullableFilter<"Brute"> | Date | string | null
     createdAt?: DateTimeFilter<"Brute"> | Date | string
     willBeDeletedAt?: DateTimeNullableFilter<"Brute"> | Date | string | null
@@ -61538,6 +61555,7 @@ export namespace Prisma {
   export type BruteOrderByWithAggregationInput = {
     id?: SortOrder
     name?: SortOrder
+    nameLower?: SortOrder
     deletedAt?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     willBeDeletedAt?: SortOrderInput | SortOrder
@@ -61606,6 +61624,7 @@ export namespace Prisma {
     NOT?: BruteScalarWhereWithAggregatesInput | BruteScalarWhereWithAggregatesInput[]
     id?: UuidWithAggregatesFilter<"Brute"> | string
     name?: StringWithAggregatesFilter<"Brute"> | string
+    nameLower?: StringWithAggregatesFilter<"Brute"> | string
     deletedAt?: DateTimeNullableWithAggregatesFilter<"Brute"> | Date | string | null
     createdAt?: DateTimeWithAggregatesFilter<"Brute"> | Date | string
     willBeDeletedAt?: DateTimeNullableWithAggregatesFilter<"Brute"> | Date | string | null
@@ -64916,6 +64935,7 @@ export namespace Prisma {
   export type BruteCreateInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -65003,6 +65023,7 @@ export namespace Prisma {
   export type BruteUncheckedCreateInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -65090,6 +65111,7 @@ export namespace Prisma {
   export type BruteUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -65177,6 +65199,7 @@ export namespace Prisma {
   export type BruteUncheckedUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -65264,6 +65287,7 @@ export namespace Prisma {
   export type BruteCreateManyInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -65324,6 +65348,7 @@ export namespace Prisma {
   export type BruteUpdateManyMutationInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -65378,6 +65403,7 @@ export namespace Prisma {
   export type BruteUncheckedUpdateManyInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -69157,6 +69183,7 @@ export namespace Prisma {
   export type BruteCountOrderByAggregateInput = {
     id?: SortOrder
     name?: SortOrder
+    nameLower?: SortOrder
     deletedAt?: SortOrder
     createdAt?: SortOrder
     willBeDeletedAt?: SortOrder
@@ -69245,6 +69272,7 @@ export namespace Prisma {
   export type BruteMaxOrderByAggregateInput = {
     id?: SortOrder
     name?: SortOrder
+    nameLower?: SortOrder
     deletedAt?: SortOrder
     createdAt?: SortOrder
     willBeDeletedAt?: SortOrder
@@ -69297,6 +69325,7 @@ export namespace Prisma {
   export type BruteMinOrderByAggregateInput = {
     id?: SortOrder
     name?: SortOrder
+    nameLower?: SortOrder
     deletedAt?: SortOrder
     createdAt?: SortOrder
     willBeDeletedAt?: SortOrder
@@ -76096,6 +76125,7 @@ export namespace Prisma {
   export type BruteCreateWithoutUserInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -76182,6 +76212,7 @@ export namespace Prisma {
   export type BruteUncheckedCreateWithoutUserInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -76422,6 +76453,7 @@ export namespace Prisma {
   export type BruteCreateWithoutFollowersInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -76508,6 +76540,7 @@ export namespace Prisma {
   export type BruteUncheckedCreateWithoutFollowersInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -76902,6 +76935,7 @@ export namespace Prisma {
     NOT?: BruteScalarWhereInput | BruteScalarWhereInput[]
     id?: UuidFilter<"Brute"> | string
     name?: StringFilter<"Brute"> | string
+    nameLower?: StringFilter<"Brute"> | string
     deletedAt?: DateTimeNullableFilter<"Brute"> | Date | string | null
     createdAt?: DateTimeFilter<"Brute"> | Date | string
     willBeDeletedAt?: DateTimeNullableFilter<"Brute"> | Date | string | null
@@ -77766,6 +77800,7 @@ export namespace Prisma {
   export type BruteCreateWithoutUserlogsInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -77852,6 +77887,7 @@ export namespace Prisma {
   export type BruteUncheckedCreateWithoutUserlogsInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -78051,6 +78087,7 @@ export namespace Prisma {
   export type BruteUpdateWithoutUserlogsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -78137,6 +78174,7 @@ export namespace Prisma {
   export type BruteUncheckedUpdateWithoutUserlogsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -78314,6 +78352,7 @@ export namespace Prisma {
   export type BruteCreateWithoutPupilsInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -78400,6 +78439,7 @@ export namespace Prisma {
   export type BruteUncheckedCreateWithoutPupilsInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -78491,6 +78531,7 @@ export namespace Prisma {
   export type BruteCreateWithoutMasterInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -78577,6 +78618,7 @@ export namespace Prisma {
   export type BruteUncheckedCreateWithoutMasterInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -78921,6 +78963,7 @@ export namespace Prisma {
   export type BruteCreateWithoutOpponentOfInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -79007,6 +79050,7 @@ export namespace Prisma {
   export type BruteUncheckedCreateWithoutOpponentOfInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -79098,6 +79142,7 @@ export namespace Prisma {
   export type BruteCreateWithoutOpponentsInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -79184,6 +79229,7 @@ export namespace Prisma {
   export type BruteUncheckedCreateWithoutOpponentsInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -80060,6 +80106,7 @@ export namespace Prisma {
   export type BruteUpdateWithoutPupilsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -80146,6 +80193,7 @@ export namespace Prisma {
   export type BruteUncheckedUpdateWithoutPupilsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -81087,6 +81135,7 @@ export namespace Prisma {
   export type BruteCreateWithoutStartingStatsInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -81173,6 +81222,7 @@ export namespace Prisma {
   export type BruteUncheckedCreateWithoutStartingStatsInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -81275,6 +81325,7 @@ export namespace Prisma {
   export type BruteUpdateWithoutStartingStatsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -81361,6 +81412,7 @@ export namespace Prisma {
   export type BruteUncheckedUpdateWithoutStartingStatsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -81447,6 +81499,7 @@ export namespace Prisma {
   export type BruteCreateWithoutUnlockedColorsInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -81533,6 +81586,7 @@ export namespace Prisma {
   export type BruteUncheckedCreateWithoutUnlockedColorsInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -81635,6 +81689,7 @@ export namespace Prisma {
   export type BruteUpdateWithoutUnlockedColorsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -81721,6 +81776,7 @@ export namespace Prisma {
   export type BruteUncheckedUpdateWithoutUnlockedColorsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -81807,6 +81863,7 @@ export namespace Prisma {
   export type BruteCreateWithoutFightsInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -81893,6 +81950,7 @@ export namespace Prisma {
   export type BruteUncheckedCreateWithoutFightsInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -81984,6 +82042,7 @@ export namespace Prisma {
   export type BruteCreateWithoutFightsAsAdversaryInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -82070,6 +82129,7 @@ export namespace Prisma {
   export type BruteUncheckedCreateWithoutFightsAsAdversaryInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -82359,6 +82419,7 @@ export namespace Prisma {
   export type BruteUpdateWithoutFightsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -82445,6 +82506,7 @@ export namespace Prisma {
   export type BruteUncheckedUpdateWithoutFightsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -82542,6 +82604,7 @@ export namespace Prisma {
   export type BruteUpdateWithoutFightsAsAdversaryInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -82628,6 +82691,7 @@ export namespace Prisma {
   export type BruteUncheckedUpdateWithoutFightsAsAdversaryInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -82818,6 +82882,7 @@ export namespace Prisma {
   export type BruteCreateWithoutLogsInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -82904,6 +82969,7 @@ export namespace Prisma {
   export type BruteUncheckedCreateWithoutLogsInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -83090,6 +83156,7 @@ export namespace Prisma {
   export type BruteUpdateWithoutLogsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -83176,6 +83243,7 @@ export namespace Prisma {
   export type BruteUncheckedUpdateWithoutLogsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -83358,6 +83426,7 @@ export namespace Prisma {
   export type BruteCreateWithoutDestinyChoicesInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -83444,6 +83513,7 @@ export namespace Prisma {
   export type BruteUncheckedCreateWithoutDestinyChoicesInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -83582,6 +83652,7 @@ export namespace Prisma {
   export type BruteUpdateWithoutDestinyChoicesInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -83668,6 +83739,7 @@ export namespace Prisma {
   export type BruteUncheckedUpdateWithoutDestinyChoicesInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -83770,6 +83842,7 @@ export namespace Prisma {
   export type BruteCreateWithoutTournamentsInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -83856,6 +83929,7 @@ export namespace Prisma {
   export type BruteUncheckedCreateWithoutTournamentsInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -84097,6 +84171,7 @@ export namespace Prisma {
   export type BruteCreateWithoutTournamentAchievementsInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -84183,6 +84258,7 @@ export namespace Prisma {
   export type BruteUncheckedCreateWithoutTournamentAchievementsInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -84285,6 +84361,7 @@ export namespace Prisma {
   export type BruteUpdateWithoutTournamentAchievementsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -84371,6 +84448,7 @@ export namespace Prisma {
   export type BruteUncheckedUpdateWithoutTournamentAchievementsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -84645,6 +84723,7 @@ export namespace Prisma {
   export type BruteCreateWithoutTournamentXpsInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -84731,6 +84810,7 @@ export namespace Prisma {
   export type BruteUncheckedCreateWithoutTournamentXpsInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -84833,6 +84913,7 @@ export namespace Prisma {
   export type BruteUpdateWithoutTournamentXpsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -84919,6 +85000,7 @@ export namespace Prisma {
   export type BruteUncheckedUpdateWithoutTournamentXpsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -85005,6 +85087,7 @@ export namespace Prisma {
   export type BruteCreateWithoutBruteRankingInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -85091,6 +85174,7 @@ export namespace Prisma {
   export type BruteUncheckedCreateWithoutBruteRankingInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -85193,6 +85277,7 @@ export namespace Prisma {
   export type BruteUpdateWithoutBruteRankingInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -85279,6 +85364,7 @@ export namespace Prisma {
   export type BruteUncheckedUpdateWithoutBruteRankingInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -85365,6 +85451,7 @@ export namespace Prisma {
   export type BruteCreateWithoutAchievementsInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -85451,6 +85538,7 @@ export namespace Prisma {
   export type BruteUncheckedCreateWithoutAchievementsInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -85644,6 +85732,7 @@ export namespace Prisma {
   export type BruteUpdateWithoutAchievementsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -85730,6 +85819,7 @@ export namespace Prisma {
   export type BruteUncheckedUpdateWithoutAchievementsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -85913,6 +86003,7 @@ export namespace Prisma {
   export type BruteCreateWithoutReportsInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -85999,6 +86090,7 @@ export namespace Prisma {
   export type BruteUncheckedCreateWithoutReportsInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -86283,6 +86375,7 @@ export namespace Prisma {
   export type BruteUpdateWithoutReportsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -86369,6 +86462,7 @@ export namespace Prisma {
   export type BruteUncheckedUpdateWithoutReportsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -87317,6 +87411,7 @@ export namespace Prisma {
   export type BruteCreateWithoutMasterOfClanInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -87403,6 +87498,7 @@ export namespace Prisma {
   export type BruteUncheckedCreateWithoutMasterOfClanInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -87494,6 +87590,7 @@ export namespace Prisma {
   export type BruteCreateWithoutClanInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -87580,6 +87677,7 @@ export namespace Prisma {
   export type BruteUncheckedCreateWithoutClanInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -87676,6 +87774,7 @@ export namespace Prisma {
   export type BruteCreateWithoutWantToJoinClanInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -87762,6 +87861,7 @@ export namespace Prisma {
   export type BruteUncheckedCreateWithoutWantToJoinClanInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -88077,6 +88177,7 @@ export namespace Prisma {
   export type BruteUpdateWithoutMasterOfClanInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -88163,6 +88264,7 @@ export namespace Prisma {
   export type BruteUncheckedUpdateWithoutMasterOfClanInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -88451,6 +88553,7 @@ export namespace Prisma {
   export type BruteCreateWithoutThreadsInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -88537,6 +88640,7 @@ export namespace Prisma {
   export type BruteUncheckedCreateWithoutThreadsInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -88714,6 +88818,7 @@ export namespace Prisma {
   export type BruteUpdateWithoutThreadsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -88800,6 +88905,7 @@ export namespace Prisma {
   export type BruteUncheckedUpdateWithoutThreadsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -88931,6 +89037,7 @@ export namespace Prisma {
   export type BruteCreateWithoutClanPostsInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -89017,6 +89124,7 @@ export namespace Prisma {
   export type BruteUncheckedCreateWithoutClanPostsInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -89154,6 +89262,7 @@ export namespace Prisma {
   export type BruteUpdateWithoutClanPostsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -89240,6 +89349,7 @@ export namespace Prisma {
   export type BruteUncheckedUpdateWithoutClanPostsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -89326,6 +89436,7 @@ export namespace Prisma {
   export type BruteCreateWithoutDamageOnBossesInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -89412,6 +89523,7 @@ export namespace Prisma {
   export type BruteUncheckedCreateWithoutDamageOnBossesInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -89559,6 +89671,7 @@ export namespace Prisma {
   export type BruteUpdateWithoutDamageOnBossesInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -89645,6 +89758,7 @@ export namespace Prisma {
   export type BruteUncheckedUpdateWithoutDamageOnBossesInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -90213,6 +90327,7 @@ export namespace Prisma {
   export type BruteCreateWithoutInClanWarAttackerFightersInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -90299,6 +90414,7 @@ export namespace Prisma {
   export type BruteUncheckedCreateWithoutInClanWarAttackerFightersInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -90390,6 +90506,7 @@ export namespace Prisma {
   export type BruteCreateWithoutInClanWarDefenderFightersInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -90476,6 +90593,7 @@ export namespace Prisma {
   export type BruteUncheckedCreateWithoutInClanWarDefenderFightersInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -90642,6 +90760,7 @@ export namespace Prisma {
   export type BruteCreateWithoutInventoryInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -90728,6 +90847,7 @@ export namespace Prisma {
   export type BruteUncheckedCreateWithoutInventoryInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -90921,6 +91041,7 @@ export namespace Prisma {
   export type BruteUpdateWithoutInventoryInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -91007,6 +91128,7 @@ export namespace Prisma {
   export type BruteUncheckedUpdateWithoutInventoryInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -91190,6 +91312,7 @@ export namespace Prisma {
   export type BruteCreateWithoutEventInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -91276,6 +91399,7 @@ export namespace Prisma {
   export type BruteUncheckedCreateWithoutEventInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -91395,6 +91519,7 @@ export namespace Prisma {
   export type BruteCreateWithoutWonEventsInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -91481,6 +91606,7 @@ export namespace Prisma {
   export type BruteUncheckedCreateWithoutWonEventsInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -91628,6 +91754,7 @@ export namespace Prisma {
   export type BruteUpdateWithoutWonEventsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -91714,6 +91841,7 @@ export namespace Prisma {
   export type BruteUncheckedUpdateWithoutWonEventsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -92033,6 +92161,7 @@ export namespace Prisma {
   export type BruteCreateWithoutClanRoleInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -92119,6 +92248,7 @@ export namespace Prisma {
   export type BruteUncheckedCreateWithoutClanRoleInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -92470,6 +92600,7 @@ export namespace Prisma {
   export type BruteCreateWithoutStatsInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -92556,6 +92687,7 @@ export namespace Prisma {
   export type BruteUncheckedCreateWithoutStatsInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -92658,6 +92790,7 @@ export namespace Prisma {
   export type BruteUpdateWithoutStatsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -92744,6 +92877,7 @@ export namespace Prisma {
   export type BruteUncheckedUpdateWithoutStatsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -93018,6 +93152,7 @@ export namespace Prisma {
   export type BruteCreateWithoutLevelUpStatsInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -93104,6 +93239,7 @@ export namespace Prisma {
   export type BruteUncheckedCreateWithoutLevelUpStatsInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -93206,6 +93342,7 @@ export namespace Prisma {
   export type BruteUpdateWithoutLevelUpStatsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -93292,6 +93429,7 @@ export namespace Prisma {
   export type BruteUncheckedUpdateWithoutLevelUpStatsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -93407,6 +93545,7 @@ export namespace Prisma {
   export type BruteCreateManyUserInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -93635,6 +93774,7 @@ export namespace Prisma {
   export type BruteUpdateWithoutUserInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -93721,6 +93861,7 @@ export namespace Prisma {
   export type BruteUncheckedUpdateWithoutUserInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -93807,6 +93948,7 @@ export namespace Prisma {
   export type BruteUncheckedUpdateManyWithoutUserInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -94021,6 +94163,7 @@ export namespace Prisma {
   export type BruteUpdateWithoutFollowersInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -94107,6 +94250,7 @@ export namespace Prisma {
   export type BruteUncheckedUpdateWithoutFollowersInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -94193,6 +94337,7 @@ export namespace Prisma {
   export type BruteUncheckedUpdateManyWithoutFollowersInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -94441,6 +94586,7 @@ export namespace Prisma {
   export type BruteCreateManyMasterInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -94681,6 +94827,7 @@ export namespace Prisma {
   export type BruteUpdateWithoutMasterInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -94767,6 +94914,7 @@ export namespace Prisma {
   export type BruteUncheckedUpdateWithoutMasterInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -94853,6 +95001,7 @@ export namespace Prisma {
   export type BruteUncheckedUpdateManyWithoutMasterInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -95143,6 +95292,7 @@ export namespace Prisma {
   export type BruteUpdateWithoutOpponentOfInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -95229,6 +95379,7 @@ export namespace Prisma {
   export type BruteUncheckedUpdateWithoutOpponentOfInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -95315,6 +95466,7 @@ export namespace Prisma {
   export type BruteUncheckedUpdateManyWithoutOpponentOfInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -95375,6 +95527,7 @@ export namespace Prisma {
   export type BruteUpdateWithoutOpponentsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -95461,6 +95614,7 @@ export namespace Prisma {
   export type BruteUncheckedUpdateWithoutOpponentsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -95547,6 +95701,7 @@ export namespace Prisma {
   export type BruteUncheckedUpdateManyWithoutOpponentsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -96355,6 +96510,7 @@ export namespace Prisma {
   export type BruteUpdateWithoutTournamentsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -96441,6 +96597,7 @@ export namespace Prisma {
   export type BruteUncheckedUpdateWithoutTournamentsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -96527,6 +96684,7 @@ export namespace Prisma {
   export type BruteUncheckedUpdateManyWithoutTournamentsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -97006,6 +97164,7 @@ export namespace Prisma {
   export type BruteCreateManyClanInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -97065,6 +97224,7 @@ export namespace Prisma {
   export type BruteCreateManyWantToJoinClanInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -97190,6 +97350,7 @@ export namespace Prisma {
   export type BruteUpdateWithoutClanInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -97276,6 +97437,7 @@ export namespace Prisma {
   export type BruteUncheckedUpdateWithoutClanInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -97362,6 +97524,7 @@ export namespace Prisma {
   export type BruteUncheckedUpdateManyWithoutClanInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -97421,6 +97584,7 @@ export namespace Prisma {
   export type BruteUpdateWithoutWantToJoinClanInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -97507,6 +97671,7 @@ export namespace Prisma {
   export type BruteUncheckedUpdateWithoutWantToJoinClanInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -97593,6 +97758,7 @@ export namespace Prisma {
   export type BruteUncheckedUpdateManyWithoutWantToJoinClanInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -97994,6 +98160,7 @@ export namespace Prisma {
   export type BruteUpdateWithoutInClanWarAttackerFightersInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -98080,6 +98247,7 @@ export namespace Prisma {
   export type BruteUncheckedUpdateWithoutInClanWarAttackerFightersInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -98166,6 +98334,7 @@ export namespace Prisma {
   export type BruteUncheckedUpdateManyWithoutInClanWarAttackerFightersInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -98226,6 +98395,7 @@ export namespace Prisma {
   export type BruteUpdateWithoutInClanWarDefenderFightersInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -98312,6 +98482,7 @@ export namespace Prisma {
   export type BruteUncheckedUpdateWithoutInClanWarDefenderFightersInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -98398,6 +98569,7 @@ export namespace Prisma {
   export type BruteUncheckedUpdateManyWithoutInClanWarDefenderFightersInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -98458,6 +98630,7 @@ export namespace Prisma {
   export type BruteCreateManyEventInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -98517,6 +98690,7 @@ export namespace Prisma {
   export type BruteUpdateWithoutEventInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -98603,6 +98777,7 @@ export namespace Prisma {
   export type BruteUncheckedUpdateWithoutEventInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -98689,6 +98864,7 @@ export namespace Prisma {
   export type BruteUncheckedUpdateManyWithoutEventInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -98748,6 +98924,7 @@ export namespace Prisma {
   export type BruteCreateManyClanRoleInput = {
     id?: string
     name: string
+    nameLower?: string
     deletedAt?: Date | string | null
     createdAt?: Date | string
     willBeDeletedAt?: Date | string | null
@@ -98807,6 +98984,7 @@ export namespace Prisma {
   export type BruteUpdateWithoutClanRoleInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -98893,6 +99071,7 @@ export namespace Prisma {
   export type BruteUncheckedUpdateWithoutClanRoleInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -98979,6 +99158,7 @@ export namespace Prisma {
   export type BruteUncheckedUpdateManyWithoutClanRoleInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
+    nameLower?: StringFieldUpdateOperationsInput | string
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     willBeDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null

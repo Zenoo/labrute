@@ -3,14 +3,13 @@ import {
   after, before, mock, test,
 } from 'node:test';
 import { randomUUID } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import i18next from 'i18next';
 import { Prisma, PrismaClient } from '@labrute/prisma';
 import { AuthType } from '@eternaltwin/core/auth/auth-type';
 import {
   CSRF_HEADER, formatAppealCode, getPredictableHeaders,
 } from '@labrute/core';
+import { applySecurityTestSchema } from './helpers/securityDatabase.mjs';
 
 const id = '11111111-1111-4111-8111-111111111111';
 const browserId = '22222222-2222-4222-8222-222222222222';
@@ -322,29 +321,7 @@ before(async () => {
     databaseQueries++;
   });
   // Exercise the real controller/upsert/nested inventory creation against the complete current schema.
-  const root = fileURLToPath(new URL('../../', import.meta.url));
-
-  const sql = execFileSync(process.execPath, [
-    fileURLToPath(new URL('../node_modules/prisma/build/index.js', import.meta.url)),
-    'migrate', 'diff', '--from-empty', '--to-schema-datamodel', 'server/prisma/schema.prisma', '--script',
-  ], {
-    cwd: root,
-    env: {
-      ...process.env,
-      DATABASE_URL: url.toString(),
-    },
-    encoding: 'utf8',
-    maxBuffer: 2 * 1024 * 1024,
-  });
-
-  const statements = sql.replaceAll('uuid_generate_v4()', 'public.uuid_generate_v4()')
-    .replaceAll('gin_trgm_ops', 'public.gin_trgm_ops').split(';');
-
-  for (const statement of statements) {
-    if (statement.trim()) {
-      await database.$executeRawUnsafe(statement);
-    }
-  }
+  await applySecurityTestSchema(database, url);
 });
 after(async () => {
   await database?.$disconnect();

@@ -10,7 +10,6 @@ import dayjs from 'dayjs';
 import type { Request, Response } from 'express';
 import { LOGGER } from '../context.js';
 import { auth } from '../utils/auth.js';
-import { ilike } from '../utils/ilike.js';
 import { sendError } from '../utils/sendError.js';
 import { translate } from '../utils/translate.js';
 import { traced } from '../utils/trace.js';
@@ -113,7 +112,7 @@ export const BruteReports = {
       // Get brute
       const brute = await traced('bruteReports.send.getBrute', () => prisma.brute.findFirst({
         where: {
-          name: ilike(name),
+          nameLower: name?.toLowerCase(),
           deletedAt: null,
         },
         select: {

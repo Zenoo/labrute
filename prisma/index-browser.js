@@ -193,6 +193,7 @@ exports.Prisma.UserLogScalarFieldEnum = {
 exports.Prisma.BruteScalarFieldEnum = {
   id: 'id',
   name: 'name',
+  nameLower: 'nameLower',
   deletedAt: 'deletedAt',
   createdAt: 'createdAt',
   willBeDeletedAt: 'willBeDeletedAt',

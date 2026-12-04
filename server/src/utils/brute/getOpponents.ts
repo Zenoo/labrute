@@ -1,145 +1,141 @@
-import { ARENA_OPPONENTS_COUNT, ARENA_OPPONENTS_MAX_GAP } from '@labrute/core';
-import { Brute, PrismaClient } from '@labrute/prisma';
+import {
+  ARENA_OPPONENTS_COUNT, ARENA_OPPONENTS_MAX_GAP, BrutesGetOpponentsResponse,
+} from '@labrute/core';
+import {
+  Brute, Prisma, PrismaClient,
+} from '@labrute/prisma';
+import { randomUUID } from 'node:crypto';
 import { traced } from '../trace.js';
+
+const sampleLevels = (
+  levels: Prisma.Sql,
+  excludedNames: [string, ...string[]],
+  count: Prisma.Sql,
+  limit = count,
+) => {
+  const pivot = randomUUID();
+
+  // Each level has its own ordered index range. Merge the capped results in UUID
+  // order so both lower levels can contribute to the same pool.
+  return Prisma.sql`
+    SELECT candidate.id
+    FROM (${levels}) AS levels
+    CROSS JOIN LATERAL (
+      (
+        SELECT id, false AS wrapped
+        FROM "Brute"
+        WHERE "deletedAt" IS NULL
+          AND level = levels.level
+          AND name NOT IN (${Prisma.join(excludedNames)})
+          AND id >= ${pivot}::uuid
+        ORDER BY id
+        LIMIT ${count}
+      )
+      UNION ALL
+      (
+        SELECT id, true AS wrapped
+        FROM "Brute"
+        WHERE "deletedAt" IS NULL
+          AND level = levels.level
+          AND name NOT IN (${Prisma.join(excludedNames)})
+          AND id < ${pivot}::uuid
+        ORDER BY id
+        LIMIT ${count}
+      )
+    ) AS candidate
+    ORDER BY candidate.wrapped, candidate.id
+    LIMIT ${limit}
+  `;
+};
+
+const sampleOpponentIds = (
+  level: number,
+  fallbackLevel: number,
+  excludedNames: [string, ...string[]],
+  count: number,
+) => {
+  // Expose the server's slot cap and the number of fallback levels to the
+  // planner so a generic prepared plan can still cost the final lookup.
+  const maxSlots = Prisma.raw(String(count));
+  const sameLevel = sampleLevels(Prisma.sql`SELECT ${level}::integer AS level`, excludedNames, maxSlots);
+
+  const fallbackLevels = Array.from({ length: ARENA_OPPONENTS_MAX_GAP }, (_, offset) => (
+    Prisma.sql`(${fallbackLevel - offset - 1}::integer)`
+  ));
+
+  const lowerLevels = Prisma.sql`
+    SELECT level
+    FROM (VALUES ${Prisma.join(fallbackLevels)}) AS lower_levels(level)
+    WHERE level <> ${level}
+  `;
+
+  const remaining = Prisma.sql`(${maxSlots} - (SELECT count(*) FROM same_level))`;
+
+  // A zero limit skips the fallback entirely. Keeping both pools in one
+  // statement prevents a concurrent level change from returning a brute twice.
+  return Prisma.sql`
+    WITH same_level AS (${sameLevel})
+    SELECT id FROM same_level
+    UNION ALL
+    (${sampleLevels(lowerLevels, excludedNames, maxSlots, remaining)})
+    LIMIT ${maxSlots}
+  `;
+};
 
 export const getOpponents = async (
   prisma: PrismaClient,
   brute: Pick<Brute, 'name' | 'level'>,
+): Promise<BrutesGetOpponentsResponse> => {
+  const ids = sampleOpponentIds(brute.level, brute.level, [brute.name], ARENA_OPPONENTS_COUNT);
+
+  const opponents = await traced('getOpponents.sample', () => prisma.$queryRaw<BrutesGetOpponentsResponse>`
+    SELECT
+      b.id,
+      b.xp,
+      b.name,
+      b.ranking,
+      b.gender::text AS gender,
+      b.level,
+      b."pupilsCount",
+      b."hpStat",
+      b."hpModifier",
+      b."hpValue",
+      b."strengthStat",
+      b."strengthModifier",
+      b."strengthValue",
+      b."speedStat",
+      b."speedModifier",
+      b."speedValue",
+      b."agilityStat",
+      b."agilityModifier",
+      b."agilityValue",
+      b."deletedAt",
+      b.body,
+      b.colors,
+      b.skills::text[] AS skills,
+      b.weapons::text[] AS weapons,
+      b.pets::text[] AS pets,
+      b."eventId"
+    FROM (${ids}) AS opponent_ids
+    JOIN "Brute" AS b USING (id)
+  `);
+
+  return opponents.sort((a, b) => a.name.localeCompare(b.name));
+};
+
+export const getReplacementOpponentId = async (
+  prisma: PrismaClient,
+  currentBrute: Pick<Brute, 'name' | 'level'> & { opponents: Pick<Brute, 'name'>[] },
+  fallbackLevel: number,
 ) => {
-  // Get same level random opponents
-  const bruteSearch = {
-    name: { not: brute.name },
-    level: brute.level,
-    deletedAt: null,
-  };
+  const ids = sampleOpponentIds(
+    currentBrute.level,
+    fallbackLevel,
+    [currentBrute.name, ...currentBrute.opponents.map((opponent) => opponent.name)],
+    1,
+  );
 
-  const bruteIds = await traced('getOpponents.findBruteIds', () => prisma.brute.findMany({
-    where: bruteSearch,
-    select: { id: true },
-  }).then((brutes) => brutes.map((b) => b.id)));
+  const [opponent] = await traced('resetBrute.sampleReplacementOpponent', () => prisma.$queryRaw<{ id: string }[]>(ids));
 
-  const randomlySelectedBruteIds: string[] = [];
-
-  // Select all if less or equal to ARENA_OPPONENTS_COUNT
-  if (bruteIds.length <= ARENA_OPPONENTS_COUNT) {
-    randomlySelectedBruteIds.push(...bruteIds);
-  } else {
-    // Select ARENA_OPPONENTS_COUNT random ids
-    while (randomlySelectedBruteIds.length < ARENA_OPPONENTS_COUNT) {
-      const randomIndex = Math.floor(Math.random() * bruteIds.length);
-      const randomId = bruteIds[randomIndex];
-
-      if (!randomId) {
-        throw new Error('No random id found');
-      }
-
-      if (!randomlySelectedBruteIds.includes(randomId)) {
-        randomlySelectedBruteIds.push(randomId);
-      }
-    }
-  }
-
-  const opponents = [];
-
-  for (const bruteId of randomlySelectedBruteIds) {
-    const opponent = await traced('getOpponents.findOpponent', () => prisma.brute.findFirst({
-      where: {
-        ...bruteSearch,
-        id: bruteId,
-      },
-      select: {
-        id: true,
-        xp: true,
-        name: true,
-        ranking: true,
-        gender: true,
-        level: true,
-        pupilsCount: true,
-        hpStat: true,
-        hpModifier: true,
-        hpValue: true,
-        strengthStat: true,
-        strengthModifier: true,
-        strengthValue: true,
-        speedStat: true,
-        speedModifier: true,
-        speedValue: true,
-        agilityStat: true,
-        agilityModifier: true,
-        agilityValue: true,
-        deletedAt: true,
-        body: true,
-        colors: true,
-        skills: true,
-        weapons: true,
-        pets: true,
-        eventId: true,
-      },
-    }));
-
-    if (opponent) {
-      opponents.push(opponent);
-    }
-  }
-
-  // Complete with lower levels if not enough
-  if (opponents.length < ARENA_OPPONENTS_COUNT) {
-    const additionalBruteSearch = {
-      name: { not: brute.name },
-      level: {
-        lt: +brute.level,
-        gte: +brute.level - ARENA_OPPONENTS_MAX_GAP,
-      },
-      deletedAt: null,
-    };
-
-    const additionalBruteIds = await traced('getOpponents.findAdditionalBruteIds', () => prisma.brute.findMany({
-      where: additionalBruteSearch,
-      select: { id: true },
-    }).then((brutes) => brutes.map((b) => b.id)));
-
-    const additionalRandomlySelectedBruteIds: string[] = [];
-
-    // Select all if less or equal to ARENA_OPPONENTS_COUNT
-    if (additionalBruteIds.length <= ARENA_OPPONENTS_COUNT - opponents.length) {
-      additionalRandomlySelectedBruteIds.push(...additionalBruteIds);
-    } else {
-      // Select ARENA_OPPONENTS_COUNT random ids
-      while (additionalRandomlySelectedBruteIds
-        .length < ARENA_OPPONENTS_COUNT - opponents.length) {
-        const randomIndex = Math.floor(Math.random() * additionalBruteIds.length);
-        const randomId = additionalBruteIds[randomIndex];
-
-        if (!randomId) {
-          throw new Error('No random id found');
-        }
-
-        if (!additionalRandomlySelectedBruteIds.includes(randomId)) {
-          additionalRandomlySelectedBruteIds.push(randomId);
-        }
-      }
-    }
-
-    const additionalOpponents: Brute[] = [];
-
-    for (const bruteId of additionalRandomlySelectedBruteIds) {
-      const opponent = await traced('getOpponents.findAdditionalOpponent', () => prisma.brute.findFirst({
-        where: {
-          ...additionalBruteSearch,
-          id: bruteId,
-        },
-      }));
-
-      if (opponent) {
-        additionalOpponents.push(opponent);
-      }
-    }
-
-    opponents.push(...additionalOpponents);
-  }
-
-  // Order by name asc
-  opponents.sort((a, b) => a.name.localeCompare(b.name));
-
-  return opponents;
+  return opponent?.id;
 };

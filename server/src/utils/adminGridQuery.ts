@@ -2,7 +2,7 @@ import { ExpectedError, isUuid } from '@labrute/core';
 import type { AdminGridQuery } from '@labrute/core';
 
 type ColumnKind = 'text' | 'nullableText' | 'number' | 'date' | 'nullableDate'
-  | 'id' | 'userId' | readonly string[];
+  | 'id' | 'userId' | 'bruteName' | readonly string[];
 type Columns = Record<string, ColumnKind>;
 
 const invalid = () => new ExpectedError('Invalid grid filter or sort');
@@ -58,7 +58,7 @@ const filterWhere = (field: string, kind: ColumnKind, operator: string, rawValue
   const onField = (filter: unknown) => ({ [field]: filter });
   const literal = (value: string) => value.replace(/[\\%_]/g, (character) => '\\' + character);
   const insensitive = { mode: 'insensitive' as const };
-  const text = kind === 'text' || kind === 'nullableText';
+  const text = kind === 'text' || kind === 'nullableText' || kind === 'bruteName';
   const nullable = kind === 'nullableText' || kind === 'nullableDate';
   const uuid = kind === 'id' || kind === 'userId';
 
@@ -94,6 +94,10 @@ const filterWhere = (field: string, kind: ColumnKind, operator: string, rawValue
       return onField({ in: ids(values) });
     }
 
+    if (kind === 'bruteName') {
+      return { nameLower: { in: values.map((value) => value.toLowerCase()) } };
+    }
+
     if (text) {
       return {
         OR: values.map((value) => onField({
@@ -115,6 +119,16 @@ const filterWhere = (field: string, kind: ColumnKind, operator: string, rawValue
   }
 
   const value = readValue(rawValue);
+
+  if (kind === 'bruteName') {
+    if (operator === 'equals') {
+      return { nameLower: value.toLowerCase() };
+    }
+
+    if (operator === 'doesNotEqual') {
+      return { nameLower: { not: value.toLowerCase() } };
+    }
+  }
 
   if (uuid) {
     switch (operator) {

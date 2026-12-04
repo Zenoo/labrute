@@ -4,7 +4,6 @@ import {
 import { LogType, PrismaClient } from '@labrute/prisma';
 import type { Request, Response } from 'express';
 import { auth } from '../utils/auth.js';
-import { ilike } from '../utils/ilike.js';
 import { sendError } from '../utils/sendError.js';
 import { translate } from '../utils/translate.js';
 import { traced } from '../utils/trace.js';
@@ -24,7 +23,7 @@ export const Logs = {
       // Get brute id
       const brute = await traced('logs.list.findBrute', () => prisma.brute.findFirst({
         where: {
-          name: ilike(req.params.name),
+          nameLower: req.params.name?.toLowerCase(),
           deletedAt: null,
         },
         select: { id: true },

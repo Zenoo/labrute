@@ -1,5 +1,5 @@
 import 'dotenv/config';
-import { PrismaClient } from '@labrute/prisma';
+import { Prisma, PrismaClient } from '@labrute/prisma';
 import { isMainThread } from 'node:worker_threads';
 import {
   Config, emptyConfig, loadConfig,
@@ -13,6 +13,14 @@ import { ASYNC_DISPOSE } from './utils/dispose.js';
 
 const DEBUG_QUERIES = false;
 
+// This lookup field is only used in filters. Keep it out of query results,
+// including nested brutes returned by the existing API.
+const prismaOptions: Prisma.PrismaClientOptions = {
+  omit: {
+    brute: { nameLower: true },
+  },
+};
+
 export class ServerContext {
   public discord = NOOP_DISCORD_CLIENT;
 
@@ -24,7 +32,8 @@ export class ServerContext {
 
   public constructor() {
     if (DEBUG_QUERIES) {
-      const client = new PrismaClient({
+      const client = new PrismaClient<Prisma.PrismaClientOptions, 'query'>({
+        ...prismaOptions,
         log: [
           {
             emit: 'event',
@@ -56,7 +65,7 @@ export class ServerContext {
 
       this.prisma = client;
     } else {
-      this.prisma = new PrismaClient();
+      this.prisma = new PrismaClient(prismaOptions);
     }
   }
 

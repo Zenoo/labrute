@@ -17,7 +17,6 @@ import { DISCORD, LOGGER } from '../context.js';
 import { auth } from '../utils/auth.js';
 import { getOpponents } from '../utils/brute/getOpponents.js';
 import { generateFight } from '../utils/fight/generateFight.js';
-import { ilike } from '../utils/ilike.js';
 import { sendError } from '../utils/sendError.js';
 import { ServerState } from '../utils/ServerState.js';
 import { translate } from '../utils/translate.js';
@@ -93,7 +92,7 @@ export const Fights = {
       // Get brutes
       const baseBrute1 = await traced('fights.create.findBrute1', () => prisma.brute.findFirst({
         where: {
-          name: ilike(req.body.brute1),
+          nameLower: req.body.brute1?.toLowerCase(),
           deletedAt: null,
           userId: user.id,
         },
@@ -110,7 +109,7 @@ export const Fights = {
 
       const baseBrute2 = await traced('fights.create.findBrute2', () => prisma.brute.findFirst({
         where: {
-          name: ilike(req.body.brute2),
+          nameLower: req.body.brute2?.toLowerCase(),
           deletedAt: null,
         },
       }));

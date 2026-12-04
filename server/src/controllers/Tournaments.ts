@@ -14,7 +14,6 @@ import dayjs from 'dayjs';
 import type { Request, Response } from 'express';
 import { ServerState } from '../utils/ServerState.js';
 import { auth } from '../utils/auth.js';
-import { ilike } from '../utils/ilike.js';
 import { sendError } from '../utils/sendError.js';
 import { translate } from '../utils/translate.js';
 import { traced } from '../utils/trace.js';
@@ -36,7 +35,7 @@ export const Tournaments = {
           type: TournamentType.DAILY,
           participants: {
             some: {
-              name: ilike(req.params.name),
+              nameLower: req.params.name?.toLowerCase(),
             },
           },
         },
@@ -77,7 +76,7 @@ export const Tournaments = {
       // Get brute
       const brute = await traced('tournaments.registerDaily.findBrute', () => prisma.brute.findFirst({
         where: {
-          name: ilike(req.params.name),
+          nameLower: req.params.name?.toLowerCase(),
           deletedAt: null,
           eventId: null,
           userId: user.id,
@@ -128,7 +127,7 @@ export const Tournaments = {
       // Get brute
       const brute = await traced('tournaments.updateStepWatched.findBrute', () => prisma.brute.findFirst({
         where: {
-          name: ilike(req.params.name),
+          nameLower: req.params.name?.toLowerCase(),
           deletedAt: null,
           userId: user.id,
         },
@@ -149,7 +148,7 @@ export const Tournaments = {
           date: dayjs.utc().startOf('day').toDate(),
           participants: {
             some: {
-              name: ilike(req.params.name),
+              nameLower: req.params.name?.toLowerCase(),
             },
           },
         },
@@ -239,7 +238,7 @@ export const Tournaments = {
       // Get brute
       const brute = await traced('tournaments.setDailyWatched.findBrute', () => prisma.brute.findFirst({
         where: {
-          name: ilike(req.params.name),
+          nameLower: req.params.name?.toLowerCase(),
           deletedAt: null,
           userId: user.id,
         },
@@ -284,7 +283,7 @@ export const Tournaments = {
       // Get brute
       const brute = await traced('tournaments.getGlobal.findBrute', () => prisma.brute.findFirst({
         where: {
-          name: ilike(req.params.name),
+          nameLower: req.params.name?.toLowerCase(),
           deletedAt: null,
         },
         select: {
@@ -306,7 +305,7 @@ export const Tournaments = {
           },
           participants: {
             some: {
-              name: ilike(req.params.name),
+              nameLower: req.params.name?.toLowerCase(),
               deletedAt: null,
             },
           },
@@ -523,7 +522,7 @@ export const Tournaments = {
 
       const brute = await traced('tournaments.getHistory.findBrute', () => prisma.brute.findFirst({
         where: {
-          name: ilike(req.params.name),
+          nameLower: req.params.name?.toLowerCase(),
           deletedAt: null,
         },
         select: {
@@ -647,7 +646,7 @@ export const Tournaments = {
       // Get brute
       const brute = await traced('tournaments.updateGlobalRoundWatched.findBrute', () => prisma.brute.findFirst({
         where: {
-          name: ilike(req.params.name),
+          nameLower: req.params.name?.toLowerCase(),
           deletedAt: null,
           userId: user.id,
         },
@@ -720,7 +719,7 @@ export const Tournaments = {
       // Get brute
       const brute = await traced('tournaments.skipWatchingGlobal.findBrute', () => prisma.brute.findFirst({
         where: {
-          name: ilike(req.params.name),
+          nameLower: req.params.name?.toLowerCase(),
           deletedAt: null,
           userId: user.id,
         },

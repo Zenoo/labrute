@@ -91,7 +91,7 @@ const getRows = (
     case 'brutes': {
       const grid = adminGridQuery(rawGrid, {
         id: 'id',
-        name: 'text',
+        name: 'bruteName',
         level: 'number',
         deletedAt: 'nullableDate',
       });

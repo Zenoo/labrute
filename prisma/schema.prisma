@@ -251,6 +251,8 @@ enum PetName {
 model Brute {
   id                           String                  @id @unique @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
   name                         String                  @db.VarChar(255)
+  // PostgreSQL derives this from name on insert and rename.
+  nameLower                    String                  @default(dbgenerated())
   deletedAt                    DateTime?               @db.Timestamptz()
   createdAt                    DateTime                @default(now()) @db.Timestamptz()
   willBeDeletedAt              DateTime?               @db.Date
@@ -369,16 +371,18 @@ model Brute {
   bruteRanking                 BruteRanking?
   stats                        BruteStats[]
   levelUpStats                 BruteLevelUpStat[]
-  // Note: Optimized partial indexes for ranking queries and GIN indexes are maintained
+  // Note: Partial indexes for ranking, arena sampling, and name search are maintained
   // via manual migrations and are not defined in this schema to prevent Prisma from
   // trying to recreate them
   // See migrations:
   // - 20260430134508_add_brute_name_case_insensitive_index
   // - 20260430151322_add_optimized_performance_indexes
+  // - 20261204180000_index_arena_opponents
 
   @@index([deletedAt, eventId, ranking])
   @@index([ascensions, level, xp])
   @@index([deletedAt])
+  @@index([nameLower])
   @@index([masterId])
   @@index([userId])
   @@index([clanId])

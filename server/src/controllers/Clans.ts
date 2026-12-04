@@ -126,7 +126,7 @@ export const Clans = {
 
       const brute = await traced('clans.create.findBrute', () => prisma.brute.findFirst({
         where: {
-          name: ilike(req.params.brute),
+          nameLower: req.params.brute?.toLowerCase(),
           deletedAt: null,
           eventId: null,
           userId: user.id,
@@ -398,7 +398,7 @@ export const Clans = {
 
       const brute = await traced('clans.request.findBrute', () => prisma.brute.findFirst({
         where: {
-          name: ilike(req.params.brute),
+          nameLower: req.params.brute?.toLowerCase(),
           deletedAt: null,
           eventId: null,
           userId: user.id,
@@ -473,7 +473,7 @@ export const Clans = {
 
       const brute = await traced('clans.cancelRequest.findBrute', () => prisma.brute.findFirst({
         where: {
-          name: ilike(req.params.brute),
+          nameLower: req.params.brute?.toLowerCase(),
           deletedAt: null,
           userId: user.id,
         },
@@ -573,7 +573,7 @@ export const Clans = {
 
       const brute = await traced('clans.accept.findBrute', () => prisma.brute.findFirst({
         where: {
-          name: ilike(req.params.brute),
+          nameLower: req.params.brute?.toLowerCase(),
           deletedAt: null,
         },
         select: {
@@ -685,7 +685,7 @@ export const Clans = {
 
       const brute = await traced('clans.reject.findBrute', () => prisma.brute.findFirst({
         where: {
-          name: ilike(req.params.brute),
+          nameLower: req.params.brute?.toLowerCase(),
           wantToJoinClanId: id,
         },
         select: { id: true },
@@ -767,7 +767,7 @@ export const Clans = {
 
       const brute = await traced('clans.remove.findBrute', () => prisma.brute.findFirst({
         where: {
-          name: ilike(req.params.brute),
+          nameLower: req.params.brute?.toLowerCase(),
           deletedAt: null,
         },
         select: {
@@ -902,7 +902,7 @@ export const Clans = {
       const brute = await traced('clans.leave.findBrute', () => prisma.brute.findFirst({
         where: {
           userId: user.id,
-          name: ilike(req.params.brute),
+          nameLower: req.params.brute?.toLowerCase(),
           deletedAt: null,
         },
         select: {
@@ -1047,7 +1047,7 @@ export const Clans = {
 
       const brute = await traced('clans.getThreads.findBrute', () => prisma.brute.findFirst({
         where: {
-          name: ilike(req.params.brute),
+          nameLower: req.params.brute?.toLowerCase(),
           deletedAt: null,
           userId: user.id,
         },
@@ -1086,7 +1086,7 @@ export const Clans = {
           clanId: id,
           clan: {
             brutes: {
-              some: { name: ilike(req.params.brute) },
+              some: { nameLower: req.params.brute?.toLowerCase() },
             },
           },
         },
@@ -1141,7 +1141,7 @@ export const Clans = {
 
       const brute = await traced('clans.createThread.findBrute', () => prisma.brute.findFirst({
         where: {
-          name: ilike(req.params.brute),
+          nameLower: req.params.brute?.toLowerCase(),
           deletedAt: null,
           userId: user.id,
         },
@@ -1200,7 +1200,7 @@ export const Clans = {
 
       const brute = await traced('clans.updateThread.findBrute', () => prisma.brute.findFirst({
         where: {
-          name: ilike(req.params.brute),
+          nameLower: req.params.brute?.toLowerCase(),
           deletedAt: null,
           userId: user.id,
         },
@@ -1282,7 +1282,7 @@ export const Clans = {
 
       const brute = await traced('clans.createPost.findBrute', () => prisma.brute.findFirst({
         where: {
-          name: ilike(req.params.brute),
+          nameLower: req.params.brute?.toLowerCase(),
           deletedAt: null,
           userId: user.id,
         },
@@ -1358,7 +1358,7 @@ export const Clans = {
 
       const brute = await traced('clans.lockThread.findBrute', () => prisma.brute.findFirst({
         where: {
-          name: ilike(req.params.brute),
+          nameLower: req.params.brute?.toLowerCase(),
           deletedAt: null,
           userId: user.id,
         },
@@ -1447,7 +1447,7 @@ export const Clans = {
 
       const brute = await traced('clans.getThread.findBrute', () => prisma.brute.findFirst({
         where: {
-          name: ilike(req.params.brute),
+          nameLower: req.params.brute?.toLowerCase(),
           deletedAt: null,
           userId: user.id,
         },
@@ -1518,7 +1518,7 @@ export const Clans = {
 
       const baseBrute = await traced('clans.challengeBoss.findBaseBrute', () => prisma.brute.findFirst({
         where: {
-          name: ilike(req.params.brute),
+          nameLower: req.params.brute?.toLowerCase(),
           deletedAt: null,
           userId: user.id,
         },
@@ -1677,7 +1677,7 @@ export const Clans = {
 
       const brute = await traced('clans.pinThread.findBrute', () => prisma.brute.findFirst({
         where: {
-          name: ilike(req.params.brute),
+          nameLower: req.params.brute?.toLowerCase(),
           deletedAt: null,
           userId: user.id,
         },
@@ -1758,7 +1758,7 @@ export const Clans = {
 
       const brute = await traced('clans.pinThread.findBrute', () => prisma.brute.findFirst({
         where: {
-          name: ilike(req.params.brute),
+          nameLower: req.params.brute?.toLowerCase(),
           deletedAt: null,
           userId: user.id,
         },
@@ -1839,7 +1839,7 @@ export const Clans = {
 
       const brute = await traced('clans.pinThread.findBrute', () => prisma.brute.findFirst({
         where: {
-          name: ilike(req.params.brute),
+          nameLower: req.params.brute?.toLowerCase(),
           deletedAt: null,
           userId: user.id,
         },
@@ -1958,7 +1958,7 @@ export const Clans = {
 
       const brute = await traced('clans.setMaster.findBrute', () => prisma.brute.findFirst({
         where: {
-          name: ilike(req.params.brute),
+          nameLower: req.params.brute?.toLowerCase(),
           deletedAt: null,
         },
         select: {
