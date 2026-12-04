@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [2.102.0](https://github.com/Zenoo/labrute/compare/labrute-v2.101.6...labrute-v2.102.0) (2026-12-04)
+
+
+### Features
+
+* Listen to Eternaltwin events ([e21a87e](https://github.com/Zenoo/labrute/commit/e21a87e7a2c3d44d005b3c31e2c0ac552ca1a92d))
+
+
+### Bug Fixes
+
+* Optimize indexes and queries ([889fb31](https://github.com/Zenoo/labrute/commit/889fb31811a67685bcce36f7f50435420942319c))
+* Translate weapon types in skill tooltips ([fec565d](https://github.com/Zenoo/labrute/commit/fec565d6800c022e4e906255cb625603c9de4e94))
+* Update vulns + Allow images in ckeditor ([517cde9](https://github.com/Zenoo/labrute/commit/517cde9af5b9e716da7e0733987590b7acfb3297))
+
 ## [2.101.6](https://github.com/Zenoo/labrute/compare/labrute-v2.101.5...labrute-v2.101.6) (2026-11-19)
 
 
