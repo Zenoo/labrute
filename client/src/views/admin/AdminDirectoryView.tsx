@@ -43,10 +43,17 @@ export const AdminDirectoryView = ({ directory }: { directory: Directory }) => {
       {directory === 'user' && (
       <ServerAdminGrid
         label="Users"
+        searchLabel="Search users by name or ID"
         load={Server.Admin.users}
         onOpen={onOpen}
         columns={[
           ...nameAndId,
+          {
+            field: 'createdAt',
+            heading: 'Created on (UTC)',
+            kind: 'date' as const,
+            render: (row) => dayjs.utc(row.createdAt).format('DD/MM/YYYY'),
+          },
           {
             field: 'lastSeen',
             heading: 'Last seen (UTC)',

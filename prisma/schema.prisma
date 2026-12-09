@@ -905,15 +905,22 @@ model MultipleAccountCaseAction {
   @@index([userId, updatedAt])
 }
 
+enum MultipleAccountCaseDecision {
+  open
+  dismissed
+  needsAction @map("needs-action")
+  created
+}
+
 model MultipleAccountCaseReview {
-  id         String              @id @default(uuid()) @db.Uuid
-  caseId     String              @db.Char(64)
-  case       MultipleAccountCase @relation(fields: [caseId], references: [id], onDelete: Restrict)
+  id         String                      @id @default(uuid()) @db.Uuid
+  caseId     String                      @db.Char(64)
+  case       MultipleAccountCase         @relation(fields: [caseId], references: [id], onDelete: Restrict)
   revision   Int
-  reviewerId String              @db.Uuid
-  decision   String              @db.VarChar(16)
-  reason     String              @db.VarChar(500)
-  createdAt  DateTime            @default(now()) @db.Timestamptz(3)
+  reviewerId String                      @db.Uuid
+  decision   MultipleAccountCaseDecision
+  reason     String                      @db.VarChar(500)
+  createdAt  DateTime                    @default(now()) @db.Timestamptz(3)
 
   @@unique([caseId, revision])
 }

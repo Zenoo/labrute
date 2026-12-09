@@ -192,7 +192,9 @@ export const Users = {
     try {
       await auth(prisma, req, { admin: true });
 
-      res.send(await findRelatedAccounts(prisma, req.params.userId, req.query.cursor));
+      res.send(await findRelatedAccounts(
+        prisma, req.params.userId, req.query.cursor, req.query.relations,
+      ));
     } catch (error) {
       sendError(res, error);
     }

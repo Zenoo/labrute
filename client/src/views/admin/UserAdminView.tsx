@@ -1,16 +1,16 @@
 import {
-  BanReason, formatAppealCode, UserGetAdminResponse,
+  BanReason, UserGetAdminResponse,
 } from '@labrute/core';
 import {
   AchievementName, InventoryItemType, Lang,
 } from '@labrute/prisma';
 import {
-  Block, ExpandLess, ExpandMore,
+  ExpandLess, ExpandMore,
 } from '@mui/icons-material';
 import {
   Box, Checkbox, Collapse, FormControl, FormControlLabel,
   Grid, InputLabel, MenuItem, Paper, Select,
-  Stack, Tooltip, Button, TextField,
+  Stack, Button, TextField,
 } from '@mui/material';
 import React, {
   useCallback, useEffect, useRef, useState,
@@ -27,7 +27,7 @@ import dayjs from 'dayjs';
 import { useConfirm } from '../../hooks/useConfirm';
 import { useParams } from 'react-router';
 import { Link } from '../../components/Link';
-import { UserCasePanel } from '../../components/admin/UserCasePanel';
+import { UserBanPanel } from '../../components/admin/UserBanPanel';
 import { UserRelatedAccountsPanel } from '../../components/admin/UserRelatedAccountsPanel';
 
 export const UserAdminView = () => {
@@ -268,65 +268,43 @@ export const UserAdminView = () => {
             )}
             {user && (
               <>
-                <Text h5>
-                  {user.name} ({user.id})
-                  {user.bannedAt && (
-                    <Tooltip title={user.banReason || ''}>
-                      <Block color="error" sx={{ ml: 1 }} />
-                    </Tooltip>
-                  )}
-                </Text>
-                <Paper sx={{ p: 2 }}>
-                  <Text h6>Account ban information</Text>
-                  {user.bannedAt ? <>
-                    <Text>Banned at {dayjs(user.bannedAt).utc().format('YYYY-MM-DD HH:mm:ss')} UTC</Text>
-                    <Text>Ban reason: {user.banReason || 'Not recorded'}</Text>
-                    <Text>
-                      Appeal code: {user.banAppealCode
-                      ? <Link to={`/admin-panel/multiple-accounts?case=MC-${user.banAppealCode}&account=${user.id}`}>
-                        {formatAppealCode(user.id, user.banAppealCode, user.appealReference)}
-                      </Link>
-                      : formatAppealCode(user.id, null, user.appealReference)}
-                    </Text>
-                  </> : <Text>Not currently banned.</Text>}
-                  {banHistory.length > 0 && <>
-                    <Text bold>Latest 25 recorded ban dates (legacy account logs)</Text>
-                    {banHistory.map((entry) => <Text key={entry.id}>
-                      {dayjs(entry.date).utc().format('YYYY-MM-DD HH:mm:ss')} UTC
-                    </Text>)}
-                    <Text>
-                      These logs do not record the original reason, actor or linked accounts.
-                    </Text>
-                  </>}
-                </Paper>
-                <Button color="warning" onClick={deleteAccount} disabled={!!user.bannedAt}>Delete Account</Button>
-                <Button color="warning" onClick={unban} disabled={!user.bannedAt}>Unban</Button>
-                {!user.bannedAt && (
-                  <Box sx={{
-                    display: 'flex',
-                    justifyContent: 'center',
-                  }}>
-                    <Select
-                      variant="standard"
-                      value={banReason}
-                      onChange={(e) => setBanReason(e.target.value)}
-                      sx={{ m: 1 }}
-                    >
-                      {Object.values(BanReason)
-                        .filter((reason) => reason !== BanReason.ETERNALTWIN_DISABLED)
-                        .map((reason) => (
-                          <MenuItem key={reason} value={reason}>{t(`user:banReason.${reason}`)}</MenuItem>
-                        ))}
-                    </Select>
-                    <Button
-                      onClick={banUser}
-                      color="error"
-                      sx={{ m: 1 }}
-                    >
-                      {t('user:ban')}
-                    </Button>
-                  </Box>
-                )}
+                <Stack spacing={0.5} sx={{ overflowWrap: 'anywhere' }}>
+                  <Text h5>{user.name}</Text>
+                  <Text variant="body2" color="text.secondary">{user.id}</Text>
+                  <Stack direction="row" spacing={2} useFlexGap flexWrap="wrap">
+                    <Text>Created {dayjs.utc(user.createdAt).format('YYYY-MM-DD HH:mm:ss')} UTC</Text>
+                    <Text>Last seen {dayjs.utc(user.lastSeen).format('YYYY-MM-DD')} UTC</Text>
+                  </Stack>
+                </Stack>
+                <UserBanPanel key={user.id} user={user} banHistory={banHistory}
+                  securityHistory={securityHistory}>
+                  <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" alignItems="center">
+                    {user.bannedAt ? (
+                      <Button color="warning" variant="outlined" onClick={unban}>Unban</Button>
+                    ) : (
+                      <>
+                        <TextField select size="small" label="Ban reason"
+                          value={banReason} onChange={(event) => setBanReason(event.target.value)}
+                          sx={{
+                            width: {
+                              xs: '100%',
+                              sm: 240,
+                            },
+                          }}>
+                          {Object.values(BanReason)
+                            .filter((reason) => reason !== BanReason.ETERNALTWIN_DISABLED)
+                            .map((reason) => (
+                              <MenuItem key={reason} value={reason}>
+                                {t(`user:banReason.${reason}`)}
+                              </MenuItem>
+                            ))}
+                        </TextField>
+                        <Button onClick={banUser} color="error" disabled={!banReason}>{t('user:ban')}</Button>
+                        <Button color="warning" onClick={deleteAccount}>Delete Account</Button>
+                      </>
+                    )}
+                  </Stack>
+                </UserBanPanel>
                 <Paper sx={{ minWidth: 0 }}>
                   <Box sx={{
                     display: 'flex',
@@ -382,22 +360,7 @@ export const UserAdminView = () => {
                     />
                   </Collapse>
                 </Paper>
-                <UserCasePanel key={user.id} userId={user.id} />
                 <UserRelatedAccountsPanel key={`related-${user.id}`} userId={user.id} />
-                <Paper sx={{ p: 2 }}>
-                  <Text h6>Latest 25 account sanction decisions</Text>
-                  {securityHistory.length === 0 && <Text>No recorded account decisions.</Text>}
-                  {securityHistory.length === 0 && user.bannedAt && <Text>
-                    This ban has no structured audit entry. It may predate case history;
-                    the ban details above and historical account links remain available for review.
-                  </Text>}
-                  {securityHistory.map((entry) => (
-                    <Text key={entry.id} sx={{ overflowWrap: 'anywhere' }}>
-                      {dayjs(entry.createdAt).utc().format('YYYY-MM-DD HH:mm:ss')}: {entry.action}
-                      {' '}by {entry.actorId ?? 'automatic or unrecorded actor'}. {entry.reason}
-                    </Text>
-                  ))}
-                </Paper>
                 <Grid container spacing={1}>
                   <Grid item xs={12} sm={6} lg={3}>
                     <FormControl fullWidth>

@@ -1,4 +1,5 @@
 import type {
+  CreateMultipleAccountCaseRequest,
   MultipleAccountCaseDetailResponse, ReviewMultipleAccountCaseRequest,
   UserMultipleAccountsListResponse, ResolveAppealCodeResponse,
 } from '@labrute/core';
@@ -6,12 +7,24 @@ import type { PrismaClient } from '@labrute/prisma';
 import type { Request, Response } from 'express';
 import { auth } from '../utils/auth.js';
 import {
-  getMultipleAccountCase, listMultipleAccountCases, reviewMultipleAccountCase,
+  createManualMultipleAccountCase, getMultipleAccountCase, listMultipleAccountCases,
+  reviewMultipleAccountCase,
 } from '../utils/multipleAccountCases.js';
 import { sendError } from '../utils/sendError.js';
 import { resolveAppealCode } from '../utils/resolveAppealCode.js';
 
 export const MultipleAccountCases = {
+  create: (prisma: PrismaClient) => async (
+    req: Request<never, unknown, CreateMultipleAccountCaseRequest>, res: Response<{ id: string }>,
+  ) => {
+    try {
+      const actor = await auth(prisma, req, { admin: true });
+
+      res.status(201).send(await createManualMultipleAccountCase(prisma, actor, req.body));
+    } catch (error) {
+      sendError(res, error);
+    }
+  },
   resolveAppeal: (prisma: PrismaClient) => async (
     req: Request<{ code: string }>, res: Response<ResolveAppealCodeResponse>,
   ) => {

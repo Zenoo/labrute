@@ -1,16 +1,40 @@
-import type { UserRelatedAccountsResponse } from '@labrute/core';
+import type { RelatedAccountRelation, UserRelatedAccountsResponse } from '@labrute/core';
 import {
-  Alert, Button, Paper, Stack, Typography,
+  Alert, Box, Button, Checkbox, Chip, FormControl, FormControlLabel, FormGroup,
+  FormLabel, Paper, Stack, Typography,
 } from '@mui/material';
 import React, { useEffect, useState } from 'react';
 import { useServer } from '../../hooks/useServer';
 import { useAlert } from '../../hooks/useAlert';
 import { catchError } from '../../utils/catchError';
-import { Link } from '../Link';
+import { AccountEvidenceCard } from './AccountEvidenceCard';
+
+const relations = [
+  {
+    value: 'ip',
+    label: 'IP addresses',
+    count: 'ips',
+  },
+  {
+    value: 'fingerprint',
+    label: 'Fingerprints',
+    count: 'fingerprints',
+  },
+  {
+    value: 'browserId',
+    label: 'Browser IDs',
+    count: 'browsers',
+  },
+] as const;
 
 export const UserRelatedAccountsPanel = ({ userId }: { userId: string }) => {
   const Server = useServer();
   const AlertMessage = useAlert();
+
+  const [selected, setSelected] = useState<RelatedAccountRelation[]>(
+    () => relations.map((relation) => relation.value),
+  );
+
   const [enabled, setEnabled] = useState(false);
   const [pages, setPages] = useState<(string | undefined)[]>([undefined]);
   const [data, setData] = useState<UserRelatedAccountsResponse | null>(null);
@@ -30,7 +54,7 @@ export const UserRelatedAccountsPanel = ({ userId }: { userId: string }) => {
     setFailed(false);
     setData(null);
 
-    Server.User.relatedAccounts(userId, cursor).then((result) => {
+    Server.User.relatedAccounts(userId, cursor, selected).then((result) => {
       if (active) {
         setData(result);
       }
@@ -48,70 +72,99 @@ export const UserRelatedAccountsPanel = ({ userId }: { userId: string }) => {
     return () => {
       active = false;
     };
-  }, [enabled, userId, cursor, refresh, Server.User, AlertMessage]);
+  }, [enabled, userId, cursor, refresh, selected, Server.User, AlertMessage]);
 
   return (
     <Paper sx={{ p: 2 }}>
       <Stack spacing={2}>
-        <Typography variant="h5">Historical account links</Typography>
+        <Typography variant="h5">Related accounts</Typography>
         <Alert severity="info">
-          Leads from stored browser IDs, fingerprints and IPs, including banned accounts
-          and retained observations. A shared identifier does not prove common ownership or explain
-          the original ban. Historical identifiers have no reliable dates or pairings; no score is
-          reconstructed. Approved households and shared networks may also appear.
+          Shared identifiers can come from shared devices, networks, or approved households.
+          A match does not prove common ownership or explain an earlier ban.
         </Alert>
-        <Button disabled={loading} onClick={() => {
-          setEnabled(true);
-          setPages([undefined]);
-          setRefresh((value) => value + 1);
-        }}>{enabled ? 'Refresh related accounts' : 'Check related accounts'}</Button>
-        {loading && <Typography>Loading historical account links...</Typography>}
+        <Stack direction={{
+          xs: 'column',
+          sm: 'row',
+        }} spacing={2} alignItems={{ sm: 'center' }}>
+          <FormControl component="fieldset">
+            <FormLabel component="legend">Match any selected relation</FormLabel>
+            <FormGroup row>
+              {relations.map(({ value, label }) => (
+                <FormControlLabel key={value} label={label} control={(
+                  <Checkbox checked={selected.includes(value)} onChange={(_, checked) => {
+                    setSelected((current) => checked
+                      ? [...current, value] : current.filter((relation) => relation !== value));
+                    setEnabled(false);
+                    setData(null);
+                    setLoading(false);
+                    setFailed(false);
+                    setPages([undefined]);
+                  }} />
+                )} />
+              ))}
+            </FormGroup>
+          </FormControl>
+          <Button variant="outlined" disabled={loading || selected.length === 0} onClick={() => {
+            setEnabled(true);
+            setPages([undefined]);
+            setRefresh((value) => value + 1);
+          }}>{enabled ? 'Refresh related accounts' : 'Check related accounts'}</Button>
+        </Stack>
+        {loading && <Typography role="status">Loading related accounts…</Typography>}
         {failed && <Typography>
-          Could not load historical links. Use Refresh related accounts to retry.
+          Could not load related accounts. Use Refresh related accounts to retry.
         </Typography>}
         {data && <>
-          <Typography>
-            Retained identifiers: {data.identifierCounts.browsers} browsers,
-            {' '}{data.identifierCounts.fingerprints} fingerprints, {data.identifierCounts.ips} IPs.
-          </Typography>
+          <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" aria-label="Retained identifiers">
+            {relations.filter(({ value }) => selected.includes(value)).map(({
+              value, label, count,
+            }) => (
+              <Chip size="small" key={value} label={`${label}: ${data.identifierCounts[count]}`} />
+            ))}
+          </Stack>
           {data.accounts.length === 0 && <Typography>
-            No related accounts found in the retained identifiers. Missing or cleared historical
-            records cannot be recovered here; this does not establish that the account was unique.
+            No matches found for the selected relations in the retained identifiers.
           </Typography>}
-          {data.accounts.map((account) => (
-            <Stack key={account.id} spacing={1} sx={{ overflowWrap: 'anywhere' }}>
-              <Link to={`/admin-panel/user/${account.id}`}>
-                {account.name} ({account.id})
-              </Link>
-              <Typography variant="body2">
-                {account.bannedAt
-                  ? `Banned ${new Date(account.bannedAt).toLocaleString()}: ${account.banReason ?? 'Reason not recorded'}`
-                  : 'Not currently banned'}
-              </Typography>
-              {[
-                {
-                  label: 'Browser IDs',
-                  count: account.browserCount,
-                  values: account.sharedBrowserIds,
-                },
-                {
-                  label: 'Fingerprints',
-                  count: account.fingerprintCount,
-                  values: account.sharedFingerprints,
-                },
-                {
-                  label: 'IPs',
-                  count: account.ipCount,
-                  values: account.sharedIps,
-                },
-              ].map((channel) => (
-                channel.count > 0 && <Typography key={channel.label} variant="body2">
-                  {channel.label} ({channel.count}): {channel.values.join(', ')}
-                  {channel.count > 10 ? ' (first 10 shown)' : ''}
-                </Typography>
-              ))}
-            </Stack>
-          ))}
+          <Box sx={{
+            display: 'grid',
+            gridTemplateColumns: {
+              xs: '1fr',
+              lg: 'repeat(2, minmax(0, 1fr))',
+            },
+            gap: 1.5,
+          }}>
+            {data.accounts.map((account) => (
+              <AccountEvidenceCard key={account.id} account={account}>
+                {[
+                  {
+                    label: 'Browser IDs',
+                    count: account.browserCount,
+                    values: account.sharedBrowserIds,
+                  },
+                  {
+                    label: 'Fingerprints',
+                    count: account.fingerprintCount,
+                    values: account.sharedFingerprints,
+                  },
+                  {
+                    label: 'IPs',
+                    count: account.ipCount,
+                    values: account.sharedIps,
+                  },
+                ].map((channel) => (
+                  channel.count > 0 && (
+                    <Box key={channel.label}>
+                      <Chip size="small" variant="outlined" label={`${channel.label} (${channel.count})`} />
+                      <Typography variant="body2" sx={{ mt: 0.5 }}>
+                        {channel.values.join(', ')}
+                        {channel.count > 10 ? ' (first 10 shown)' : ''}
+                      </Typography>
+                    </Box>
+                  )
+                ))}
+              </AccountEvidenceCard>
+            ))}
+          </Box>
           <Stack direction="row" spacing={1}>
             <Button disabled={loading || pages.length === 1}
               onClick={() => setPages((values) => values.slice(0, -1))}>

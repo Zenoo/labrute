@@ -240,26 +240,46 @@ const selectOperator=async label=>{
  header('Known fingerprints','description').click();
  await wait(()=>rows('Known fingerprints')[0]?.textContent.includes('Android'));
  const fingerprintFilter=await filterColumn('Known fingerprints','description');
+ check(fingerprintFilter.autocomplete==='off','Grid text filter allows browser autocomplete');
  setInput(fingerprintFilter,'iOS');
  await wait(()=>rows('Known fingerprints').length===1 && rows('Known fingerprints')[0].textContent.includes('iOS'));
  check(fixture.fingerprintRequests===1,'A client-side column filter requested another page');
  closeFilter();
  await goNav('User logs');
  const userIds=input('User IDs');
+ check(userIds.autocomplete==='off','Log user ID field allows browser autocomplete');
  setInput(userIds,'11111111-1111-4111-8111-111111111111');
  userIds.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
  await wait(()=>rows('User logs').length===20);
+ const eventCell=rows('User logs')[0].querySelector('[data-field="type"]');
+ const logLinks=eventCell.querySelectorAll('a');
+ check(eventCell.textContent==='Log 0 created the brute Zoila.','Log links lost surrounding spaces');
+ check(logLinks.length===2 && logLinks[0].parentElement===logLinks[1].parentElement,
+  'Log links are not in the same inline flow');
+ const spaceAfterUser=document.createRange();
+ spaceAfterUser.setStart(logLinks[0].nextSibling,0);
+ spaceAfterUser.setEnd(logLinks[0].nextSibling,1);
+ check(spaceAfterUser.getBoundingClientRect().width>0,'Log space after the user link is collapsed');
  pageButton('User logs','next').click();
  await wait(()=>rows('User logs')[0]?.textContent.includes('Log 20'));
  await wait(()=>pageButton('User logs','next').disabled);
  check(rows('User logs').length===1,'User logs appended pages');
  const dateFilter=await filterColumn('User logs','date');
+ check(dateFilter.autocomplete==='off','Grid date filter allows browser autocomplete');
  setInput(dateFilter,'2026-11-02');
  await wait(()=>rows('User logs')[0]?.textContent.includes('was banned'));
  check(fixture.logRequests.at(-1).page===1,'Date filter did not reset log pagination');
  closeFilter();
  await goNav('Users');
  await wait(()=>rows('Users')[0]?.querySelector('a'));
+ const quickSearch=input('Search users by name or ID');
+ check(quickSearch.autocomplete==='off','User search allows browser autocomplete');
+ setInput(quickSearch,'directory');
+ await wait(()=>fixture.listRequests.at(-1)?.[3]==='directory');
+ await wait(()=>rows('Users')[0]?.textContent.includes('Directory user'));
+ setInput(quickSearch,'USER-22222222-2222-4222-8222-222222222222');
+ await wait(()=>fixture.listRequests.at(-1)?.[3]===quickSearch.value);
+ await wait(()=>rows('Users')[0]?.textContent.includes('25/10/2026'));
  const userFilter=await filterColumn('Users','id');
  const appeal='USER-22222222-2222-4222-8222-222222222222';
  setInput(userFilter,appeal);
@@ -267,8 +287,9 @@ const selectOperator=async label=>{
  closeFilter();
  await wait(()=>rows('Users')[0]?.querySelector('a'));
  rows('Users')[0].querySelector('a').click();
- await wait(()=>document.querySelector('main').textContent.includes('Account ban information'));
+ await wait(()=>document.querySelector('main').textContent.includes('Account moderation'));
  check(fixture.opened.at(-1)[1]===appeal.slice(5),'User detail did not open by ID');
+ check(document.querySelector('main').textContent.includes('Last seen 2026-11-01 UTC'),'User activity date missing');
  await goNav('Clans');
  await wait(()=>rows('Clans')[0]);
  rows('Clans')[0].click();
@@ -297,7 +318,7 @@ const brute={id:'11111111-1111-4111-8111-111111111111',name:'Test',level:3,xp:2,
  hpStat:10,hpValue:10,hpModifier:1,strengthStat:1,strengthValue:1,strengthModifier:1,
  agilityStat:1,agilityValue:1,agilityModifier:1,speedStat:1,speedValue:1,speedModifier:1,
  pupilsCount:0,currentTournamentStepWatched:0,fightsLeft:6,victories:0,tournamentWins:0,deletedAt:null};
-const profile={id:'22222222-2222-4222-8222-222222222222',name:'Directory user',lastSeen:'2026-11-01',
+const profile={id:'22222222-2222-4222-8222-222222222222',name:'Directory user',createdAt:'2026-10-25',lastSeen:'2026-11-01',
  bannedAt:null,brutes:[],achievements:[],lang:'en',gold:0,bruteLimit:3};
 const clan={id:'33333333-3333-4333-8333-333333333333',name:'Directory clan',deletedAt:null,
  limit:10,points:0,elo:1000,boss:'GoldClaw',damageOnBoss:0,participateInClanWar:false,brutes:[]};
@@ -324,7 +345,13 @@ const fixture={user:{admin:true,name:'Administrator',termsAccepted:true,brutes:[
    return list('bans',banned,page,query);
   },
   async bannedWords(page, query){return list('words',words,page,query);},
-  async users(page, query){return list('users',[profile],page,query);},
+  async users(page, query, search){
+   const rows=!search||profile.name.toLowerCase().includes(search.toLowerCase())
+    ||profile.id===search.replace(/^USER-/i,'')?[profile]:[];
+   const result=list('users',rows,page,query);
+   fixture.listRequests.at(-1).push(search);
+   return result;
+  },
   async brutes(page, query){return list('brutes',[brute],page,query);},
   async clans(page, query){return list('clans',[clan],page,query);},
  },
@@ -346,7 +373,8 @@ const fixture={user:{admin:true,name:'Administrator',termsAccepted:true,brutes:[
    const type=grid.filter?.value==='2026-11-02'?'BANNED':undefined;
    return {
     logs:Array.from({length:page===1&&!type?20:1},(_,i)=>({id:String(i),userId:params.userIds[0],date:'2026-11-01',
-     user:{name:'Log '+((page-1)*20+i)},type:type??'CONNECT'})),
+     user:{name:'Log '+((page-1)*20+i)},brute:{name:'Zoila'},
+     type:type??(page===1&&i===0?'CREATE_BRUTE':'CONNECT')})),
     hasNext:page===1&&!type,
    };
   },

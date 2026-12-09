@@ -41,6 +41,7 @@ const getRows = (
       const grid = adminGridQuery(rawGrid, {
         id: 'userId',
         name: 'text',
+        createdAt: 'date',
         lastSeen: 'date',
         bannedAt: 'nullableDate',
       });
@@ -56,6 +57,7 @@ const getRows = (
           id: true,
           name: true,
           bannedAt: true,
+          createdAt: true,
           lastSeen: true,
         },
       }));

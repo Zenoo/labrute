@@ -64,6 +64,11 @@ test('malformed case reviews are rejected before opening a transaction', async (
     reason: 'Invalid',
   },
   {
+    revision: 1,
+    decision: 'created',
+    reason: 'Creation is recorded by the server',
+  },
+  {
     revision: 0,
     decision: 'open',
     reason: 'Invalid',
@@ -133,7 +138,8 @@ before(async () => {
     id UUID PRIMARY KEY, name TEXT DEFAULT 'Fixture account', "bannedAt" TIMESTAMP, "sharedBrowserId" TEXT,
     "connexionToken" UUID DEFAULT '33333333-3333-4333-8333-333333333333',
     lang TEXT DEFAULT 'en', admin BOOLEAN DEFAULT false, moderator BOOLEAN DEFAULT false, "banReason" TEXT,
-    "lastSeen" TIMESTAMP DEFAULT CURRENT_TIMESTAMP, fingerprints TEXT[] DEFAULT '{}',
+    "createdAt" TIMESTAMP DEFAULT CURRENT_TIMESTAMP, "lastSeen" DATE DEFAULT CURRENT_DATE,
+    fingerprints TEXT[] DEFAULT '{}',
     ips TEXT[] DEFAULT '{}', "browserIds" TEXT[] DEFAULT '{}'
   )`);
   await prisma.$executeRawUnsafe('CREATE TABLE "KnownFingerprint" (id VARCHAR(255) PRIMARY KEY)');
@@ -238,6 +244,29 @@ before(async () => {
   }
 
   await prisma.$executeRawUnsafe(`DO $$${shortCodeBackfill}`);
+
+  const reviewDecisionMigration = new URL(
+    '../prisma/migrations/20261209103000_multiple_account_case_review_decision/migration.sql',
+    import.meta.url,
+  );
+
+  await createMultipleAccountCases(prisma, [caseGroup()], now);
+
+  const { id: caseId } = await prisma.multipleAccountCase.findFirstOrThrow();
+  const reviewId = randomUUID();
+
+  await prisma.$executeRaw`
+    INSERT INTO "MultipleAccountCaseReview" (id, "caseId", revision, "reviewerId", decision, reason)
+    VALUES (${reviewId}::uuid, ${caseId}, 1, ${randomUUID()}::uuid, 'needs-action', 'Legacy review')
+  `;
+  await prisma.$executeRawUnsafe(readFileSync(reviewDecisionMigration, 'utf8'));
+
+  const migratedReview = await prisma.multipleAccountCaseReview.findUniqueOrThrow({
+    where: { id: reviewId },
+  });
+
+  assert.equal(migratedReview.decision, 'needsAction');
+  assert.equal(migratedReview.reason, 'Legacy review');
 
   await prisma.$executeRawUnsafe(`CREATE TABLE "Brute" (
     id UUID PRIMARY KEY, "userId" UUID REFERENCES "User"(id) ON DELETE CASCADE,

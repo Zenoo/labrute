@@ -1,14 +1,26 @@
 import type { UserMultipleAccountsListResponse } from '@labrute/core';
 import {
-  Button, Paper, Stack, Typography,
+  Box, Button, Chip, Stack, Typography,
 } from '@mui/material';
+import dayjs from 'dayjs';
 import React, { useEffect, useState } from 'react';
 import { useServer } from '../../hooks/useServer';
 import { useAlert } from '../../hooks/useAlert';
 import { catchError } from '../../utils/catchError';
 import { Link } from '../Link';
 
-export const UserCasePanel = ({ userId }: { userId: string }) => {
+const signalLabels: Record<string, string> = {
+  browser: 'Shared browser',
+  'fingerprint-ip': 'Shared fingerprint and IP',
+  manual: 'Manual case',
+};
+
+const date = (value: Date) => dayjs.utc(value).format('YYYY-MM-DD HH:mm [UTC]');
+
+export const UserCasePanel = ({ userId, currentCaseCode }: {
+  userId: string;
+  currentCaseCode: string | null;
+}) => {
   const Server = useServer();
   const Alert = useAlert();
 
@@ -41,50 +53,82 @@ export const UserCasePanel = ({ userId }: { userId: string }) => {
     };
   }, [Server.User, Alert, cursor, userId, refresh]);
 
+  const cases = data?.cases.filter(({ appealCode }) => appealCode !== currentCaseCode);
+  const paginated = pages.length > 1 || !!data?.nextCursor;
+
+  if (cases?.length === 0 && !paginated) {
+    return null;
+  }
+
   return (
-    <Paper sx={{ p: 2 }}>
-      <Stack spacing={2}>
-        <Typography variant="h5">Multiple-account cases and automatic actions</Typography>
+    <Stack component="section" aria-label="Multiple-account cases" spacing={1}>
+      <Typography component="h3" variant="h6">Multiple-account cases</Typography>
 
-        {!data && !failed && <Typography>Loading cases...</Typography>}
+      {!data && !failed && <Typography>Loading cases...</Typography>}
 
-        {failed && <Button onClick={() => setRefresh((value) => value + 1)}>Retry cases</Button>}
+      {failed && <Button onClick={() => setRefresh((value) => value + 1)}>Retry cases</Button>}
 
-        {data?.cases.length === 0 && <Typography>No recorded cases for this account.</Typography>}
-
-        {data?.cases.map((row) => (
-          <Stack key={row.id} spacing={1}>
-            <Link to={`/admin-panel/multiple-accounts?case=${row.id}&account=${userId}`}>
-              {row.signal} - {row.accountCount} accounts - {row.status}
-              {' - '}{row.scoreEvidence ? `${row.scoreEvidence.percentage}% suspicion` : 'Score unavailable'}
-            </Link>
-            <Typography variant="body2">
-              Case reference: MC-{row.appealCode}
-            </Typography>
-            <Typography variant="body2">
-              Evidence: {new Date(row.firstSeen).toLocaleString()}
-              {' - '}{new Date(row.lastSeen).toLocaleString()}
-            </Typography>
-            {row.accountAction && <Typography sx={{ overflowWrap: 'anywhere' }}>
-              Automatic policy v{row.accountAction.policyVersion}: {row.accountAction.status}
-              {' '}({row.accountAction.attempts} attempts, {new Date(row.accountAction.updatedAt).toLocaleString()}).
-              {' '}{row.accountAction.reason}
-            </Typography>}
-            {row.automaticNote && <Typography variant="body2">{row.automaticNote}</Typography>}
+      {cases?.map((row) => (
+        <Stack key={row.id} spacing={0.75} sx={{
+          py: 1.25,
+          borderTop: 1,
+          borderColor: 'divider',
+        }}>
+          <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap"
+            alignItems="center" justifyContent="space-between">
+            <Box>
+              <Typography variant="subtitle1" fontWeight={600}>
+                <Link to={`/admin-panel/multiple-accounts?case=${row.id}&account=${userId}`}>
+                  {signalLabels[row.signal] ?? row.signal}
+                </Link>
+              </Typography>
+              <Typography variant="caption" color="text.secondary">
+                {row.signal === 'manual' ? date(row.detectedAt)
+                  : `${date(row.firstSeen)} - ${date(row.lastSeen)}`}
+              </Typography>
+            </Box>
+            <Stack direction="row" useFlexGap flexWrap="wrap" spacing={0.75}>
+              <Chip size="small" label={row.status.replace('-', ' ')}
+                color={row.status === 'needs-action' ? 'warning' : 'default'}
+                sx={{ textTransform: 'capitalize' }} />
+              <Chip size="small" variant="outlined" label={`${row.accountCount} accounts`} />
+              {row.scoreEvidence && (
+                <Chip size="small" variant="outlined"
+                  label={`${row.scoreEvidence.percentage}% suspicion`} />
+              )}
+              {row.signal !== 'manual' && !row.scoreEvidence && (
+                <Chip size="small" variant="outlined" label="Score unavailable" />
+              )}
+            </Stack>
           </Stack>
-        ))}
-        <Stack direction="row" spacing={1}>
-          <Button disabled={!data || pages.length === 1}
-            onClick={() => setPages((values) => values.slice(0, -1))}>Previous cases</Button>
-          <Button disabled={!data?.nextCursor} onClick={() => {
-            const next = data?.nextCursor;
-
-            if (next) {
-              setPages((values) => [...values, next]);
-            }
-          }}>Next cases</Button>
+          {row.accountAction && row.accountAction.status !== 'banned' && (
+            <Stack spacing={0.5}>
+              <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" alignItems="center">
+                <Typography variant="subtitle2">Automatic action</Typography>
+                <Chip size="small" label={row.accountAction.status}
+                  sx={{ textTransform: 'capitalize' }} />
+              </Stack>
+              <Typography variant="body2">{row.accountAction.reason}</Typography>
+              <Typography variant="caption" color="text.secondary">
+                Policy v{row.accountAction.policyVersion}
+                {' · '}Attempts {row.accountAction.attempts}
+                {' · '}{date(row.accountAction.updatedAt)}
+              </Typography>
+            </Stack>
+          )}
         </Stack>
-      </Stack>
-    </Paper>
+      ))}
+      {paginated && <Stack direction="row" spacing={1}>
+        <Button disabled={!data || pages.length === 1}
+          onClick={() => setPages((values) => values.slice(0, -1))}>Previous cases</Button>
+        <Button disabled={!data?.nextCursor} onClick={() => {
+          const next = data?.nextCursor;
+
+          if (next) {
+            setPages((values) => [...values, next]);
+          }
+        }}>Next cases</Button>
+      </Stack>}
+    </Stack>
   );
 };

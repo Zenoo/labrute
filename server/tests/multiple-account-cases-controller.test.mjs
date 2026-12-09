@@ -20,6 +20,11 @@ mock.module('../lib/utils/auth.js', {
 });
 mock.module('../lib/utils/multipleAccountCases.js', {
   namedExports: {
+    createManualMultipleAccountCase: async (...args) => {
+      calls.push(['create', ...args]);
+
+      return { id: 'a'.repeat(64) };
+    },
     listMultipleAccountCases: async (...args) => {
       calls.push(['list', ...args]);
 
@@ -63,7 +68,7 @@ const response = () => ({
 test('case listing, evidence and review endpoints reject non-admins before reading or writing cases', async () => {
   const before = calls.length;
 
-  for (const route of ['list', 'get', 'review', 'resolveAppeal']) {
+  for (const route of ['list', 'get', 'review', 'resolveAppeal', 'create']) {
     const res = response();
 
     await MultipleAccountCases[route]({})({
@@ -77,6 +82,27 @@ test('case listing, evidence and review endpoints reject non-admins before readi
   }
 
   assert.equal(calls.length, before);
+});
+
+test('create delegates to the authenticated admin and returns the case ID', async () => {
+  const db = {};
+
+  const body = {
+    userIds: [actorId, '22222222-2222-4222-8222-222222222222'],
+    reason: 'Reviewed evidence',
+    actorId: 'forged',
+  };
+
+  const res = response();
+
+  await MultipleAccountCases.create(db)({
+    admin: true,
+    body,
+  }, res);
+
+  assert.deepEqual(calls.at(-1), ['create', db, { id: actorId }, body]);
+  assert.equal(res.code, 201);
+  assert.deepEqual(res.body, { id: 'a'.repeat(64) });
 });
 
 test('review uses the authenticated reviewer ID and delegates bounded filters and detail pagination', async () => {

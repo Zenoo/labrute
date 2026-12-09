@@ -58,6 +58,14 @@ test('malformed IDs and cursors are rejected before looking up identifiers', asy
   }
 });
 
+test('invalid relation filters are rejected before looking up identifiers', async () => {
+  for (const relations of ['', 'ip,unknown', ['ip'], 'ip,ip,fingerprint,browserId']) {
+    await assert.rejects(
+      findRelatedAccounts({}, randomUUID(), undefined, relations), /valid related-account relation/,
+    );
+  }
+});
+
 test('every investigation query runs inside its trace without per-account database lookups', async () => {
   spans.length = 0;
   const id = randomUUID();
@@ -149,6 +157,14 @@ integration('legacy bans can be investigated without cases, audit entries or rec
   });
   assert.equal(await db.multipleAccountCase.count(), 0, 'investigation must not create cases');
   assert.equal(await db.securityAction.count(), 0, 'investigation must not change sanctions');
+
+  const filtered = await findRelatedAccounts(db, target.id, undefined, 'fingerprint,ip');
+
+  const filteredIds = new Set(filtered.accounts.map(({ id }) => id));
+
+  assert.deepEqual(filteredIds, new Set([active.id, fingerprint.id]));
+  assert.ok(filtered.accounts.every((account) => account.browserCount === 0));
+  assert.equal(filtered.identifierCounts.browsers, 0);
 });
 
 integration('retained observations supply links when historical arrays are empty', async () => {
@@ -188,6 +204,13 @@ integration('retained observations supply links when historical arrays are empty
 
   assert.ok(reverse.accounts.some((account) => account.id === target.id));
   assert.ok(reverse.accounts.some((account) => account.id === related.id));
+
+  const fingerprints = await findRelatedAccounts(db, target.id, undefined, 'fingerprint');
+
+  assert.deepEqual(fingerprints.accounts.map(({ id }) => id), [related.id]);
+  assert.equal(fingerprints.accounts[0].fingerprintCount, 1);
+  assert.deepEqual(fingerprints.accounts[0].sharedBrowserIds, []);
+  assert.equal(fingerprints.identifierCounts.browsers, 0);
 });
 
 integration('pages and shared identifier payloads remain bounded, with no duplicates across pages', async () => {
@@ -198,8 +221,8 @@ integration('pages and shared identifier payloads remain bounded, with no duplic
     await user({ browserIds: browsers });
   }
 
-  const first = await findRelatedAccounts(db, target.id);
-  const second = await findRelatedAccounts(db, target.id, first.nextCursor);
+  const first = await findRelatedAccounts(db, target.id, undefined, 'browserId');
+  const second = await findRelatedAccounts(db, target.id, first.nextCursor, 'browserId');
 
   assert.equal(first.accounts.length, 25);
   assert.equal(second.accounts.length, 2);

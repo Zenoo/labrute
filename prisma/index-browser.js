@@ -987,6 +987,13 @@ exports.BruteReportStatus = exports.$Enums.BruteReportStatus = {
   rejected: 'rejected'
 };
 
+exports.MultipleAccountCaseDecision = exports.$Enums.MultipleAccountCaseDecision = {
+  open: 'open',
+  dismissed: 'dismissed',
+  needsAction: 'needsAction',
+  created: 'created'
+};
+
 exports.BossName = exports.$Enums.BossName = {
   GoldClaw: 'GoldClaw',
   EmberFang: 'EmberFang',

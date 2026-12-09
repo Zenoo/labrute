@@ -1,5 +1,5 @@
 import {
-  Alert, Box, Button, CircularProgress, Stack,
+  Alert, Box, Button, CircularProgress, Stack, TextField,
 } from '@mui/material';
 import type {
   DataGridProps, GridColDef, GridFilterModel, GridRenderCellParams,
@@ -269,10 +269,11 @@ export const AdminGrid = <Row extends GridValidRowModel>({
 };
 
 export const ServerAdminGrid = <Row extends GridValidRowModel>({
-  load, refresh = 0, ...grid
+  load, refresh = 0, searchLabel, ...grid
 }: Omit<AdminGridProps<Row>, 'rows' | 'busy' | 'paging'> & {
-  load: (page: number, query: AdminGridQuery) => Promise<AdminListPage<Row>>;
+  load: (page: number, query: AdminGridQuery, search?: string) => Promise<AdminListPage<Row>>;
   refresh?: number;
+  searchLabel?: string;
 }) => {
   const alert = useAlert();
   const [page, setPage] = useState(0);
@@ -282,13 +283,30 @@ export const ServerAdminGrid = <Row extends GridValidRowModel>({
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
+  const [searchInput, setSearchInput] = useState('');
+  const [search, setSearch] = useState('');
+
+  useEffect(() => {
+    const value = searchInput.trim();
+
+    if (value === search) {
+      return undefined;
+    }
+
+    const timer = window.setTimeout(() => {
+      setPage(0);
+      setSearch(value);
+    }, 250);
+
+    return () => window.clearTimeout(timer);
+  }, [searchInput, search]);
 
   useEffect(() => {
     let active = true;
 
     setLoading(true);
     setFailed(false);
-    load(page, query).then((data) => {
+    load(page, query, search || undefined).then((data) => {
       if (!active) {
         return;
       }
@@ -313,10 +331,18 @@ export const ServerAdminGrid = <Row extends GridValidRowModel>({
     return () => {
       active = false;
     };
-  }, [alert, load, page, query, refresh, retry]);
+  }, [alert, load, page, query, refresh, retry, search]);
 
   return (
     <Stack spacing={2}>
+      {searchLabel && <TextField
+        label={searchLabel}
+        value={searchInput}
+        onChange={(event) => setSearchInput(event.target.value)}
+        size="small"
+        inputProps={{ maxLength: 255 }}
+        sx={{ maxWidth: 420 }}
+      />}
       {failed && (
         <Alert severity="error" action={(
           <Button onClick={() => setRetry((current) => current + 1)}>Retry</Button>

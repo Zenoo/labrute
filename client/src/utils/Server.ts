@@ -37,6 +37,8 @@ import {
   UserGetAdminRequest,
   UserGetAdminResponse, UserGetNextModifiersResponse, UserGetProfileResponse,
   UserRelatedAccountsResponse,
+  RelatedAccountRelation,
+  CreateMultipleAccountCaseRequest,
   UserStatsGetResponse,
   UserLogsListRequest, UserLogsListResponse, UserMultipleAccountsListResponse,
   MultipleAccountCaseDetailResponse, MultipleAccountCaseStatus, ReviewMultipleAccountCaseRequest,
@@ -59,9 +61,11 @@ import { formatFP } from './fingerprint';
 const adminList = <Collection extends keyof AdminListRows>(collection: Collection) => (
   page: number,
   grid: AdminGridQuery,
+  search?: string,
 ) => Fetch<AdminListPage<AdminListRows[Collection]>>(`/api/admin/list/${collection}`, {
   page,
   grid: JSON.stringify(grid),
+  ...(search ? { search } : {}),
 });
 
 export const Server = {
@@ -84,8 +88,13 @@ export const Server = {
     ),
     authenticate: (params: UsersAuthenticateRequest) => Fetch<UsersAuthenticateResponse>('/api/user/authenticate', params, 'POST'),
     getForAdmin: (params: UserGetAdminRequest) => Fetch<UserGetAdminResponse>(`/api/user/${encodeURIComponent(params.identifier ?? '')}/admin`),
-    relatedAccounts: (userId: string, cursor?: string) => Fetch<UserRelatedAccountsResponse>(
-      `/api/user/${encodeURIComponent(userId)}/related-accounts`, cursor ? { cursor } : undefined,
+    relatedAccounts: (
+      userId: string, cursor?: string, relations?: readonly RelatedAccountRelation[],
+    ) => Fetch<UserRelatedAccountsResponse>(
+      `/api/user/${encodeURIComponent(userId)}/related-accounts`, {
+        ...(cursor ? { cursor } : {}),
+        ...(relations ? { relations: relations.join(',') } : {}),
+      },
     ),
     runDailyJob: () => Fetch<never>('/api/run-daily-job', {}, 'PATCH'),
     changeLanguage: (lang: Lang) => Fetch<never>('/api/user/change-language', { lang }, 'PUT'),
@@ -109,10 +118,13 @@ export const Server = {
         ...(grid ? { grid: JSON.stringify(grid) } : {}),
       },
     ),
+    createMultipleAccountCase: (data: CreateMultipleAccountCaseRequest) => Fetch<{ id: string }>(
+      '/api/user/multiple-accounts', data, 'POST',
+    ),
     multipleAccountCase: (
       id: string, offset = 0, account?: string,
     ) => Fetch<MultipleAccountCaseDetailResponse>(
-      `/api/user/multiple-accounts/${id}`, {
+      `/api/user/multiple-accounts/${encodeURIComponent(id)}`, {
         offset: String(offset),
         ...(account ? { account } : {}),
       },

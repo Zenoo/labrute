@@ -4,8 +4,8 @@ import {
 import {
   AchievementName, BossName, Brute, BruteReportStatus, ClanPermission, ClanWarStatus, ClanWarType,
   DestinyChoiceType, EventStatus, FightModifier, InventoryItemType, Lang, LogType,
-  NotificationSeverity, PetName, Prisma, PrismaClient, SkillName, StatsGranularity,
-  TournamentType, UserLogType, WeaponName,
+  MultipleAccountCaseDecision, NotificationSeverity, PetName, Prisma, PrismaClient,
+  SkillName, StatsGranularity, TournamentType, UserLogType, WeaponName,
 } from '@labrute/prisma';
 import { createHash, randomUUID } from 'node:crypto';
 import Cryptr from 'cryptr';
@@ -884,7 +884,13 @@ export const seedWorld = async (
   }
 
   // Evidence snapshots and reviews are durable records, independent of current account restrictions.
-  for (const status of ['open', 'dismissed', 'needs-action']) {
+  const caseReviews = {
+    open: undefined,
+    dismissed: MultipleAccountCaseDecision.dismissed,
+    'needs-action': MultipleAccountCaseDecision.needsAction,
+  };
+
+  for (const [status, decision] of Object.entries(caseReviews)) {
     const caseId = createHash('sha256').update(status).digest('hex');
 
     await db.multipleAccountCase.create({
@@ -906,11 +912,11 @@ export const seedWorld = async (
         excludedCount: 0,
         status,
         revision: status === 'open' ? 1 : 2,
-        reviews: status === 'open' ? undefined : {
+        reviews: decision === undefined ? undefined : {
           create: {
             revision: 1,
             reviewerId: admin.id,
-            decision: status,
+            decision,
             reason: 'Development review',
           },
         },

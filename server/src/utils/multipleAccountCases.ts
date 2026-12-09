@@ -1,11 +1,14 @@
 import {
-  ExpectedError, isUuid, LimitError, NotFoundError,
+  BanReason, ExpectedError, isUuid, LimitError, NotFoundError,
 } from '@labrute/core';
 import type {
   MultipleAccountCaseDetailResponse, MultipleAccountCaseExemption, ReviewMultipleAccountCaseRequest,
   UserMultipleAccountsListResponse, MultipleAccountScore,
+  CreateMultipleAccountCaseRequest, MultipleAccountCaseReviewEntry,
 } from '@labrute/core';
-import { Prisma, PrismaClient } from '@labrute/prisma';
+import {
+  MultipleAccountCaseDecision, MultipleAccountCaseReview, Prisma, PrismaClient,
+} from '@labrute/prisma';
 import { createHash, randomUUID } from 'node:crypto';
 import type { MultipleAccountObservationGroup } from './accountObservations.js';
 import {
@@ -13,6 +16,8 @@ import {
 } from './multipleAccountScore.js';
 import { traced } from './trace.js';
 import { adminGridQuery } from './adminGridQuery.js';
+import type { AuthedUser } from './auth.js';
+import { banUserInTransaction } from './user/banUser.js';
 
 const RULE_VERSION = 1;
 const PAGE_SIZE = 25;
@@ -22,6 +27,12 @@ const validId = (id: unknown): id is string => typeof id === 'string'
 
 const validStatus = (status: unknown) => typeof status === 'string'
   && ['open', 'dismissed', 'needs-action'].includes(status);
+
+// Prisma maps the stored needs-action label to an enum member with a valid identifier.
+const serializeReview = (review: MultipleAccountCaseReview): MultipleAccountCaseReviewEntry => ({
+  ...review,
+  decision: review.decision === MultipleAccountCaseDecision.needsAction ? 'needs-action' : review.decision,
+});
 
 const summary = {
   id: true,
@@ -134,6 +145,73 @@ export const createMultipleAccountCases = async (
   return created;
 };
 
+export const createManualMultipleAccountCase = async (
+  prisma: PrismaClient, actor: AuthedUser, input: CreateMultipleAccountCaseRequest,
+) => {
+  const reason = typeof input?.reason === 'string' ? input.reason.trim() : '';
+
+  if (!Array.isArray(input?.userIds) || input.userIds.length < 2 || input.userIds.length > 25
+    || !input.userIds.every((id) => typeof id === 'string' && isUuid(id))
+    || !reason || reason.length > 500 || reason.includes('\0')) {
+    throw new ExpectedError('Enter 2-25 account IDs and an explanation (1-500 characters).');
+  }
+
+  // Use a consistent account lock order for overlapping batches.
+  const userIds = [...new Set(input.userIds.map((id) => id.toLowerCase()))].sort();
+
+  if (userIds.length !== input.userIds.length) {
+    throw new ExpectedError('Each account ID must be listed once.');
+  }
+
+  return prisma.$transaction(async (tx) => {
+    const now = new Date();
+
+    const { id, appealCode } = await tx.multipleAccountCase.create({
+      data: {
+        id: createHash('sha256').update(randomUUID()).digest('hex'),
+        signal: 'manual',
+        ruleVersion: 0,
+        userIds,
+        accountCount: userIds.length,
+        threshold: 0,
+        confidence: 'manual',
+        firstSeen: now,
+        lastSeen: now,
+        windowStart: now,
+        windowEnd: now,
+        detectedAt: now,
+        exemptions: [],
+        excludedCount: 0,
+        status: 'processed',
+        reviews: {
+          create: {
+            revision: 1,
+            reviewerId: actor.id,
+            decision: MultipleAccountCaseDecision.created,
+            reason,
+          },
+        },
+      },
+      select: {
+        id: true,
+        appealCode: true,
+      },
+    });
+
+    for (const userId of userIds) {
+      const changed = await banUserInTransaction(
+        tx, userId, BanReason.MULTIPLE_ACCOUNTS, actor, reason, appealCode,
+      );
+
+      if (!changed) {
+        throw new ExpectedError(`Account ${userId} is already banned. No case was created.`);
+      }
+    }
+
+    return { id };
+  }, { timeout: 30000 });
+};
+
 export const listMultipleAccountCases = async (
   prisma: PrismaClient, status: unknown = 'open', cursor?: unknown, userId?: unknown, rawGrid?: unknown,
 ): Promise<UserMultipleAccountsListResponse> => {
@@ -234,7 +312,10 @@ export const getMultipleAccountCase = async (
     appealingAccount = account;
   }
 
-  const [members, reviews] = await Promise.all([
+  // Keep the original explanation visible even after the bounded review history fills up.
+  const manual = row.signal === 'manual';
+
+  const [members, reviews, creationReview] = await Promise.all([
     traced('multipleAccountCases.members', () => prisma.$queryRaw<{ id: string }[]>`
       SELECT member.id::text AS id FROM "MultipleAccountCase" c
       CROSS JOIN LATERAL unnest(c."userIds"[${index + 1}::int : ${index + PAGE_SIZE + 1}::int])
@@ -242,10 +323,21 @@ export const getMultipleAccountCase = async (
       WHERE c.id = ${caseId} ORDER BY member.position
     `),
     traced('multipleAccountCases.reviews', () => prisma.multipleAccountCaseReview.findMany({
-      where: { caseId },
+      where: {
+        caseId,
+        ...(manual ? { revision: { gt: 1 } } : {}),
+      },
       orderBy: { revision: 'desc' },
       take: 25,
     })),
+    manual ? prisma.multipleAccountCaseReview.findUnique({
+      where: {
+        caseId_revision: {
+          caseId,
+          revision: 1,
+        },
+      },
+    }) : null,
   ]);
 
   const selected = members.slice(0, PAGE_SIZE);
@@ -257,6 +349,9 @@ export const getMultipleAccountCase = async (
         id: true,
         name: true,
         bannedAt: true,
+        banReason: true,
+        createdAt: true,
+        lastSeen: true,
       },
     })),
     traced('multipleAccountCases.actions', () => prisma.multipleAccountCaseAction.findMany({
@@ -274,6 +369,7 @@ export const getMultipleAccountCase = async (
 
   return {
     ...(appealingAccount ? { appealingAccount } : {}),
+    ...(creationReview ? { creationReview: serializeReview(creationReview) } : {}),
     case: {
       ...caseSummary,
       scoreEvidence: caseSummary.scoreEvidence as MultipleAccountScore | null,
@@ -283,12 +379,15 @@ export const getMultipleAccountCase = async (
         id: user.id,
         name: null,
         bannedAt: null,
+        banReason: null,
+        createdAt: null,
+        lastSeen: null,
       }),
       automaticAction: byUser.get(user.id),
     })),
     nextAccountOffset: members.length > PAGE_SIZE ? index + PAGE_SIZE : null,
     exemptions: exemptions as unknown as MultipleAccountCaseExemption[],
-    reviews,
+    reviews: reviews.map(serializeReview),
   };
 };
 
@@ -302,6 +401,9 @@ export const reviewMultipleAccountCase = async (
     || !validStatus(input?.decision) || !reason || reason.length > 500) {
     throw new ExpectedError('Case, revision, decision and reason (1-500 characters) are required');
   }
+
+  const decision = input.decision === 'needs-action'
+    ? MultipleAccountCaseDecision.needsAction : input.decision;
 
   return prisma.$transaction(async (tx) => {
     const updated = await traced('multipleAccountCases.review.update', () => tx.multipleAccountCase.updateMany({
@@ -331,7 +433,7 @@ export const reviewMultipleAccountCase = async (
             caseId: id,
             revision: current.revision,
             reviewerId: actorId,
-            decision: input.decision,
+            decision,
             reason,
           },
         })) : null;
@@ -349,7 +451,7 @@ export const reviewMultipleAccountCase = async (
         caseId: id,
         revision: input.revision + 1,
         reviewerId: actorId,
-        decision: input.decision,
+        decision,
         reason,
       },
     }));

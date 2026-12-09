@@ -1,7 +1,7 @@
 import {
   ExpectedError, isUuid, NotFoundError,
 } from '@labrute/core';
-import type { UserRelatedAccountsResponse } from '@labrute/core';
+import type { RelatedAccountRelation, UserRelatedAccountsResponse } from '@labrute/core';
 import type { PrismaClient } from '@labrute/prisma';
 import { traced } from './trace.js';
 
@@ -9,10 +9,32 @@ const PAGE_SIZE = 25;
 
 type Database = Pick<PrismaClient, '$queryRaw' | 'user'>;
 type Identifiers = { browserIds: string[]; fingerprints: string[]; ips: string[] };
+type IdentifierSelection = Record<keyof Identifiers, boolean>;
 
-const mergeIdentifiers = (historical: Identifiers, observed?: Identifiers): Identifiers => {
+const relations: ReadonlySet<string> = new Set<RelatedAccountRelation>([
+  'browserId', 'fingerprint', 'ip',
+]);
+
+const selectIdentifiers = (filter: unknown = [...relations].join(',')): IdentifierSelection => {
+  const selected = typeof filter === 'string' ? filter.split(',') : [];
+
+  if (!selected.length || selected.length > relations.size
+    || selected.some((relation) => !relations.has(relation))) {
+    throw new ExpectedError('Select at least one valid related-account relation');
+  }
+
+  return {
+    browserIds: selected.includes('browserId'),
+    fingerprints: selected.includes('fingerprint'),
+    ips: selected.includes('ip'),
+  };
+};
+
+const mergeIdentifiers = (
+  historical: Partial<Identifiers>, observed?: Identifiers,
+): Identifiers => {
   const merge = (key: keyof Identifiers) => [...new Set([
-    ...historical[key], ...(observed?.[key] ?? []),
+    ...(historical[key] ?? []), ...(observed?.[key] ?? []),
   ])].filter(Boolean).sort();
 
   return {
@@ -23,14 +45,16 @@ const mergeIdentifiers = (historical: Identifiers, observed?: Identifiers): Iden
 };
 
 /** Aggregate observations for the target or one page, rather than loading individual event rows. */
-const loadObservedIdentifiers = async (prisma: Database, userIds: string[]) => {
+const loadObservedIdentifiers = async (
+  prisma: Database, userIds: string[], selected: IdentifierSelection,
+) => {
   const rows = await traced('relatedAccounts.observedIdentifiers', () => prisma.$queryRaw<(
     Identifiers & { userId: string }
   )[]>`
     SELECT "userId"::text AS "userId",
-      array_agg(DISTINCT "browserId"::text) AS "browserIds",
-      array_agg(DISTINCT fingerprint) AS fingerprints,
-      COALESCE(array_agg(DISTINCT ip) FILTER (WHERE ip IS NOT NULL), '{}') AS ips
+      COALESCE(array_agg(DISTINCT "browserId"::text) FILTER (WHERE ${selected.browserIds}), '{}') AS "browserIds",
+      COALESCE(array_agg(DISTINCT fingerprint) FILTER (WHERE ${selected.fingerprints}), '{}') AS fingerprints,
+      COALESCE(array_agg(DISTINCT ip) FILTER (WHERE ${selected.ips} AND ip IS NOT NULL), '{}') AS ips
     FROM "AccountObservation" WHERE "userId" = ANY(${userIds}::uuid[]) GROUP BY "userId"
   `);
 
@@ -39,7 +63,7 @@ const loadObservedIdentifiers = async (prisma: Database, userIds: string[]) => {
 
 /** Investigative leads only. Historical arrays do not establish co-occurrence or ownership. */
 export const findRelatedAccounts = async (
-  prisma: Database, userId: unknown, cursor?: unknown,
+  prisma: Database, userId: unknown, cursor?: unknown, relationFilter?: unknown,
 ): Promise<UserRelatedAccountsResponse> => {
   if (typeof userId !== 'string' || !isUuid(userId)
     || (cursor !== undefined && (typeof cursor !== 'string' || !isUuid(cursor)))) {
@@ -47,21 +71,18 @@ export const findRelatedAccounts = async (
   }
 
   const id = userId.toLowerCase();
+  const selected = selectIdentifiers(relationFilter);
 
   const target = await traced('relatedAccounts.target', () => prisma.user.findUnique({
     where: { id },
-    select: {
-      browserIds: true,
-      fingerprints: true,
-      ips: true,
-    },
+    select: selected,
   }));
 
   if (!target) {
     throw new NotFoundError('User not found');
   }
 
-  const observedTarget = await loadObservedIdentifiers(prisma, [id]);
+  const observedTarget = await loadObservedIdentifiers(prisma, [id], selected);
   const identifiers = mergeIdentifiers(target, observedTarget.get(id));
 
   const identifierCounts = {
@@ -107,11 +128,11 @@ export const findRelatedAccounts = async (
     select: {
       id: true,
       name: true,
+      createdAt: true,
+      lastSeen: true,
       bannedAt: true,
       banReason: true,
-      browserIds: true,
-      fingerprints: true,
-      ips: true,
+      ...selected,
     },
     orderBy: { id: 'asc' },
     take: PAGE_SIZE + 1,
@@ -120,7 +141,7 @@ export const findRelatedAccounts = async (
   const page = rows.slice(0, PAGE_SIZE);
 
   const observedPage = page.length
-    ? await loadObservedIdentifiers(prisma, page.map((row) => row.id))
+    ? await loadObservedIdentifiers(prisma, page.map((row) => row.id), selected)
     : new Map<string, Identifiers>();
 
   const targetValues = {

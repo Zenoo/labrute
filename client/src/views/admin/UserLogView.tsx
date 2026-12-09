@@ -235,7 +235,8 @@ export const UserLogView = () => {
                   heading: 'Event',
                   kind: 'select',
                   valueOptions: Object.values(UserLogType),
-                  render: renderLog,
+                  // Keep the text and links in one inline flow inside the flex cell.
+                  render: (log) => <span>{renderLog(log)}</span>,
                 },
               ]}
             />

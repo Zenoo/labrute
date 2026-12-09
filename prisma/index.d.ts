@@ -604,6 +604,16 @@ export const BruteReportReason: {
 export type BruteReportReason = (typeof BruteReportReason)[keyof typeof BruteReportReason]
 
 
+export const MultipleAccountCaseDecision: {
+  open: 'open',
+  dismissed: 'dismissed',
+  needsAction: 'needsAction',
+  created: 'created'
+};
+
+export type MultipleAccountCaseDecision = (typeof MultipleAccountCaseDecision)[keyof typeof MultipleAccountCaseDecision]
+
+
 export const BossName: {
   GoldClaw: 'GoldClaw',
   EmberFang: 'EmberFang',
@@ -758,6 +768,10 @@ export const BruteReportStatus: typeof $Enums.BruteReportStatus
 export type BruteReportReason = $Enums.BruteReportReason
 
 export const BruteReportReason: typeof $Enums.BruteReportReason
+
+export type MultipleAccountCaseDecision = $Enums.MultipleAccountCaseDecision
+
+export const MultipleAccountCaseDecision: typeof $Enums.MultipleAccountCaseDecision
 
 export type BossName = $Enums.BossName
 
@@ -39847,7 +39861,7 @@ export namespace Prisma {
     caseId: string | null
     revision: number | null
     reviewerId: string | null
-    decision: string | null
+    decision: $Enums.MultipleAccountCaseDecision | null
     reason: string | null
     createdAt: Date | null
   }
@@ -39857,7 +39871,7 @@ export namespace Prisma {
     caseId: string | null
     revision: number | null
     reviewerId: string | null
-    decision: string | null
+    decision: $Enums.MultipleAccountCaseDecision | null
     reason: string | null
     createdAt: Date | null
   }
@@ -40004,7 +40018,7 @@ export namespace Prisma {
     caseId: string
     revision: number
     reviewerId: string
-    decision: string
+    decision: $Enums.MultipleAccountCaseDecision
     reason: string
     createdAt: Date
     _count: MultipleAccountCaseReviewCountAggregateOutputType | null
@@ -40092,7 +40106,7 @@ export namespace Prisma {
       caseId: string
       revision: number
       reviewerId: string
-      decision: string
+      decision: $Enums.MultipleAccountCaseDecision
       reason: string
       createdAt: Date
     }, ExtArgs["result"]["multipleAccountCaseReview"]>
@@ -40523,7 +40537,7 @@ export namespace Prisma {
     readonly caseId: FieldRef<"MultipleAccountCaseReview", 'String'>
     readonly revision: FieldRef<"MultipleAccountCaseReview", 'Int'>
     readonly reviewerId: FieldRef<"MultipleAccountCaseReview", 'String'>
-    readonly decision: FieldRef<"MultipleAccountCaseReview", 'String'>
+    readonly decision: FieldRef<"MultipleAccountCaseReview", 'MultipleAccountCaseDecision'>
     readonly reason: FieldRef<"MultipleAccountCaseReview", 'String'>
     readonly createdAt: FieldRef<"MultipleAccountCaseReview", 'DateTime'>
   }
@@ -60702,6 +60716,20 @@ export namespace Prisma {
 
 
   /**
+   * Reference to a field of type 'MultipleAccountCaseDecision'
+   */
+  export type EnumMultipleAccountCaseDecisionFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'MultipleAccountCaseDecision'>
+    
+
+
+  /**
+   * Reference to a field of type 'MultipleAccountCaseDecision[]'
+   */
+  export type ListEnumMultipleAccountCaseDecisionFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'MultipleAccountCaseDecision[]'>
+    
+
+
+  /**
    * Reference to a field of type 'BossName'
    */
   export type EnumBossNameFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BossName'>
@@ -63168,7 +63196,7 @@ export namespace Prisma {
     caseId?: StringFilter<"MultipleAccountCaseReview"> | string
     revision?: IntFilter<"MultipleAccountCaseReview"> | number
     reviewerId?: UuidFilter<"MultipleAccountCaseReview"> | string
-    decision?: StringFilter<"MultipleAccountCaseReview"> | string
+    decision?: EnumMultipleAccountCaseDecisionFilter<"MultipleAccountCaseReview"> | $Enums.MultipleAccountCaseDecision
     reason?: StringFilter<"MultipleAccountCaseReview"> | string
     createdAt?: DateTimeFilter<"MultipleAccountCaseReview"> | Date | string
     case?: XOR<MultipleAccountCaseScalarRelationFilter, MultipleAccountCaseWhereInput>
@@ -63194,7 +63222,7 @@ export namespace Prisma {
     caseId?: StringFilter<"MultipleAccountCaseReview"> | string
     revision?: IntFilter<"MultipleAccountCaseReview"> | number
     reviewerId?: UuidFilter<"MultipleAccountCaseReview"> | string
-    decision?: StringFilter<"MultipleAccountCaseReview"> | string
+    decision?: EnumMultipleAccountCaseDecisionFilter<"MultipleAccountCaseReview"> | $Enums.MultipleAccountCaseDecision
     reason?: StringFilter<"MultipleAccountCaseReview"> | string
     createdAt?: DateTimeFilter<"MultipleAccountCaseReview"> | Date | string
     case?: XOR<MultipleAccountCaseScalarRelationFilter, MultipleAccountCaseWhereInput>
@@ -63223,7 +63251,7 @@ export namespace Prisma {
     caseId?: StringWithAggregatesFilter<"MultipleAccountCaseReview"> | string
     revision?: IntWithAggregatesFilter<"MultipleAccountCaseReview"> | number
     reviewerId?: UuidWithAggregatesFilter<"MultipleAccountCaseReview"> | string
-    decision?: StringWithAggregatesFilter<"MultipleAccountCaseReview"> | string
+    decision?: EnumMultipleAccountCaseDecisionWithAggregatesFilter<"MultipleAccountCaseReview"> | $Enums.MultipleAccountCaseDecision
     reason?: StringWithAggregatesFilter<"MultipleAccountCaseReview"> | string
     createdAt?: DateTimeWithAggregatesFilter<"MultipleAccountCaseReview"> | Date | string
   }
@@ -66988,7 +67016,7 @@ export namespace Prisma {
     id?: string
     revision: number
     reviewerId: string
-    decision: string
+    decision: $Enums.MultipleAccountCaseDecision
     reason: string
     createdAt?: Date | string
     case: MultipleAccountCaseCreateNestedOneWithoutReviewsInput
@@ -66999,7 +67027,7 @@ export namespace Prisma {
     caseId: string
     revision: number
     reviewerId: string
-    decision: string
+    decision: $Enums.MultipleAccountCaseDecision
     reason: string
     createdAt?: Date | string
   }
@@ -67008,7 +67036,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     revision?: IntFieldUpdateOperationsInput | number
     reviewerId?: StringFieldUpdateOperationsInput | string
-    decision?: StringFieldUpdateOperationsInput | string
+    decision?: EnumMultipleAccountCaseDecisionFieldUpdateOperationsInput | $Enums.MultipleAccountCaseDecision
     reason?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     case?: MultipleAccountCaseUpdateOneRequiredWithoutReviewsNestedInput
@@ -67019,7 +67047,7 @@ export namespace Prisma {
     caseId?: StringFieldUpdateOperationsInput | string
     revision?: IntFieldUpdateOperationsInput | number
     reviewerId?: StringFieldUpdateOperationsInput | string
-    decision?: StringFieldUpdateOperationsInput | string
+    decision?: EnumMultipleAccountCaseDecisionFieldUpdateOperationsInput | $Enums.MultipleAccountCaseDecision
     reason?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -67029,7 +67057,7 @@ export namespace Prisma {
     caseId: string
     revision: number
     reviewerId: string
-    decision: string
+    decision: $Enums.MultipleAccountCaseDecision
     reason: string
     createdAt?: Date | string
   }
@@ -67038,7 +67066,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     revision?: IntFieldUpdateOperationsInput | number
     reviewerId?: StringFieldUpdateOperationsInput | string
-    decision?: StringFieldUpdateOperationsInput | string
+    decision?: EnumMultipleAccountCaseDecisionFieldUpdateOperationsInput | $Enums.MultipleAccountCaseDecision
     reason?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -67048,7 +67076,7 @@ export namespace Prisma {
     caseId?: StringFieldUpdateOperationsInput | string
     revision?: IntFieldUpdateOperationsInput | number
     reviewerId?: StringFieldUpdateOperationsInput | string
-    decision?: StringFieldUpdateOperationsInput | string
+    decision?: EnumMultipleAccountCaseDecisionFieldUpdateOperationsInput | $Enums.MultipleAccountCaseDecision
     reason?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -70544,6 +70572,13 @@ export namespace Prisma {
     attempts?: SortOrder
   }
 
+  export type EnumMultipleAccountCaseDecisionFilter<$PrismaModel = never> = {
+    equals?: $Enums.MultipleAccountCaseDecision | EnumMultipleAccountCaseDecisionFieldRefInput<$PrismaModel>
+    in?: $Enums.MultipleAccountCaseDecision[] | ListEnumMultipleAccountCaseDecisionFieldRefInput<$PrismaModel>
+    notIn?: $Enums.MultipleAccountCaseDecision[] | ListEnumMultipleAccountCaseDecisionFieldRefInput<$PrismaModel>
+    not?: NestedEnumMultipleAccountCaseDecisionFilter<$PrismaModel> | $Enums.MultipleAccountCaseDecision
+  }
+
   export type MultipleAccountCaseReviewCaseIdRevisionCompoundUniqueInput = {
     caseId: string
     revision: number
@@ -70585,6 +70620,16 @@ export namespace Prisma {
 
   export type MultipleAccountCaseReviewSumOrderByAggregateInput = {
     revision?: SortOrder
+  }
+
+  export type EnumMultipleAccountCaseDecisionWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.MultipleAccountCaseDecision | EnumMultipleAccountCaseDecisionFieldRefInput<$PrismaModel>
+    in?: $Enums.MultipleAccountCaseDecision[] | ListEnumMultipleAccountCaseDecisionFieldRefInput<$PrismaModel>
+    notIn?: $Enums.MultipleAccountCaseDecision[] | ListEnumMultipleAccountCaseDecisionFieldRefInput<$PrismaModel>
+    not?: NestedEnumMultipleAccountCaseDecisionWithAggregatesFilter<$PrismaModel> | $Enums.MultipleAccountCaseDecision
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumMultipleAccountCaseDecisionFilter<$PrismaModel>
+    _max?: NestedEnumMultipleAccountCaseDecisionFilter<$PrismaModel>
   }
 
   export type EnumBossNameFilter<$PrismaModel = never> = {
@@ -74352,6 +74397,10 @@ export namespace Prisma {
     connect?: MultipleAccountCaseWhereUniqueInput
   }
 
+  export type EnumMultipleAccountCaseDecisionFieldUpdateOperationsInput = {
+    set?: $Enums.MultipleAccountCaseDecision
+  }
+
   export type MultipleAccountCaseUpdateOneRequiredWithoutReviewsNestedInput = {
     create?: XOR<MultipleAccountCaseCreateWithoutReviewsInput, MultipleAccountCaseUncheckedCreateWithoutReviewsInput>
     connectOrCreate?: MultipleAccountCaseCreateOrConnectWithoutReviewsInput
@@ -75896,6 +75945,23 @@ export namespace Prisma {
     gt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
     gte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
     not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+  }
+
+  export type NestedEnumMultipleAccountCaseDecisionFilter<$PrismaModel = never> = {
+    equals?: $Enums.MultipleAccountCaseDecision | EnumMultipleAccountCaseDecisionFieldRefInput<$PrismaModel>
+    in?: $Enums.MultipleAccountCaseDecision[] | ListEnumMultipleAccountCaseDecisionFieldRefInput<$PrismaModel>
+    notIn?: $Enums.MultipleAccountCaseDecision[] | ListEnumMultipleAccountCaseDecisionFieldRefInput<$PrismaModel>
+    not?: NestedEnumMultipleAccountCaseDecisionFilter<$PrismaModel> | $Enums.MultipleAccountCaseDecision
+  }
+
+  export type NestedEnumMultipleAccountCaseDecisionWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.MultipleAccountCaseDecision | EnumMultipleAccountCaseDecisionFieldRefInput<$PrismaModel>
+    in?: $Enums.MultipleAccountCaseDecision[] | ListEnumMultipleAccountCaseDecisionFieldRefInput<$PrismaModel>
+    notIn?: $Enums.MultipleAccountCaseDecision[] | ListEnumMultipleAccountCaseDecisionFieldRefInput<$PrismaModel>
+    not?: NestedEnumMultipleAccountCaseDecisionWithAggregatesFilter<$PrismaModel> | $Enums.MultipleAccountCaseDecision
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumMultipleAccountCaseDecisionFilter<$PrismaModel>
+    _max?: NestedEnumMultipleAccountCaseDecisionFilter<$PrismaModel>
   }
 
   export type NestedEnumBossNameFilter<$PrismaModel = never> = {
@@ -87047,7 +87113,7 @@ export namespace Prisma {
     id?: string
     revision: number
     reviewerId: string
-    decision: string
+    decision: $Enums.MultipleAccountCaseDecision
     reason: string
     createdAt?: Date | string
   }
@@ -87056,7 +87122,7 @@ export namespace Prisma {
     id?: string
     revision: number
     reviewerId: string
-    decision: string
+    decision: $Enums.MultipleAccountCaseDecision
     reason: string
     createdAt?: Date | string
   }
@@ -87125,7 +87191,7 @@ export namespace Prisma {
     caseId?: StringFilter<"MultipleAccountCaseReview"> | string
     revision?: IntFilter<"MultipleAccountCaseReview"> | number
     reviewerId?: UuidFilter<"MultipleAccountCaseReview"> | string
-    decision?: StringFilter<"MultipleAccountCaseReview"> | string
+    decision?: EnumMultipleAccountCaseDecisionFilter<"MultipleAccountCaseReview"> | $Enums.MultipleAccountCaseDecision
     reason?: StringFilter<"MultipleAccountCaseReview"> | string
     createdAt?: DateTimeFilter<"MultipleAccountCaseReview"> | Date | string
   }
@@ -97089,7 +97155,7 @@ export namespace Prisma {
     id?: string
     revision: number
     reviewerId: string
-    decision: string
+    decision: $Enums.MultipleAccountCaseDecision
     reason: string
     createdAt?: Date | string
   }
@@ -97108,7 +97174,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     revision?: IntFieldUpdateOperationsInput | number
     reviewerId?: StringFieldUpdateOperationsInput | string
-    decision?: StringFieldUpdateOperationsInput | string
+    decision?: EnumMultipleAccountCaseDecisionFieldUpdateOperationsInput | $Enums.MultipleAccountCaseDecision
     reason?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -97117,7 +97183,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     revision?: IntFieldUpdateOperationsInput | number
     reviewerId?: StringFieldUpdateOperationsInput | string
-    decision?: StringFieldUpdateOperationsInput | string
+    decision?: EnumMultipleAccountCaseDecisionFieldUpdateOperationsInput | $Enums.MultipleAccountCaseDecision
     reason?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -97126,7 +97192,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     revision?: IntFieldUpdateOperationsInput | number
     reviewerId?: StringFieldUpdateOperationsInput | string
-    decision?: StringFieldUpdateOperationsInput | string
+    decision?: EnumMultipleAccountCaseDecisionFieldUpdateOperationsInput | $Enums.MultipleAccountCaseDecision
     reason?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }

@@ -28,7 +28,13 @@ const createAdminTheme = (mode: PaletteMode) => {
     },
     components: {
       MuiTypography: { styleOverrides: { root: { overflowWrap: 'anywhere' } } },
-      MuiTextField: { defaultProps: { fullWidth: true } },
+      MuiTextField: {
+        defaultProps: {
+          fullWidth: true,
+          autoComplete: 'off',
+        },
+      },
+      MuiInputBase: { defaultProps: { autoComplete: 'off' } },
       MuiButton: { defaultProps: { variant: 'outlined' } },
       MuiPaper: {
         defaultProps: { elevation: 0 },

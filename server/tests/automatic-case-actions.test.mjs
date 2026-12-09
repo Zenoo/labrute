@@ -27,7 +27,8 @@ const { enforceMultipleAccountCases } = await import('../lib/utils/automaticCase
 const { recordAccountObservation, reportMultipleAccountObservations } = await import('../lib/utils/accountObservations.js');
 
 const {
-  reviewMultipleAccountCase, listMultipleAccountCases, getMultipleAccountCase,
+  createManualMultipleAccountCase, reviewMultipleAccountCase, listMultipleAccountCases,
+  getMultipleAccountCase,
 } = await import('../lib/utils/multipleAccountCases.js');
 
 const { editSharedBrowserExemptions } = await import('../lib/utils/identifierSanctions.js');
@@ -70,6 +71,88 @@ const user = (options = {}) => db.user.create({
     connexionToken: randomUUID(),
     ...options,
   },
+});
+
+integration('manual case links every ban and saves the explanation with the admin identity', async () => {
+  const accounts = await Promise.all([user(), user()]);
+  const userIds = accounts.map(({ id }) => id);
+  const reason = 'Reviewed account ownership';
+
+  const { id } = await createManualMultipleAccountCase(db, actor, {
+    userIds,
+    reason,
+  });
+
+  const detail = await getMultipleAccountCase(db, id);
+
+  assert.equal(detail.case.signal, 'manual');
+  assert.equal(detail.case.status, 'processed');
+  assert.equal(detail.creationReview.decision, 'created');
+  assert.equal(detail.creationReview.reason, reason);
+  assert.equal(detail.creationReview.reviewerId, actor.id);
+  assert.deepEqual(detail.users.map((account) => account.id), [...userIds].sort());
+
+  const banned = await db.user.findMany({ where: { id: { in: userIds } } });
+
+  for (const account of banned) {
+    assert.ok(account.bannedAt);
+    assert.equal(account.banReason, BanReason.MULTIPLE_ACCOUNTS);
+    assert.equal(account.banAppealCode, detail.case.appealCode);
+  }
+
+  const audit = await db.securityAction.findMany({ where: { userId: { in: userIds } } });
+
+  assert.equal(audit.length, 2);
+  assert.ok(audit.every((entry) => entry.actorId === actor.id && entry.reason === reason));
+
+  const review = {
+    revision: detail.case.revision,
+    decision: 'needs-action',
+    reason: 'Follow up on the appeal',
+  };
+
+  const result = await reviewMultipleAccountCase(db, id, actor.id, review);
+
+  assert.deepEqual(await reviewMultipleAccountCase(db, id, actor.id, review), result);
+
+  const reviewed = await getMultipleAccountCase(db, id);
+
+  assert.equal(reviewed.creationReview.reason, reason);
+  assert.deepEqual(reviewed.reviews.map((review) => review.decision), ['needs-action']);
+
+  const reviewId = reviewed.reviews[0].id;
+
+  const prismaReview = await db.multipleAccountCaseReview.findUniqueOrThrow({
+    where: { id: reviewId },
+  });
+
+  const [storedReview] = await db.$queryRaw`
+    SELECT decision::text AS decision FROM "MultipleAccountCaseReview" WHERE id = ${reviewId}::uuid
+  `;
+
+  assert.equal(prismaReview.decision, 'needsAction');
+  assert.equal(storedReview.decision, 'needs-action');
+});
+
+integration('manual case rolls back earlier bans when a later account is already banned', async () => {
+  const active = await user({ id: '11111111-1111-4111-8111-111111111111' });
+
+  const banned = await user({
+    id: '22222222-2222-4222-8222-222222222222',
+    bannedAt: now,
+    banReason: 'Existing ban',
+  });
+
+  await assert.rejects(createManualMultipleAccountCase(db, actor, {
+    userIds: [banned.id, active.id],
+    reason: 'Reviewed account ownership',
+  }), /already banned/);
+
+  assert.equal(await db.multipleAccountCase.count(), 0);
+  assert.equal(await db.multipleAccountCaseReview.count(), 0);
+  assert.equal(await db.securityAction.count(), 0);
+  assert.equal((await db.user.findUniqueOrThrow({ where: { id: active.id } })).bannedAt, null);
+  assert.equal((await db.user.findUniqueOrThrow({ where: { id: banned.id } })).banReason, 'Existing ban');
 });
 
 const observe = (id, browserId, fp = fingerprint, ip = '192.0.2.1', time = now) => recordAccountObservation(db, id, {

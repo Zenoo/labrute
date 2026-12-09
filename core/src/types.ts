@@ -871,8 +871,9 @@ export type UserGetAdminResponse = {
     brutes: Pick<Brute, 'id' | 'name' | 'deletedAt' | 'deletionReason'>[],
   },
 };
+export type RelatedAccountRelation = 'ip' | 'fingerprint' | 'browserId';
 export type UserRelatedAccountsResponse = {
-  accounts: (Pick<User, 'id' | 'name' | 'bannedAt' | 'banReason'> & {
+  accounts: (Pick<User, 'id' | 'name' | 'bannedAt' | 'banReason' | 'createdAt' | 'lastSeen'> & {
     sharedBrowserIds: string[];
     sharedFingerprints: string[];
     sharedIps: string[];
@@ -921,7 +922,7 @@ export type UserGetProfileResponse = Pick<User, 'id' | 'name' | 'gold' | 'lang' 
 export type UserBannedListResponse = Pick<User, 'id' | 'name' | 'bannedAt' | 'banReason'>[];
 
 export type AdminListRows = {
-  users: Pick<User, 'id' | 'name' | 'bannedAt' | 'lastSeen'>;
+  users: Pick<User, 'id' | 'name' | 'bannedAt' | 'createdAt' | 'lastSeen'>;
   'banned-users': UserBannedListResponse[number];
   brutes: Pick<Brute, 'id' | 'name' | 'level' | 'deletedAt'>;
   clans: Pick<Clan, 'id' | 'name' | 'points' | 'deletedAt'>;
@@ -968,6 +969,7 @@ export type MultipleAccountCaseExemption = {
 };
 export type MultipleAccountCaseDetailResponse = {
   case: MultipleAccountCaseSummary;
+  creationReview?: MultipleAccountCaseReviewEntry;
   appealingAccount?: {
     appealReference: string | null;
     id: string;
@@ -977,13 +979,21 @@ export type MultipleAccountCaseDetailResponse = {
     banAppealCode: string | null;
     deleted: boolean;
   };
-  users: { id: string; name: string | null; bannedAt: Date | null;
+  users: { id: string; name: string | null; bannedAt: Date | null; banReason: string | null;
+    createdAt: Date | null; lastSeen: Date | null;
     automaticAction?: MultipleAccountCaseAction }[];
   nextAccountOffset: number | null;
   exemptions: MultipleAccountCaseExemption[];
-  reviews: MultipleAccountCaseReview[];
+  reviews: MultipleAccountCaseReviewEntry[];
+};
+export type MultipleAccountCaseReviewEntry = Omit<MultipleAccountCaseReview, 'decision'> & {
+  decision: MultipleAccountReviewDecision | 'created';
 };
 export type ResolveAppealCodeResponse = { userId: string; caseCode: string | null };
+export type CreateMultipleAccountCaseRequest = {
+  userIds: string[];
+  reason: string;
+};
 export type ReviewMultipleAccountCaseRequest = {
   revision: number;
   decision: MultipleAccountReviewDecision;
