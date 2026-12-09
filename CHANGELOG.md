@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [2.102.1](https://github.com/Zenoo/labrute/compare/labrute-v2.102.0...labrute-v2.102.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* Clarify event brute creation button ([bf34050](https://github.com/Zenoo/labrute/commit/bf34050fe2f41a71f638303cdf9799804deddcbf))
+* Deduplicate sacrificed brutes across tabs ([cfecb60](https://github.com/Zenoo/labrute/commit/cfecb60ac6eeb25270b15656bc311d472509196a))
+* Improve admin panel UI ([d1969f7](https://github.com/Zenoo/labrute/commit/d1969f720457e391979b57aee9d7822a26079396))
+
 ## [2.102.0](https://github.com/Zenoo/labrute/compare/labrute-v2.101.6...labrute-v2.102.0) (2026-12-04)
 
 
