@@ -298,7 +298,7 @@ export const HomeView = () => {
         <IconButton
           aria-label={t('createForEvent', { event: t(`event:event.${currentEvent.type}`) })}
           aria-pressed={eventId === currentEvent.id}
-          color={eventId === currentEvent.id ? 'primary' : 'default'}
+          color={eventId === currentEvent.id ? 'default' : 'primary'}
           onClick={toggleEvent}
           size="small"
           sx={{
