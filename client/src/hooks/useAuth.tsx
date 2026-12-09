@@ -27,7 +27,7 @@ type AuthContextInterface = {
   setAuthing: (authing: boolean) => void,
   setModifiers: (modifiers: Modifiers) => void,
   setCurrentEvent: (event: Event | null) => void,
-  signin: () => void,
+  signin: () => Promise<void>,
   signout: () => void,
   updateData: (data: React.SetStateAction<LoggedInUser | null>) => void,
 };
@@ -46,7 +46,7 @@ const AuthContext = React.createContext<AuthContextInterface>({
   setCurrentEvent: () => {
     console.error('AuthContext.setCurrentEvent() not implemented');
   },
-  signin: () => {
+  signin: async () => {
     console.error('AuthContext.signin() not implemented');
   },
   signout: () => {
@@ -85,7 +85,13 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     setFingerprint(fingerprint.id);
   }, [fingerprint.id]);
 
-  const signin = useCallback(() => {
+  const signout = useCallback(() => {
+    deleteCookie(USER_COOKIE);
+    deleteCookie(TOKEN_COOKIE);
+    setUser(null);
+  }, []);
+
+  const signin = useCallback(async () => {
     if (authing || user) {
       return;
     }
@@ -97,23 +103,23 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       return;
     }
 
-    // For the open source version, event_id is not available, use visitorId (id)
     if (!fingerprint.data || !fingerprint.id || !fingerprint.eventId) {
       if (isError(fingerprint.error, 403)) {
         Alert.open('error', t('fingerprintError'));
       }
 
-      deleteCookie(USER_COOKIE);
-      deleteCookie(TOKEN_COOKIE);
+      signout();
 
       return;
     }
 
     setAuthing(true);
 
-    Server.User.authenticate({
-      eventId: fingerprint.eventId,
-    }).then((response) => {
+    try {
+      const response = await Server.User.authenticate({
+        eventId: fingerprint.eventId,
+      });
+
       setModifiers(response.modifiers);
       refreshChaosSeeds(response.modifiers);
       setCurrentEvent(response.currentEvent);
@@ -124,9 +130,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       }
 
       if (!response.user) {
-        deleteCookie(USER_COOKIE);
-        deleteCookie(TOKEN_COOKIE);
-        setAuthing(false);
+        signout();
 
         return;
       }
@@ -137,22 +141,15 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       };
 
       setUser(loggedInUser);
-      setAuthing(false);
 
       // Update language
       setLanguage(response.user.lang);
-    }).catch(() => {
-      deleteCookie(USER_COOKIE);
-      deleteCookie(TOKEN_COOKIE);
+    } catch {
+      signout();
+    } finally {
       setAuthing(false);
-    });
-  }, [Alert, Server.User, authing, fingerprint, setLanguage, t, user]);
-
-  const signout = useCallback(() => {
-    deleteCookie(USER_COOKIE);
-    deleteCookie(TOKEN_COOKIE);
-    setUser(null);
-  }, []);
+    }
+  }, [Alert, Server.User, authing, fingerprint, setLanguage, signout, t, user]);
 
   const updateData = useCallback((data: React.SetStateAction<LoggedInUser | null>) => {
     setUser(data);

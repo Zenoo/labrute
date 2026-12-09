@@ -16,6 +16,7 @@ import {MemoryRouter, Routes, Route, Link} from 'react-router';
 import {ThemeProvider, useTheme} from '@mui/material';
 import {LocalizationProvider} from '@mui/x-date-pickers';
 import {AdapterDayjs} from '@mui/x-date-pickers/AdapterDayjs';
+import {TOKEN_COOKIE, USER_COOKIE, Version} from '@labrute/core';
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import {AdminDashboard} from '/src/layouts/AdminDashboard.tsx';
@@ -30,6 +31,8 @@ import {KnownFingerprintsView} from '/src/views/KnownFingerprintsView.tsx';
 import {BannedWordsAdminView} from '/src/views/admin/BannedWordsAdminView.tsx';
 import {UserLogView} from '/src/views/admin/UserLogView.tsx';
 import {AlertProvider} from '/src/hooks/useAlert.tsx';
+import {AuthProvider} from '/src/hooks/useAuth.tsx';
+import {getCookie, setCookie} from '/src/utils/cookies.ts';
 import {ColorModeContext} from '/src/theme/ColorModeContext.tsx';
 import {light} from '/src/theme/light.ts';
 import {dark} from '/src/theme/dark.ts';
@@ -37,6 +40,12 @@ import {LS_KEY_THEME, LS_KEY_ADMIN_THEME} from '/src/utils/constants.ts';
 import fixture from 'virtual:dashboard-data';
 dayjs.extend(utc);
 const h=React.createElement;
+const accountId='22222222-2222-4222-8222-222222222222';
+const staffId='11111111-1111-4111-8111-111111111111';
+const deniedMessage='You do not have permission to access this dashboard.';
+setCookie(USER_COOKIE,staffId,1);
+setCookie(TOKEN_COOKIE,'staff-session',1);
+fixture.version=Version;
 localStorage.setItem(LS_KEY_THEME,'light');
 localStorage.setItem(LS_KEY_ADMIN_THEME,'light');
 function Game() {
@@ -51,7 +60,7 @@ function App() {
   return h(ColorModeContext.Provider,{value:{toggleColorMode:()=>setMode(m=>{const next=m==='light'?'dark':'light';localStorage.setItem(LS_KEY_THEME,next);return next;})}},
     h(ThemeProvider,{theme:mode==='light'?light:dark},
       h(LocalizationProvider,{dateAdapter:AdapterDayjs},
-        h(MemoryRouter,{initialEntries:['/admin-panel']},h(AlertProvider,{},h(Routes,{},
+        h(MemoryRouter,{initialEntries:['/admin-panel/user/'+accountId]},h(AlertProvider,{},h(AuthProvider,{},h(Routes,{},
           h(Route,{path:'/',element:h(Game)}),
           h(Route,{path:'/admin-panel',element:h(AdminDashboard)},
             h(Route,{index:true,element:h(AdminView)}),
@@ -65,9 +74,11 @@ function App() {
             h(Route,{path:'clan',element:h(AdminDirectoryView,{directory:'clan'})}),
             h(Route,{path:'clan/:clanId',element:h(ClanAdminView)}),
             h(Route,{path:'brute',element:h(AdminDirectoryView,{directory:'brute'})}),
-            h(Route,{path:'brute/:bruteName',element:h(BruteAdminView)}))))))));
+            h(Route,{path:'brute/:bruteName',element:h(BruteAdminView)})))))))));
 }
-createRoot(document.getElementById('root')).render(h(App));
+const rootElement=document.getElementById('root');
+const root=createRoot(rootElement);
+root.render(h(App));
 const wait=async fn=>{for(let i=0;i<400;i++){if(fn())return;await new Promise(r=>setTimeout(r,20));}throw Error('Timeout '+fn);};
 const check=(value,message)=>{if(!value)throw Error(message);};
 const button=label=>[...document.querySelectorAll('button')].find(b=>b.textContent===label);
@@ -127,6 +138,21 @@ const selectOperator=async label=>{
  }
 };
 (async()=>{
+ let deniedDuringSignin=false;
+ const observer=new MutationObserver(records=>{
+   deniedDuringSignin ||= records.some(record=>[...record.addedNodes]
+     .some(node=>node.textContent.includes(deniedMessage)));
+ });
+ observer.observe(rootElement,{childList:true,subtree:true});
+ await wait(()=>fixture.finishAuthentication);
+ check(document.querySelector('[aria-label="Loading account"]'),'Dashboard did not wait for sign-in');
+ check(fixture.opened.length===0,'Account loaded before sign-in');
+ fixture.finishAuthentication();
+ await wait(()=>document.querySelector('main').textContent.includes('Account moderation'));
+ observer.disconnect();
+ check(!deniedDuringSignin,'Dashboard denied access before sign-in finished');
+ check(fixture.opened.at(-1)?.[1]===accountId,'Signed-in dashboard did not load the linked account');
+ await goNav('Overview');
  await wait(()=>button('Delete daily tournaments'));
  button('Delete daily tournaments').click();
  await wait(()=>document.querySelector('[role="dialog"]'));
@@ -308,6 +334,16 @@ const selectOperator=async label=>{
  setInput(input('Target level'),'3.5');
  await wait(()=>button('Grant XP').disabled);
  check(document.documentElement.scrollWidth<=innerWidth,'Dashboard overflows viewport');
+ fixture.finishAuthentication=null;
+ root.render(h(App,{key:'failed-sign-in'}));
+ await wait(()=>fixture.finishAuthentication);
+ check(!rootElement.textContent.includes(deniedMessage),'Dashboard denied access while sign-in was pending');
+ check(getCookie(USER_COOKIE)===staffId && getCookie(TOKEN_COOKIE)==='staff-session',
+   'Dashboard cleared session cookies while sign-in was pending');
+ fixture.finishAuthentication(new Error('Temporary request failure'));
+ await wait(()=>rootElement.textContent.includes(deniedMessage));
+ check(getCookie(USER_COOKIE)===null && getCookie(TOKEN_COOKIE)===null,
+   'Failed sign-in retained session cookies');
  document.getElementById('result').textContent='passed';
 })().catch(e=>document.getElementById('result').textContent=e.stack);
 `;
@@ -336,7 +372,7 @@ function list(kind, data, page, query) {
   if(sort) matching.sort((a,b)=>String(a[sort.field]).localeCompare(String(b[sort.field]))*(sort.direction==='asc'?1:-1));
   return {rows:matching.slice(page*20,(page+1)*20),hasNext:matching.length>(page+1)*20};
 }
-const fixture={user:{admin:true,name:'Administrator',termsAccepted:true,brutes:[]},
+const fixture={
  requests:[],logRequests:[],listRequests:[],opened:[],grants:[],maintenance:0,failed:false,accepted:false,banListFailed:false,fingerprintRequests:0,
  Tournament:{async isGlobalTournamentValid(){return {isValid:true};},async deleteDaily(){fixture.maintenance++;}},
  Admin:{
@@ -356,6 +392,13 @@ const fixture={user:{admin:true,name:'Administrator',termsAccepted:true,brutes:[
   async clans(page, query){return list('clans',[clan],page,query);},
  },
  User:{
+  authenticate(){return new Promise((resolve,reject)=>{
+   fixture.finishAuthentication=error=>{
+    if(error){reject(error);return;}
+    resolve({user:{admin:true,name:'Administrator',termsAccepted:true,brutes:[]},
+      modifiers:{},currentEvent:null,version:fixture.version});
+   };
+  });},
   async getNextModifiers(){return {};},
   async knownFingerprintsList(){fixture.fingerprintRequests++;return [
    {id:'first',description:'iOS',createdAt:'2026-11-01'},
@@ -413,11 +456,23 @@ const server = await createServer({
       }
 
       const mocks = {
-        '/hooks/useAuth': 'auth',
         '/hooks/useServer': 'server',
         '/hooks/useFingerprint': 'fingerprint',
+        '/hooks/useLanguage': 'language',
         '/components/Brute/Body/BruteRender': 'portrait',
       };
+
+      if (source === './useLanguage') {
+        return '\0dashboard-language';
+      }
+
+      if (source === './useServer') {
+        return '\0dashboard-server';
+      }
+
+      if (source === './useFingerprint') {
+        return '\0dashboard-fingerprint';
+      }
 
       for (const [suffix, name] of Object.entries(mocks)) {
         if (source.endsWith(suffix) || source.endsWith(suffix.slice(1))) {
@@ -430,9 +485,9 @@ const server = await createServer({
       switch (id) {
         case '\0/dashboard-entry.jsx': return entry;
         case '\0virtual:dashboard-data': return data;
-        case '\0dashboard-auth': return 'import fixture from "virtual:dashboard-data"; export const useAuth=()=>({user:fixture.user,authing:false,signin(){}});';
         case '\0dashboard-server': return 'import fixture from "virtual:dashboard-data"; export const useServer=()=>fixture;';
-        case '\0dashboard-fingerprint': return 'export const useFingerprint=()=>({loading:false});';
+        case '\0dashboard-fingerprint': return 'const fingerprint={loading:false,id:"fingerprint",eventId:"event",data:{}}; export const useFingerprint=()=>fingerprint;';
+        case '\0dashboard-language': return 'export const useLanguage=()=>({setLanguage(){}});';
         case '\0dashboard-portrait': return 'export const BruteRender=()=>null;';
         default: return null;
       }

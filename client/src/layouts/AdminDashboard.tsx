@@ -59,6 +59,7 @@ export const AdminDashboard = ({ moderator = false }: { moderator?: boolean }) =
 
   const fingerprint = useFingerprint();
   const initiated = useRef(false);
+  const [signinComplete, setSigninComplete] = useState(false);
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -80,7 +81,7 @@ export const AdminDashboard = ({ moderator = false }: { moderator?: boolean }) =
   useEffect(() => {
     if (!user && !authing && !initiated.current && !fingerprint.loading) {
       initiated.current = true;
-      signin();
+      signin().then(() => setSigninComplete(true));
     }
   }, [user, authing, signin, fingerprint.loading]);
 
@@ -146,7 +147,7 @@ export const AdminDashboard = ({ moderator = false }: { moderator?: boolean }) =
       return <Alert severity="error">Unable to connect. Please reload to retry.</Alert>;
     }
 
-    if (authing || fingerprint.loading) {
+    if (authing || fingerprint.loading || (!user && !signinComplete)) {
       return <Box role="status" aria-label="Loading account"><CircularProgress /></Box>;
     }
 
