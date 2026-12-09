@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [2.102.2](https://github.com/Zenoo/labrute/compare/labrute-v2.102.1...labrute-v2.102.2) (2026-12-09)
+
+
+### Bug Fixes
+
+* Wait for sign in when opening the admin panel ([7f69038](https://github.com/Zenoo/labrute/commit/7f69038d021e48804530ac328a53f0c763a99e37))
+
 ## [2.102.1](https://github.com/Zenoo/labrute/compare/labrute-v2.102.0...labrute-v2.102.1) (2026-12-09)
 
 
