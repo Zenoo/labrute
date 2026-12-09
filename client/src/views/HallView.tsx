@@ -122,7 +122,7 @@ export const HallView = () => {
 
           return (
             <StyledButton
-              key={brute.name}
+              key={brute.id}
               image="/images/arena/brute-bg.webp"
               imageHover="/images/arena/brute-bg-hover.webp"
               contrast={false}

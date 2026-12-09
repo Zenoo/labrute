@@ -78,7 +78,7 @@ export const CellView = () => {
         updateData((data) => (data ? ({
           ...data,
           gold: (data.gold || 0) + gold,
-          brutes: data.brutes.filter((b) => b.name !== brute.name) || [],
+          brutes: data.brutes.filter((b) => b.id !== brute.id),
         }) : null));
       }).catch(catchError(Alert));
     });

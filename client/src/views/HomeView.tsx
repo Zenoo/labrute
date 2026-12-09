@@ -247,16 +247,25 @@ export const HomeView = () => {
         eventId,
       );
 
-      updateData({
-        ...user,
-        // Add brute to user brutes
-        brutes: user.brutes
-          ? [...user.brutes, getCalculatedBrute(response.brute, modifiers)]
-          : [getCalculatedBrute(response.brute, modifiers)],
-        // Update gold
-        gold: user.gold - response.goldLost,
-        // Update brute limit
-        bruteLimit: response.newLimit,
+      const createdBrute = getCalculatedBrute(response.brute, modifiers);
+      const createdName = createdBrute.name.toLowerCase();
+
+      updateData((data) => {
+        if (!data || data.id !== user.id) {
+          return data;
+        }
+
+        // A brute sacrificed in another tab can still be in this tab's roster.
+        const remainingBrutes = data.brutes.filter((brute) => (
+          brute.name.toLowerCase() !== createdName
+        ));
+
+        return {
+          ...data,
+          brutes: [...remainingBrutes, createdBrute],
+          gold: data.gold - response.goldLost,
+          bruteLimit: response.newLimit,
+        };
       });
       // Redirect to brute page
       navigate(`/${name}/cell`);
