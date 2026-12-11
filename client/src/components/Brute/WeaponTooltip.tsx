@@ -1,3 +1,4 @@
+import { gameEffectColor } from '../../theme/gameColors';
 import {
   BARE_HANDS_DAMAGE, BASE_FIGHTER_STATS, getWeaponScaledStat,
   NO_WEAPON_TOSS, PERKS_TOTAL_ODDS, TieredNumberKeysOf, Weapon, WeaponTypeColor,
@@ -14,7 +15,7 @@ import { TierStar } from './TierStar';
 import { FightModifier } from '@labrute/prisma';
 import { TieredStat } from '../TieredStat';
 
-const textShadowBase = '-1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000';
+const textShadowBase = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, y]) => `${x}px ${y}px 0 ${gameEffectColor('tooltipOutline')}`).join(', ');
 
 const textProps = {
   fontSize: 12,
@@ -195,7 +196,7 @@ export const WeaponTooltip = ({
                 src={`/images/weapons/${weapon.name}.png`}
                 sx={{
                   display: 'inline-block',
-                  filter: 'drop-shadow(2px 2px 2px #000)',
+                  filter: `drop-shadow(2px 2px 2px ${gameEffectColor('tooltipOutline')})`,
                 }}
               />
             )}

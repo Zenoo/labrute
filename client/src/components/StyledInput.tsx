@@ -1,3 +1,4 @@
+import { gameEffectColor } from '../theme/gameColors';
 import {
   Box, TextField, TextFieldProps, useTheme,
 } from '@mui/material';
@@ -26,7 +27,7 @@ export const StyledInput = ({ sx, ...rest }: TextFieldProps) => {
           top: 0,
           left: 0,
           zIndex: 1,
-          filter: 'drop-shadow(4px 4px 0px rgba(0, 0, 0, 0.2))',
+          filter: `drop-shadow(4px 4px 0px color-mix(in srgb, ${gameEffectColor('buttonShadow')} 20%, transparent))`,
           width: 204,
           height: 50,
         }}

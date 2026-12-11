@@ -1,3 +1,4 @@
+import { gameEffectColor } from '../theme/gameColors';
 import {
   Fighter, isWinner, TournamentsGetDailyResponse,
 } from '@labrute/core';
@@ -316,7 +317,7 @@ export const TournamentView = () => {
                         key={fight.id}
                         onClick={goToFight(fight, index < 6 ? index + 1 : 10 - index + 1)}
                         shadowColor={fighters.some((fighter) => fighter.name === bruteName)
-                          ? '#006CD1'
+                          ? gameEffectColor('tournamentWinner')
                           : undefined}
                         sx={{
                           flexDirection: 'row',

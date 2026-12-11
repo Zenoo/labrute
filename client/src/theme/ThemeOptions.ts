@@ -1,5 +1,8 @@
 import { ThemeOptions, createTheme } from '@mui/material/styles';
 import { FontStyle } from '@mui/material/styles/createTypography';
+import {
+  achievementColors, gameFeatureColors, sharedPaletteColors,
+} from './gameColors';
 import { defaultTypography as typography } from './typography';
 
 type TypeTransition = {
@@ -82,6 +85,8 @@ declare module '@mui/material/styles' {
       epic: Palette['primary'];
       legendary: Palette['primary'];
     },
+    game: typeof gameFeatureColors,
+    activity: string[],
     heat: (null | string)[],
     level: string,
     hpBar: {
@@ -103,6 +108,8 @@ declare module '@mui/material/styles' {
       epic: PaletteOptions['primary'];
       legendary: PaletteOptions['primary'];
     },
+    game?: typeof gameFeatureColors,
+    activity?: string[],
     heat?: (null | string)[],
     level?: string,
     hpBar?: {
@@ -146,24 +153,69 @@ declare module '@mui/material/Typography' {
 
 const { palette } = createTheme();
 
-const logColors = {
-  success: {
-    main: '',
-    light: '',
-  },
-  error: {
-    main: '',
-    light: '',
-  },
+const achievements = {
+  common: palette.augmentColor({ color: { main: achievementColors.common } }),
+  uncommon: palette.augmentColor({ color: { main: achievementColors.uncommon } }),
+  rare: palette.augmentColor({ color: { main: achievementColors.rare } }),
+  epic: palette.augmentColor({ color: { main: achievementColors.epic } }),
+  legendary: palette.augmentColor({ color: { main: achievementColors.legendary } }),
 };
 
-const achievements = {
-  common: palette.augmentColor({ color: { main: '#dbbf95' } }),
-  uncommon: palette.augmentColor({ color: { main: '#a9d346' } }),
-  rare: palette.augmentColor({ color: { main: '#4d94ff' } }),
-  epic: palette.augmentColor({ color: { main: '#b866ff' } }),
-  legendary: palette.augmentColor({ color: { main: '#ffcd00' } }),
-};
+export const getGameFrameComponents = (border: TypeBorder) => ({
+  MuiPaper: {
+    defaultProps: {
+      variant: 'mybrute' as const,
+    },
+    variants: [
+      {
+        props: { variant: 'mybrute' as const },
+        style: {
+          boxShadow: `0 0 0 1px ${border.inner},
+          0 0 1px 4.5px ${border.main},
+          0 0 0 6px ${border.outer},
+          3px 3px 0 6px ${border.shadow}`,
+          bgcolor: 'background.paper',
+          borderRadius: '5px',
+          padding: 16,
+          margin: 16,
+          border: 'none',
+        },
+      },
+    ],
+  },
+  MuiButton: {
+    variants: [
+      {
+        props: { variant: 'mybrute' as const },
+        style: {
+          border: `2px solid ${border.outer}`,
+          bgcolor: 'background.paperLight',
+          borderRadius: '4px',
+          boxShadow: `2px 2px 1px 1px ${border.shadow}`,
+          transition: '.13s ease-in-out',
+          paddingTop: 0,
+          paddingBottom: 0,
+          paddingLeft: 8,
+          paddingRight: 8,
+          typography: 'handwritten',
+          '&:hover': {
+            bgcolor: 'background.paper',
+            boxShadow: `2px 2px 1px 1px ${border.shadow}`,
+          },
+          '&:active': {
+            boxShadow: 'none',
+            '&>div': {
+              boxShadow: 'none',
+              '&>div': {
+                transform: 'translate3d(0px, 0px, 0px)',
+              },
+            },
+          },
+        },
+      },
+    ],
+  },
+});
 
 type ThemeGeneratorOptions = {
   border: TypeBorder;
@@ -176,124 +228,18 @@ export const defaultTheme: (option: ThemeGeneratorOptions) => ThemeOptions = ({
     transition: { // Custom
       time: '0.5s',
     },
-    scrollbar: { // Custom
-      main: 'rgba(0,0,0,.3)',
-      hover: 'rgba(0,0,0,.5)',
-    },
-    heat: [
-      null,
-      '#cccc00',
-      '#ffcc00',
-      '#ff9900',
-      '#ff6600',
-      '#ff3300',
-      '#ff0000',
-      '#cc0000',
-      '#990000',
-      '#660000',
-      '#330000',
-      '#000000',
-      '#00ccff',
-      '#0099ff',
-      '#0066ff',
-      '#0033ff',
-      '#0000ff',
-      '#0000cc',
-      '#000099',
-      '#000066',
-      '#000033',
-      '#000000',
-      '#ccffcc',
-      '#99ff99',
-      '#66ff66',
-      '#33ff33',
-      '#00ff00',
-      '#00cc00',
-      '#009900',
-      '#006600',
-      '#003300',
-      '#000000',
-      null,
-    ],
-    level: '#d0f832',
-    hpBar: {
-      main: '#ffff00',
-      dark: '#ff7100',
-    },
+    ...sharedPaletteColors,
+    game: gameFeatureColors,
     border,
-    logs: logColors,
     achievements,
-    topbar: {
-      background: '#111317',
-      backgroundLight: '#1d2028',
-      divider: '#3b4151',
-      color: '#B7B9C6',
-      colorLight: '#FFF',
-      colorDark: '#6C7188',
-      contrast: '#fe7d00',
-      contrastLight: '#feb500',
-      contrastShadow: '#bd3d00',
-    },
   },
   typography,
   components: {
-    MuiPaper: {
-      defaultProps: {
-        variant: 'mybrute',
-      },
-      variants: [
-        {
-          props: { variant: 'mybrute' },
-          style: {
-            boxShadow: `0 0 0 1px ${border.inner},
-            0 0 1px 4.5px ${border.main},
-            0 0 0 6px ${border.outer},
-            3px 3px 0 6px ${border.shadow}`,
-            bgcolor: 'background.paper',
-            borderRadius: '5px',
-            padding: 16,
-            margin: 16,
-            border: 'none',
-          },
-        },
-      ],
-    },
+    ...getGameFrameComponents(border),
     MuiButtonBase: {
       defaultProps: {
         disableRipple: true,
       },
-    },
-    MuiButton: {
-      variants: [
-        {
-          props: { variant: 'mybrute' },
-          style: {
-            border: `2px solid ${border.outer}`,
-            bgcolor: 'background.paperLight',
-            borderRadius: '4px',
-            boxShadow: `2px 2px 1px 1px ${border.shadow}`,
-            transition: '.13s ease-in-out',
-            paddingTop: 0,
-            paddingBottom: 0,
-            paddingLeft: 8,
-            paddingRight: 8,
-            typography: 'handwritten',
-            '&:hover': {
-              bgcolor: 'background.paper',
-              boxShadow: `2px 2px 1px 1px ${border.shadow}`,
-            },
-            '&:active': {
-              boxShadow: 'none',
-              '&>div': {
-                boxShadow: 'none',
-                '&>div': {
-                  transform: 'translate3d(0px, 0px, 0px)',
-                },
-              },
-            },
-          },
-        },
-      ],
     },
     MuiTooltip: {
       defaultProps: {

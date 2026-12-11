@@ -21,6 +21,7 @@ All paths below are relative to the repository root. Search in the indicated are
 | Task or symptom | Start here | Follow through |
 | --- | --- | --- |
 | Route, new screen, navigation | `client/src/routes.tsx`, `client/src/views` | `layouts`, `components`, `App.tsx` providers |
+| Player theme and color catalog | `client/src/theme/gameColors.ts`, `client/src/theme/game.ts`, `client/src/views/ThemeSettingsView.tsx` | The player drawer opens `/settings/theme`. Drafts recolor that page. Versioned theme exports include both palettes and the selected mode. Game base uses `mode`, per-base colors use `gameThemeColors`, and staff dashboards use `adminMode`. |
 | API call, loading, request rejected | `client/src/utils/Server.ts`, `Fetch.ts` | `hooks/useServer.tsx`, server routes and middleware |
 | Login, OAuth, fingerprint, permission | `server/src/controllers/OAuth.ts`, `Users.ts`, `utils/auth.ts` | client auth/fingerprint/CSRF hooks, `securityCheck.ts` |
 | Brute creation, leveling, destiny, reset, rank | `server/src/controllers/Brutes.ts` | `core/src/brute`, `server/src/utils/brute`, `DestinyChoice` schema |

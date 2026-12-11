@@ -1,3 +1,4 @@
+import { gameEffectColor } from '../../theme/gameColors';
 import {
   Backdrop, Box, Checkbox, FormControlLabel, FormGroup, Modal, Paper, TextField,
 } from '@mui/material';
@@ -83,7 +84,7 @@ export const RoleManagementModal: React.FC<RoleManagementModalProps> = ({
       slotProps={{
         backdrop: {
           sx: {
-            bgcolor: 'rgba(0, 0, 0, 0.8)',
+            bgcolor: `color-mix(in srgb, ${gameEffectColor('modalBackdrop')} 80%, transparent)`,
           },
         },
       }}

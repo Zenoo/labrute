@@ -1,3 +1,4 @@
+import { gameEffectColor } from '../../theme/gameColors';
 import {
   BruteRanking, BrutesGetClanIdAsMasterResponse,
   CalculatedBrute, ClanGetResponse, ClanGetRolesResponse,
@@ -963,7 +964,7 @@ export const ClanView = () => {
             {Object.values(SortOption).map((key) => (
               <Button
                 key={key}
-                sx={{ color: sort === key ? 'orange' : 'secondary.main' }}
+                sx={{ color: sort === key ? gameEffectColor('selectedOption') : 'secondary.main' }}
                 onClick={() => setSort(key)}
               >
                 {t(key)}

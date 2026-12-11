@@ -1,9 +1,55 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import {
+  after, before, test,
+} from 'node:test';
+import { createServer } from 'vite';
+import { gsap } from 'gsap';
 import {
   Container, DOMAdapter, Ticker,
 } from 'pixi.js';
-import { playHypnosisEffect } from '../src/utils/fight/utils/playHypnosisEffect.ts';
+
+let server;
+let Fight;
+
+before(async () => {
+  server = await createServer({
+    configFile: false,
+    plugins: [{
+      name: 'silent-hypnosis-test',
+      enforce: 'pre',
+      resolveId: (id) => (id === '@pixi/sound' ? '\0silent-audio' : null),
+      load: (id) => (id === '\0silent-audio' ? 'export const sound = {};' : null),
+    }],
+    ssr: {
+      external: ['@labrute/core', '@labrute/prisma'],
+      noExternal: ['@pixi/sound'],
+    },
+    optimizeDeps: {
+      noDiscovery: true,
+      entries: [],
+    },
+    server: {
+      middlewareMode: true,
+      watch: null,
+      hmr: false,
+    },
+  });
+  ({ Fight } = await server.ssrLoadModule('/src/utils/fight/Fight.ts'));
+});
+
+after(async () => {
+  await server?.close();
+  gsap.ticker.sleep();
+});
+
+const createFight = (app, speed, shouldAbort = () => false) => new Fight({
+  app,
+  speed: { current: speed },
+  shouldAbort,
+  fight: {},
+  fighters: [],
+  steps: [],
+});
 
 // Exercise resource ownership and fight-time scheduling without a browser or renderer.
 const fixture = (t, speed = 1, shouldAbort, sustained = false) => {
@@ -38,7 +84,7 @@ const fixture = (t, speed = 1, shouldAbort, sustained = false) => {
     },
   };
 
-  const effect = playHypnosisEffect(app, { current: speed }, shouldAbort, sustained);
+  const effect = createFight(app, speed, shouldAbort).playHypnosisEffect(sustained);
   const [spiral, inverted] = stage.children;
   const sprites = [spiral.children[0], inverted.children[0]];
   const texture = sprites[0].texture;
@@ -172,7 +218,7 @@ test('already-aborted effects never touch rendering resources', async () => {
     },
   });
 
-  const effect = playHypnosisEffect(app, { current: 1 }, () => true);
+  const effect = createFight(app, 1, () => true).playHypnosisEffect();
 
   await effect;
   effect.dispose();

@@ -1,3 +1,4 @@
+import { gameEffectColor } from '../../theme/gameColors';
 import {
   CalculatedBrute, FightStat, getXPNeeded,
 } from '@labrute/core';
@@ -223,7 +224,7 @@ export const BruteButton = ({
               looking="left"
               sx={{
                 filter: selected
-                  ? 'drop-shadow(0 0 2px rgb(255, 0, 255))'
+                  ? `drop-shadow(0 0 2px ${gameEffectColor('selectedBrute')})`
                   : undefined,
               }}
             />

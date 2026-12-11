@@ -13,10 +13,13 @@ import { fileURLToPath } from 'node:url';
 // Exercise real WebGL bind groups: Node tests cannot detect a disposed shader
 // being submitted to Pixi's filter renderer.
 const entry = `
-import { Application, Text } from 'pixi.js';
+import { Application, Graphics, Text } from 'pixi.js';
 import { MotionBlurFilter } from 'pixi-filters/motion-blur';
 import { OutlineFilter } from 'pixi-filters/outline';
 import { FightReversal } from '/src/utils/fight/utils/FightReversal.ts';
+import { FightClock } from '/src/utils/fight/utils/FightClock.ts';
+import { Fight } from '/src/utils/fight/Fight.ts';
+import { gameFeatureColors } from '/src/theme/gameColors.ts';
 
 try {
   const app = new Application();
@@ -28,12 +31,47 @@ try {
   });
   document.body.appendChild(app.canvas);
   const speed = { current: 1 };
-  const reversal = new FightReversal(app, [], speed, () => false);
   app.ticker.update(0);
   const tick = () => {
     app.ticker.update(app.ticker.lastTime + 40);
     app.render();
   };
+  const colors = {
+    ...gameFeatureColors,
+    fight: {
+      ...gameFeatureColors.fight,
+      damage: '#123456',
+      critical: '#abcdef',
+      healing: '#33aabb',
+      hypnosisSpiral: '#aa5599',
+    },
+  };
+  const clock = new FightClock(app);
+  const fight = new Fight({ app, colors, speed, fight: {}, fighters: [], steps: [], shouldAbort: () => false });
+  const target = { type: 'brute', animation: { container: { x: 120, y: 140, height: 40 } } };
+  fight.displayDamage(target, 10);
+  fight.displayDamage(target, 20, 1);
+  fight.displayHeal(target, 5);
+  const fills = app.stage.children.map((child) => child.style.fill);
+  if (fills.join(',') !== [colors.fight.damage, colors.fight.critical, colors.fight.healing].join(',')) {
+    throw new Error('Combat text did not use the Fight palette');
+  }
+  tick();
+  clock.cancelAnimations();
+  clock.destroy();
+
+  const hypnosis = fight.playHypnosisEffect(true);
+  const spiral = app.stage.children.find((child) => child instanceof Graphics);
+  if (spiral?.context.instructions[0]?.data.style.color !== 0xaa5599) {
+    throw new Error('Hypnosis spiral did not use the Fight palette');
+  }
+  for (let frame = 0; frame < 31; frame++) tick();
+  await hypnosis;
+  const closing = hypnosis.finish();
+  for (let frame = 0; frame < 31; frame++) tick();
+  await closing;
+
+  const reversal = new FightReversal(app, [], speed, () => false);
   const text = new Text({
     text: 'RELOAD',
     style: {
@@ -77,7 +115,7 @@ try {
   reversal.destroy();
   outline.destroy();
   app.destroy(true, { children: true });
-  document.getElementById('result').textContent = 'passed: WebGL Reload rewind at 0.5x, 1x, 2x';
+  document.getElementById('result').textContent = 'passed: themed combat text, hypnosis and WebGL Reload rewind';
 } catch (error) {
   document.getElementById('result').textContent = 'failed: ' + error.stack;
 }
@@ -90,7 +128,10 @@ const server = await createServer({
   optimizeDeps: {
     entries: [],
     noDiscovery: true,
-    include: ['pixi.js', 'pixi-filters/motion-blur', 'pixi-filters/outline', 'pixi-filters/adjustment'],
+    include: [
+      '@labrute/core', '@labrute/prisma', 'gsap', 'pixi.js',
+      'pixi-filters/motion-blur', 'pixi-filters/outline', 'pixi-filters/adjustment',
+    ],
   },
   server: {
     host: '127.0.0.1',
@@ -98,14 +139,23 @@ const server = await createServer({
   },
   plugins: [{
     name: 'rewind-reload-fixture',
+    enforce: 'pre',
     resolveId(id) {
       if (id === '/rewind-reload-entry.js') {
         return '\0rewind-reload-entry';
+      }
+
+      if (id === '@pixi/sound') {
+        return '\0silent-audio';
       }
     },
     load(id) {
       if (id === '\0rewind-reload-entry') {
         return entry;
+      }
+
+      if (id === '\0silent-audio') {
+        return 'export const sound = {};';
       }
     },
   }],

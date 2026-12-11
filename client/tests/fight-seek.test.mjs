@@ -32,11 +32,6 @@ before(async () => {
           return '\0seek-audio';
         }
 
-        const visual = id.match(/\/(displayDamage|displayHeal)(?:\.[jt]s)?$/);
-
-        if (visual) {
-          return `\0seek-visual:${visual[1]}`;
-        }
       },
       load(id) {
         if (id === '\0seek-audio') {
@@ -45,11 +40,6 @@ before(async () => {
           });`;
         }
 
-        if (id.startsWith('\0seek-visual:')) {
-          return `export const ${id.split(':')[1]} = () => {
-            throw new Error('Seeking must not display visual effects');
-          };`;
-        }
       },
     }],
     ssr: {
@@ -67,6 +57,13 @@ before(async () => {
     },
   });
   ({ Fight } = await server.ssrLoadModule('/src/utils/fight/Fight.ts'));
+
+  const forbidVisualEffect = () => {
+    throw new Error('Seeking must not display visual effects');
+  };
+
+  Fight.prototype.displayDamage = forbidVisualEffect;
+  Fight.prototype.displayHeal = forbidVisualEffect;
   const { FighterHolder } = await server.ssrLoadModule('/src/utils/fight/FighterHolder.ts');
 
   setAnimation = FighterHolder.prototype.setAnimation;

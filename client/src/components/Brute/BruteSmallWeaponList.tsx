@@ -1,3 +1,4 @@
+import { gameIconShadow } from '../../theme/gameColors';
 import { entries, weapons } from '@labrute/core';
 import { Box, BoxProps } from '@mui/material';
 import React from 'react';
@@ -21,7 +22,7 @@ export const BruteSmallWeaponList = ({
         tier={tier}
         key={weapon}
       >
-        <Box component="img" src={`/images/game/resources/misc/weapons/${weapon}.png`} sx={{ filter: tier > 1 ? `drop-shadow(1px 1px 1px black) drop-shadow(0 -0.1px 0 ${TieredPerkColor[tier]}) drop-shadow(0.1px 0 0 ${TieredPerkColor[tier]}) drop-shadow(0 0.1px 0 ${TieredPerkColor[tier]}) drop-shadow(-0.1px 0 0 ${TieredPerkColor[tier]})` : 'drop-shadow(1px 1px 1px black)' }} />
+        <Box component="img" src={`/images/game/resources/misc/weapons/${weapon}.png`} sx={{ filter: tier > 1 ? `${gameIconShadow} drop-shadow(0 -0.1px 0 ${TieredPerkColor[tier]}) drop-shadow(0.1px 0 0 ${TieredPerkColor[tier]}) drop-shadow(0 0.1px 0 ${TieredPerkColor[tier]}) drop-shadow(-0.1px 0 0 ${TieredPerkColor[tier]})` : gameIconShadow }} />
       </WeaponTooltip>
     ))}
   </Box>

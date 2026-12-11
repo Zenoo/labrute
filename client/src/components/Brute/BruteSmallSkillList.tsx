@@ -1,3 +1,4 @@
+import { gameIconShadow } from '../../theme/gameColors';
 import { entries, skills } from '@labrute/core';
 import { Box, BoxProps } from '@mui/material';
 import React from 'react';
@@ -28,7 +29,7 @@ export const BruteSmallSkillList = ({
             width: 16,
             mx: 0.25,
             my: 0,
-            filter: 'drop-shadow(1px 1px 1px black)',
+            filter: gameIconShadow,
           }}
         />
       </SkillTooltip>

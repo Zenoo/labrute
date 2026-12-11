@@ -1,3 +1,4 @@
+import { gameEffectColor, gameIconShadow } from '../theme/gameColors';
 import {
   BruteForRender, pets, skills, UserStatsGetResponse, weapons,
 } from '@labrute/core';
@@ -245,9 +246,7 @@ export const StatsView = () => {
     };
   }, [dailyCountsByDate, month, selectedYear]);
 
-  const activityColors = useMemo(() => (theme.palette.mode === 'dark'
-    ? ['#161b22', '#0e4429', '#006d32', '#26a641', '#39d353']
-    : ['#ebedf0', '#9be9a8', '#40c463', '#30a14e', '#216e39']), [theme.palette.mode]);
+  const activityColors = theme.palette.activity;
 
   const getColorScale = useCallback(
     (max: number) => (countValue: number | { valueOf(): number }) => {
@@ -592,7 +591,7 @@ export const StatsView = () => {
             sx={{
               width: 18,
               height: 18,
-              filter: 'drop-shadow(1px 1px 1px black)',
+              filter: gameIconShadow,
             }}
           />
         </SkillTooltip>
@@ -610,7 +609,7 @@ export const StatsView = () => {
               width: 18,
               height: 18,
               objectFit: 'contain',
-              filter: 'drop-shadow(1px 1px 1px black)',
+              filter: gameIconShadow,
             }}
           />
         </WeaponTooltip>
@@ -628,7 +627,7 @@ export const StatsView = () => {
               width: 18,
               height: 18,
               objectFit: 'contain',
-              filter: 'drop-shadow(1px 1px 1px black)',
+              filter: gameIconShadow,
             }}
           />
         </PetTooltip>
@@ -865,7 +864,7 @@ export const StatsView = () => {
                   <Button
                     key={option}
                     onClick={setMetricTarget(option)}
-                    sx={{ color: metric === option ? 'orange' : 'secondary.main' }}
+                    sx={{ color: metric === option ? gameEffectColor('selectedOption') : 'secondary.main' }}
                   >
                     {t(option)}
                   </Button>

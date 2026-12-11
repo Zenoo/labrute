@@ -26,20 +26,12 @@ before(async () => {
           return '\0silent-audio';
         }
 
-        const visual = id.match(/\/(displayDamage|displayHeal)(?:\.[jt]s)?$/);
-
-        if (visual) {
-          return `\0unused-visual:${visual[1]}`;
-        }
       },
       load(id) {
         if (id === '\0silent-audio') {
           return 'export const sound = {};';
         }
 
-        if (id.startsWith('\0unused-visual:')) {
-          return `export const ${id.split(':')[1]} = () => {};`;
-        }
       },
     }],
     ssr: {

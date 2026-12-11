@@ -77,8 +77,6 @@ Never destroy shared atlas textures as if they were uniquely created for one eff
   reconstruct the exact visual history.
 - Rewind presentation has three phases: opening spiral into negative colors, negative colors held
   throughout backward playback, then a closing spiral back to normal after state restoration.
-  [playHypnosisEffect.ts](../../client/src/utils/fight/utils/playHypnosisEffect.ts) owns the sustained
-  transition; `Fight.rewind()` coordinates suspension, cancellation, reversal, rendering and finish.
 - Clear forward transient visuals and live Fierce Brute effects before reverse playback. Restored
   persistent effects are rebuilt from state; temporary texts/skill visuals must not freeze at boundaries.
 - [FierceBruteEffect.ts](../../client/src/utils/fight/utils/FierceBruteEffect.ts) owns ghost ticker/filter

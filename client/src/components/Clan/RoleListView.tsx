@@ -1,3 +1,4 @@
+import { gameEffectColor } from '../../theme/gameColors';
 import {
   Backdrop, Box, Chip, IconButton, Modal, Paper,
   Table, TableBody, TableCell, TableHead, TableRow, Tooltip,
@@ -172,7 +173,7 @@ export const RoleListView: React.FC<RoleListViewProps> = ({
       slotProps={{
         backdrop: {
           sx: {
-            bgcolor: 'rgba(0, 0, 0, 0.8)',
+            bgcolor: `color-mix(in srgb, ${gameEffectColor('modalBackdrop')} 80%, transparent)`,
           },
         },
       }}

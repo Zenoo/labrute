@@ -115,7 +115,7 @@ export const setupFight: (
       // Background to make the text readable
       perfBackground = new Graphics()
         .rect(0, 0, 140, 40)
-        .fill(new Color(0x000000));
+        .fill(new Color(theme.palette.game.fight.shadow));
       perfBackground.alpha = 0.7;
       perfBackground.zIndex = 3999;
       perfBackground.eventMode = 'none';
@@ -126,7 +126,7 @@ export const setupFight: (
         style: {
           fontFamily: 'Courier New',
           fontSize: 10,
-          fill: 0x7CFF9B,
+          fill: theme.palette.game.fight.bossLabel,
           align: 'left',
         },
       });
@@ -237,7 +237,7 @@ export const setupFight: (
 
         perfBackground.clear()
           .rect(0, 0, 140, 65)
-          .fill(new Color(0x000000));
+          .fill(new Color(theme.palette.game.fight.shadow));
         perfBackground.alpha = 0.7;
       }
     };
@@ -310,7 +310,7 @@ export const setupFight: (
       style: {
         fontFamily: 'GameFont',
         fontSize: 20,
-        fill: 0xffffff,
+        fill: theme.palette.game.fight.labels,
       },
     });
 
@@ -397,7 +397,7 @@ export const setupFight: (
     // Clip bust to fit in the header
     const team1BustMask = new Graphics()
       .rect(0, 0, 300, BUST_HEIGHT)
-      .fill(0xFFFFFF);
+      .fill(theme.palette.game.fight.labels);
 
     team1BustContainer.addChild(team1BustMask);
     team1Bust.mask = team1BustMask;
@@ -431,7 +431,7 @@ export const setupFight: (
         style: {
           fontFamily: 'GameFont',
           fontSize: 20,
-          fill: 0xffffff,
+          fill: theme.palette.game.fight.labels,
           align: 'right',
         },
       });
@@ -508,7 +508,7 @@ export const setupFight: (
       // Clip bust to fit in the header
       const team2BustMask = new Graphics()
         .rect(0, 0, 300, BUST_HEIGHT)
-        .fill(0xFFFFFF);
+        .fill(theme.palette.game.fight.labels);
 
       team2BustContainer.addChild(team2BustMask);
       team2Bust.mask = team2BustMask;
@@ -557,7 +557,7 @@ export const setupFight: (
         style: {
           fontFamily: 'GameFont',
           fontSize: 20,
-          fill: 0xffffff,
+          fill: theme.palette.game.fight.labels,
           align: 'right',
         },
       });
@@ -787,6 +787,7 @@ export const setupFight: (
     }
 
     const controller = new FightPlaybackController({
+      colors: theme.palette.game,
       app,
       fight,
       fighters,
@@ -899,7 +900,7 @@ export const setupFight: (
       style: {
         fontFamily: 'GameFont',
         fontSize: 20,
-        fill: 0xffffff,
+        fill: theme.palette.game.fight.labels,
         align: 'center',
       },
     });

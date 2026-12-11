@@ -1,13 +1,14 @@
 import {
+  alpha,
+  Box, CircularProgress, IconButton, Slider, Stack, Tooltip, useMediaQuery, useTheme,
+} from '@mui/material';
+import {
   Fighter, FightGetResponse, FightStep, StepType,
 } from '@labrute/core';
 import {
   FastForward, FastRewind, Favorite, FavoriteBorder,
   MusicNote, MusicOff, Pause, PlayArrow, Replay, Rtt, VolumeOff, VolumeUp,
 } from '@mui/icons-material';
-import {
-  Box, CircularProgress, IconButton, Slider, Stack, Tooltip, useMediaQuery, useTheme,
-} from '@mui/material';
 import { sound } from '@pixi/sound';
 import {
   Application, Assets, Spritesheet,
@@ -319,7 +320,7 @@ export const FightComponent = ({
       setFightDisposing(false);
 
       await app.init({
-        backgroundColor: 0xfbf7c0,
+        backgroundColor: theme.palette.game.fight.canvas,
         width: 500,
         height: 300,
         resolution: window.devicePixelRatio,
@@ -640,7 +641,7 @@ export const FightComponent = ({
                   overflowY: 'auto',
                   position: 'absolute',
                   top: 0,
-                  bgcolor: 'rgba(255, 255, 255, 0.5)',
+                  bgcolor: alpha(theme.palette.game.fight.controlOverlay, 0.5),
                   zIndex: 500,
                   pl: 1,
                   textAlign: 'left',
@@ -661,7 +662,7 @@ export const FightComponent = ({
                   bottom: displayScrubber ? 12 : 0,
                   left: 0,
                   zIndex: 501,
-                  bgcolor: 'rgba(255, 255, 255, 0.3)',
+                  bgcolor: alpha(theme.palette.game.fight.controlOverlay, 0.3),
                   borderRadius: 4,
                   m: 0.5,
                 }}
@@ -714,7 +715,7 @@ export const FightComponent = ({
                   bottom: displayScrubber ? 12 : 0,
                   right: 0,
                   zIndex: 501,
-                  bgcolor: 'rgba(255, 255, 255, 0.3)',
+                  bgcolor: alpha(theme.palette.game.fight.controlOverlay, 0.3),
                   borderRadius: 4,
                   m: 0.5,
                 }}

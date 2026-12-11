@@ -1,3 +1,4 @@
+import { gameEffectColor } from '../theme/gameColors';
 import { adjustColor } from '@labrute/core';
 import {
   Box, BoxProps, useTheme,
@@ -75,7 +76,7 @@ const FantasyButton = React.forwardRef<HTMLDivElement, FantasyButtonProps>(({
         textTransform: 'uppercase',
         typography: 'LaBrute',
         fontSize: '1rem',
-        boxShadow: '2px 3px rgba(0, 0, 0, 0.3)',
+        boxShadow: `2px 3px color-mix(in srgb, ${gameEffectColor('buttonShadow')} 30%, transparent)`,
         transition: 'box-shadow 0.1s, top 0.1s, perspective 0.1s',
         perspective: 20,
         transformStyle: 'preserve-3d',
@@ -94,7 +95,7 @@ const FantasyButton = React.forwardRef<HTMLDivElement, FantasyButtonProps>(({
         },
         '&:hover': {
           top: -3,
-          boxShadow: '1px 1px rgba(0, 0, 0, 0.3)',
+          boxShadow: `1px 1px color-mix(in srgb, ${gameEffectColor('buttonShadow')} 30%, transparent)`,
           perspective: 10,
           '&::before': {
             height: 6,

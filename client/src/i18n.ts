@@ -13,6 +13,7 @@ export const defaultLangByHost: Record<string, Lang> = {
 };
 
 export const defaultNS = 'common';
+// Infrequent views load their namespace on demand.
 export const namespaces = [
   'achievement',
   'achievementRanking',
@@ -178,7 +179,7 @@ i18next
     console.error('Error loading language', err);
   });
 
-// Prefetch all namespaces during idle time for instant navigation
+// Prefetch frequently used namespaces during idle time for instant navigation
 const prefetchNamespaces = () => {
   const language = i18next.language as Lang;
 

@@ -62,6 +62,7 @@ import { BrowserIdAdminView } from './views/admin/BrowserIdAdminView';
 import { BannedWordsAdminView } from './views/admin/BannedWordsAdminView';
 import { DojoView } from './views/DojoView';
 import { TermsView } from './views/TermsView';
+import { ThemeSettingsView } from './views/ThemeSettingsView';
 import { FightReplayAdminView } from './views/admin/FightReplayAdminView';
 
 export const routes: RouteObject[] = [
@@ -109,6 +110,11 @@ export const routes: RouteObject[] = [
       {
         path: 'terms',
         element: <TermsView />,
+      },
+      {
+        path: 'settings/theme',
+        element: <ThemeSettingsView />,
+        handle: { shouldIndex: false },
       },
       {
         path: 'fight/:fightId',

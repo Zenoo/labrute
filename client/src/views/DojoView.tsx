@@ -156,7 +156,7 @@ export const DojoView = () => {
       }
 
       await app.init({
-        backgroundColor: 0xfbf7c0,
+        backgroundColor: theme.palette.game.fight.canvas,
         width: 505,
         height: 295,
         resolution: window.devicePixelRatio,

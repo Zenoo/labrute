@@ -10,6 +10,7 @@ import {
 } from '@labrute/core';
 import {
   Application, Sprite, BlurFilter, Container, Texture, Filter, Ticker, Text,
+  ColorMatrixFilter, Graphics, RenderTexture,
 } from 'pixi.js';
 import {
   BossName, WeaponName, Gender, Fight as FightData,
@@ -36,10 +37,8 @@ import { getHitDistance } from './utils/getHitDistance';
 import {
   getRealKnockBack, getHitKnockBack, isOwnSideHit,
 } from './utils/knockBack';
-import { displayDamage } from './utils/displayDamage';
 import { fightSprite, getFightClock } from './utils/FightClock';
 import { getFighterType } from './utils/getFighterType';
-import { displayHeal } from './utils/displayHeal';
 import { MotionBlurFilter } from 'pixi-filters/motion-blur';
 import { AdjustmentFilter } from 'pixi-filters/adjustment';
 import { insideXBounds } from './utils/insideXBounds';
@@ -50,21 +49,15 @@ import { DropShadowFilter } from 'pixi-filters/drop-shadow';
 import { TFunction } from 'react-i18next';
 import type { Animation } from 'labrute-pixi-fighter';
 import { RendererContextInterface } from '../../hooks/useRenderer';
-import { playHypnosisEffect, HypnosisEffect } from './utils/playHypnosisEffect';
 import {
   captureFightSnapshot, restoreFightSnapshot, FightSnapshot,
 } from './utils/fightSnapshot';
 import { FightReversal, ReversalRecording } from './utils/FightReversal';
 import { FierceBruteEffect } from './utils/FierceBruteEffect';
 import { createBustImage } from './utils/createBustImage';
-import { TieredPerkColor } from '../StatColor';
+import { gameFeatureColors } from '../../theme/gameColors';
 import { bindFightTooltip } from './utils/fightTooltip';
 import { animatePerkGain } from './utils/animatePerkGain';
-
-const POISON_OUTLINE_FILTER_CONFIG = {
-  thickness: 1,
-  color: 0x006400,
-};
 
 const rangedSteps = [
   StepType.Haste,
@@ -73,6 +66,11 @@ const rangedSteps = [
   StepType.Hypnotise,
   StepType.Bomb,
 ];
+
+type HypnosisEffect = Promise<void> & {
+  dispose: () => void;
+  finish: () => Promise<void>;
+};
 
 export type FightOptions = {
   app: Application;
@@ -84,10 +82,17 @@ export type FightOptions = {
   t: TFunction;
   shouldAbort: () => boolean;
   steps: readonly FightStep[];
+  colors?: typeof gameFeatureColors;
 };
 
 export class Fight {
+  private static damageTextOutline?: OutlineFilter;
+
+  private static healTextOutline?: OutlineFilter;
+
   readonly app: Application;
+
+  private readonly colors: typeof gameFeatureColors;
 
   readonly fight: FightData;
 
@@ -136,6 +141,7 @@ export class Fight {
 
   constructor(options: FightOptions) {
     this.app = options.app;
+    this.colors = options.colors ?? gameFeatureColors;
     this.fight = options.fight;
     this.fighters = options.fighters;
     this.speed = options.speed;
@@ -395,7 +401,7 @@ export class Fight {
           distance: 10,
           outerStrength: 1,
           innerStrength: 0.5,
-          color: 0xAD3C8F,
+          color: this.colors.fight.hypnosis,
           quality: 0.05,
         }),
       ] : filters;
@@ -502,14 +508,376 @@ export class Fight {
     }
   }
 
-  async playHypnosisEffect(sustained = false) {
+  playHypnosisEffect(sustained = false): HypnosisEffect | undefined {
     if (this.seeking) {
       return;
     }
 
     this.hypnosisEffect?.dispose();
-    this.hypnosisEffect = playHypnosisEffect(this.app, this.speed, this.shouldAbort, sustained);
-    await this.hypnosisEffect;
+
+    const {
+      app, speed, shouldAbort,
+    } = this;
+
+    let complete = () => {};
+
+    const result = new Promise<void>((resolve) => {
+      complete = resolve;
+    }) as HypnosisEffect;
+
+    result.dispose = complete;
+
+    result.finish = () => {
+      result.dispose();
+
+      return Promise.resolve();
+    };
+
+    if (shouldAbort() || !app.stage || app.stage.destroyed) {
+      complete();
+
+      this.hypnosisEffect = result;
+
+      return result;
+    }
+
+    const { stage, ticker } = app;
+    const spiralContainer = new Container();
+    const invertedContainer = new Container();
+    const hypnosisFilter = new ColorMatrixFilter();
+
+    hypnosisFilter.negative(true);
+
+    if (!sustained) {
+      hypnosisFilter.hue(73, true);
+    }
+
+    const invertFilter = new ColorMatrixFilter();
+
+    if (sustained) {
+      invertFilter.negative(true);
+    } else {
+      invertFilter.hue(-146, false);
+    }
+
+    if (!sustained) {
+      stage.filters = [...(stage.filters ?? []), hypnosisFilter];
+    }
+
+    spiralContainer.filters = sustained ? [] : [invertFilter];
+    invertedContainer.filters = [invertFilter];
+    spiralContainer.zIndex = 1002;
+    invertedContainer.zIndex = 1001;
+    spiralContainer.alpha = 0;
+    stage.addChild(spiralContainer);
+    stage.addChild(invertedContainer);
+
+    const stageTexture = RenderTexture.create({
+      width: app.screen.width,
+      height: app.screen.height,
+    });
+
+    const stageSprite = new Sprite(stageTexture);
+    const spiralStageSprite = new Sprite(stageTexture);
+    const spiral = new Graphics();
+
+    let elapsed = 0;
+    let phase = 0;
+    let phaseElapsed = 0;
+    let duration = 0.05 / speed.current;
+    let brightness = 10;
+    let disposed = false;
+    let holding = false;
+    let closing = false;
+    let finishPromise: Promise<void> | undefined;
+    let finishComplete = () => {};
+
+    const removeFilter = () => {
+      if (!stage.destroyed) {
+        stage.filters = stage.filters?.filter((filter) => filter !== hypnosisFilter) ?? [];
+      }
+    };
+
+    // Build a single ribbon once. Rebuilding hundreds of stroked paths each tick
+    // forces Pixi to tessellate the mask again throughout the rewind.
+    const points: number[] = [];
+    const inner: number[] = [];
+
+    for (let i = 0; i < 12 * Math.PI * 2; i += 0.1) {
+      const radius = i * 4;
+      const halfWidth = i * 0.2;
+
+      points.push((radius + halfWidth) * Math.cos(i), (radius + halfWidth) * Math.sin(i));
+      inner.unshift((radius - halfWidth) * Math.cos(i), (radius - halfWidth) * Math.sin(i));
+    }
+
+    spiral.poly([...points, ...inner]).fill(this.colors.fight.hypnosisSpiral);
+    spiral.position.set(app.screen.width / 2, app.screen.height / 2);
+
+    const update = (frame: Ticker) => {
+      if (shouldAbort() || stage.destroyed) {
+        result.dispose();
+
+        return;
+      }
+
+      if (holding) {
+        return;
+      }
+
+      const delta = Math.max(0, frame.elapsedMS) / 1000 * Math.max(0, speed.current);
+
+      elapsed += delta;
+      spiral.rotation += (closing ? 15 : -15) * delta;
+      spiral.scale.set(1 + 0.1 * Math.sin(elapsed));
+
+      if (sustained) {
+        const progress = Math.min(elapsed / 1.2, 1);
+
+        spiralContainer.alpha = Math.sin(progress * Math.PI);
+        invertedContainer.alpha = 1 - progress;
+
+        if (progress === 1) {
+          spiralContainer.removeFromParent();
+          invertedContainer.removeFromParent();
+          holding = true;
+
+          if (closing) {
+            result.dispose();
+          } else {
+            complete();
+          }
+        }
+
+        return;
+      }
+
+      if (phase >= 3 && brightness > 1) {
+        brightness--;
+        hypnosisFilter.brightness(brightness, false);
+
+        if (brightness <= 1) {
+          removeFilter();
+        }
+      }
+
+      // Use the same elapsed fight time as FightClock, never GSAP's wall clock.
+      phaseElapsed += frame.elapsedMS / 1000;
+
+      while (phase < 4 && phaseElapsed >= duration) {
+        phaseElapsed -= duration;
+        phase++;
+
+        if (phase === 1) {
+          spiralContainer.alpha = 1;
+          duration = 1 / speed.current;
+        } else if (phase === 2) {
+          invertedContainer.alpha = 0;
+          invertedContainer.removeFromParent();
+          duration = 1.2 / speed.current;
+        } else if (phase === 3) {
+          spiralContainer.alpha = 0.3;
+          hypnosisFilter.negative(true);
+          hypnosisFilter.hue(-75, true);
+          duration = 0.5 / speed.current;
+          complete();
+        } else {
+          spiralContainer.alpha = 0;
+          spiralContainer.removeFromParent();
+        }
+      }
+
+      const progress = Math.min(phaseElapsed / duration, 1);
+
+      if (phase === 0) {
+        spiralContainer.alpha = progress;
+      }
+
+      if (phase === 1) {
+        invertedContainer.alpha = 1 - progress;
+      }
+
+      if (phase === 2) {
+        spiralContainer.alpha = 1 - 0.7 * progress;
+      }
+
+      if (phase === 3) {
+        spiralContainer.alpha = 0.3 * (1 - progress);
+      }
+
+      if (phase === 4 && brightness <= 1) {
+        result.dispose();
+      }
+    };
+
+    result.dispose = () => {
+      if (disposed) {
+        return;
+      }
+
+      disposed = true;
+      ticker.remove(update);
+      stage.off('destroyed', result.dispose);
+      removeFilter();
+      spiralContainer.mask = null;
+      spiralContainer.filters = [];
+      invertedContainer.filters = [];
+      spiralContainer.removeFromParent();
+      invertedContainer.removeFromParent();
+      // Both sprites share the render texture; only its owner destroys it.
+      stageSprite.destroy();
+      spiralStageSprite.destroy();
+      spiral.destroy();
+      spiralContainer.destroy();
+      invertedContainer.destroy();
+      stageTexture.destroy(true);
+      hypnosisFilter.destroy();
+      invertFilter.destroy();
+      complete();
+      finishComplete();
+    };
+
+    if (sustained) {
+      result.finish = () => {
+        if (disposed || shouldAbort() || stage.destroyed) {
+          result.dispose();
+
+          return Promise.resolve();
+        }
+
+        if (finishPromise) {
+          return finishPromise;
+        }
+
+        finishPromise = new Promise<void>((resolve) => {
+          finishComplete = resolve;
+        });
+
+        try {
+          // Refresh from the restored live scene, never the pre-rewind snapshot.
+          // Detach both copies before writing into their shared texture.
+          spiralContainer.removeFromParent();
+          invertedContainer.removeFromParent();
+          app.renderer.render({
+            container: stage,
+            target: stageTexture,
+          });
+          removeFilter();
+          // The snapshot is negative already; the masked copy reveals normal colors.
+          invertedContainer.filters = [];
+          spiralContainer.filters = [invertFilter];
+          invertedContainer.alpha = 1;
+          spiralContainer.alpha = 0;
+          stage.addChild(invertedContainer, spiralContainer);
+          elapsed = 0;
+          holding = false;
+          closing = true;
+        } catch (error) {
+          result.dispose();
+
+          return Promise.reject(error);
+        }
+
+        return finishPromise;
+      };
+    }
+
+    stage.once('destroyed', result.dispose);
+
+    try {
+      app.renderer.render({
+        container: stage,
+        target: stageTexture,
+      });
+
+      if (sustained) {
+        stage.filters = [...(stage.filters ?? []), hypnosisFilter];
+      }
+
+      invertedContainer.addChild(stageSprite);
+      spiralContainer.addChild(spiralStageSprite);
+      // Attach only after the snapshot, so it does not capture the mask itself.
+      stage.addChild(spiral);
+      spiralContainer.mask = spiral;
+      ticker.add(update);
+    } catch (error) {
+      result.dispose();
+      throw error;
+    }
+
+    this.hypnosisEffect = result;
+
+    return result;
+  }
+
+  private displayDamage(target: AnimationFighter, damage: number, criticalHit?: 1 | 0) {
+    // Display floating and fading damage text
+    const damageText = new Text({
+      text: `-${damage}`,
+      style: {
+        fontFamily: 'GameFont',
+        fontSize: criticalHit ? 30 : 20,
+        fill: criticalHit ? this.colors.fight.critical : this.colors.fight.damage,
+      },
+    });
+
+    damageText.anchor.set(0.5);
+    damageText.zIndex = 1000;
+    damageText.filters = [Fight.damageTextOutline ??= new OutlineFilter()];
+
+    damageText.x = insideXBounds(target.animation.container.x);
+
+    // Custom height for bosses
+    if (target.type === 'boss') {
+      if (target.name === BossName.GoldClaw) {
+        damageText.y = target.animation.container.y - 100;
+      } else {
+        damageText.y = target.animation.container.y - 50;
+      }
+    } else {
+      damageText.y = target.animation.container.y - target.animation.container.height;
+    }
+
+    this.app.stage.addChild(getFightClock().transient(damageText));
+
+    tween(damageText, {
+      duration: 2 / this.speed.current,
+      ease: 'none',
+      y: damageText.y - 100,
+      alpha: 0,
+    }).then(() => {
+      // Remove text
+      damageText.destroy();
+    }).catch(console.error);
+  }
+
+  private displayHeal(fighter: AnimationFighter, amount: number) {
+    // Display floating and fading heal text
+    const healText = new Text({
+      text: `+${amount}`,
+      style: {
+        fontFamily: 'GameFont',
+        fontSize: 20,
+        fill: this.colors.fight.healing,
+      },
+    });
+
+    healText.anchor.set(0.5);
+    healText.x = insideXBounds(fighter.animation.container.x);
+    healText.y = fighter.animation.container.y - fighter.animation.container.height;
+    healText.zIndex = 1000;
+    healText.filters = [Fight.healTextOutline ??= new OutlineFilter()];
+    this.app.stage.addChild(getFightClock().transient(healText));
+
+    tween(healText, {
+      duration: 2 / this.speed.current,
+      ease: 'none',
+      y: healText.y - 100,
+      alpha: 0,
+    }).then(() => {
+      // Remove text
+      healText.destroy();
+    }).catch(console.error);
   }
 
   async arrive(step: ArriveStep) {
@@ -897,12 +1265,7 @@ export class Fight {
       target.animation.setAnimation(animation, 0, this.seeking);
 
       if (!this.seeking) {
-        displayDamage({
-          app: this.app,
-          target,
-          damage,
-          speed: this.speed,
-        });
+        this.displayDamage(target, damage);
       }
 
       // Play the resist animation now
@@ -1074,7 +1437,7 @@ export class Fight {
     this.skillUse(brute, SkillId.tamer);
 
     if (!this.seeking) {
-      displayHeal(this.app, brute, step.h, this.speed);
+      this.displayHeal(brute, step.h);
     }
 
     // Wait for animation to complete
@@ -1335,15 +1698,7 @@ export class Fight {
       if (!step.s) {
         if (!this.seeking) {
           // Display damage if weapon
-          displayDamage(
-            {
-              app: this.app,
-              target,
-              damage: step.d,
-              speed: this.speed,
-              criticalHit: step.c,
-            },
-          );
+          this.displayDamage(target, step.d, step.c);
         }
 
         // Play the resist animation now
@@ -1609,15 +1964,7 @@ export class Fight {
 
     // Display damage
     if (!this.seeking) {
-      displayDamage(
-        {
-          app: this.app,
-          target,
-          damage: step.d,
-          speed: this.speed,
-          criticalHit: step.c,
-        },
-      );
+      this.displayDamage(target, step.d, step.c);
     }
 
     // Play the resist animation now
@@ -1903,15 +2250,7 @@ export class Fight {
     target.animation.setAnimation(animation, 0, this.seeking);
 
     if (!this.seeking) {
-      displayDamage(
-        {
-          app: this.app,
-          target,
-          damage: step.d,
-          speed: this.speed,
-          criticalHit: step.c,
-        },
-      );
+      this.displayDamage(target, step.d, step.c);
     }
 
     // Play the resist animation now
@@ -1988,7 +2327,7 @@ export class Fight {
     this.skillUse(brute, SkillId.tragicPotion);
 
     if (!this.seeking) {
-      displayHeal(this.app, brute, step.h, this.speed);
+      this.displayHeal(brute, step.h);
     }
 
     // Display floating and fading cure icon if brute was poison healed
@@ -2081,7 +2420,10 @@ export class Fight {
     let poisonFilter: OutlineFilter | null = null;
 
     if (!this.seeking && step.a === StepType.Poison) {
-      poisonFilter = new OutlineFilter(POISON_OUTLINE_FILTER_CONFIG);
+      poisonFilter = new OutlineFilter({
+        thickness: 1,
+        color: this.colors.fight.poison,
+      });
       target.animation.container.filters = [
         ...target.animation.container.filters || [],
         poisonFilter,
@@ -2089,15 +2431,7 @@ export class Fight {
     }
 
     if (!this.seeking) {
-      displayDamage(
-        {
-          app: this.app,
-          target,
-          damage: step.d,
-          speed: this.speed,
-          criticalHit: step.c,
-        },
-      );
+      this.displayDamage(target, step.d, step.c);
     }
 
     // Play the resist animation now
@@ -2187,7 +2521,7 @@ export class Fight {
             distance: 10,
             outerStrength: 1,
             innerStrength: 0.5,
-            color: 0xAD3C8F,
+            color: this.colors.fight.hypnosis,
             quality: 0.05,
           }));
       }
@@ -2434,7 +2768,7 @@ export class Fight {
     const fighter = findFighter(this.fighters, step.f);
 
     if (!this.seeking) {
-      displayHeal(this.app, fighter, step.h, this.speed);
+      this.displayHeal(fighter, step.h);
     }
 
     // Heal brute
@@ -3502,7 +3836,7 @@ export class Fight {
     this.skillUse(brute, SkillId.treat);
 
     if (!this.seeking) {
-      displayHeal(this.app, pet, step.h, this.speed);
+      this.displayHeal(pet, step.h);
 
       // Display floating and fading cure icon if pet was poison healed
       if (step.c) {
@@ -3594,13 +3928,8 @@ export class Fight {
 
       // Blood vfx
       this.playHitEffect(brute, target, 'blood');
-      displayHeal(this.app, brute, step.h, this.speed);
-      displayDamage({
-        app: this.app,
-        target,
-        damage: step.d,
-        speed: this.speed,
-      });
+      this.displayHeal(brute, step.h);
+      this.displayDamage(target, step.d);
     }
 
     // Play the resist animation now
@@ -3741,7 +4070,7 @@ export class Fight {
         style: {
           fontFamily: 'GameFont',
           fontSize: 30,
-          fill: 0xffffff,
+          fill: this.colors.fight.labels,
           align: 'center',
         },
       });
@@ -4025,7 +4354,7 @@ export class Fight {
         if (tier > 1) {
           sprite.filters = [new OutlineFilter({
             thickness: 1,
-            color: parseInt(TieredPerkColor[tier]?.slice(1) ?? '0', 16),
+            color: parseInt(this.colors.tiers[tier]?.slice(1) ?? '0', 16),
           })];
         }
 
@@ -4240,7 +4569,7 @@ export class Fight {
     shadowContainer.y = shadowContainer.zIndex;
     shadowSprite.anchor.set(0.5, 0.5);
     // Black tint
-    shadowSprite.tint = 0x000000;
+    shadowSprite.tint = this.colors.fight.shadow;
     shadowSprite.alpha = 0.4;
     // Add a blur filter to the shadow
     shadowContainer.filters = [new BlurFilter({

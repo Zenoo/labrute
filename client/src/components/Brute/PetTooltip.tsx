@@ -1,3 +1,4 @@
+import { gameEffectColor } from '../../theme/gameColors';
 import {
   PERKS_TOTAL_ODDS, Pet, TieredNumberKeysOf, getPetScaledStat,
 } from '@labrute/core';
@@ -14,7 +15,7 @@ import { Text } from '../Text';
 import { TierStar } from './TierStar';
 import { TieredStat } from '../TieredStat';
 
-const textShadowBase = '-1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000';
+const textShadowBase = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, y]) => `${x}px ${y}px 0 ${gameEffectColor('tooltipOutline')}`).join(', ');
 
 const textProps = {
   fontSize: 12,

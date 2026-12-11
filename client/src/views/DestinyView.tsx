@@ -1,3 +1,4 @@
+import { gameEffectColor } from '../theme/gameColors';
 import {
   DestinyBranch, pets, skills, weapons,
 } from '@labrute/core';
@@ -32,7 +33,7 @@ const styles: Record<string, SxProps> = {
       position: 'absolute',
       top: 0,
       left: '50%',
-      borderLeft: '1px solid #000',
+      borderLeft: `1px solid ${gameEffectColor('destinyLine')}`,
       width: 0,
       height: 16,
     },
@@ -51,14 +52,14 @@ const styles: Record<string, SxProps> = {
       position: 'absolute',
       top: 0,
       right: '50%',
-      borderTop: '1px solid #000',
+      borderTop: `1px solid ${gameEffectColor('destinyLine')}`,
       width: 0.5,
       height: 16,
     },
     '&:after': {
       right: 'auto',
       left: '50%',
-      borderLeft: '1px solid #000',
+      borderLeft: `1px solid ${gameEffectColor('destinyLine')}`,
     },
     '&:only-child:after, &:only-child:before': {
       display: 'none',
@@ -70,7 +71,7 @@ const styles: Record<string, SxProps> = {
       border: 'none',
     },
     '&:last-child:before': {
-      borderRight: '1px solid #000',
+      borderRight: `1px solid ${gameEffectColor('destinyLine')}`,
       borderRadius: '0 5px 0 0',
     },
     '&:first-of-type:after': {

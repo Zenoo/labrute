@@ -10,10 +10,12 @@ import {
 import { createServer } from 'vite';
 
 const entry = `
-import React, {useState} from 'react';
+import React from 'react';
 import {createRoot} from 'react-dom/client';
 import {MemoryRouter, Routes, Route, Link} from 'react-router';
-import {ThemeProvider, useTheme} from '@mui/material';
+import {useTheme} from '@mui/material';
+import {createInstance} from 'i18next';
+import {I18nextProvider} from 'react-i18next';
 import {LocalizationProvider} from '@mui/x-date-pickers';
 import {AdapterDayjs} from '@mui/x-date-pickers/AdapterDayjs';
 import {TOKEN_COOKIE, USER_COOKIE, Version} from '@labrute/core';
@@ -33,10 +35,14 @@ import {UserLogView} from '/src/views/admin/UserLogView.tsx';
 import {AlertProvider} from '/src/hooks/useAlert.tsx';
 import {AuthProvider} from '/src/hooks/useAuth.tsx';
 import {getCookie, setCookie} from '/src/utils/cookies.ts';
-import {ColorModeContext} from '/src/theme/ColorModeContext.tsx';
-import {light} from '/src/theme/light.ts';
-import {dark} from '/src/theme/dark.ts';
-import {LS_KEY_THEME, LS_KEY_ADMIN_THEME} from '/src/utils/constants.ts';
+import {Main} from '/src/layouts/Main.tsx';
+import {ThemeSettingsView} from '/src/views/ThemeSettingsView.tsx';
+import common from '/src/i18n/locales/en/common.json';
+import gameTheme from '/src/i18n/locales/en/gameTheme.json';
+import {GameThemeProvider} from '/src/theme/GameThemeProvider.tsx';
+import {gameColorEntries} from '/src/theme/gameColors.ts';
+import {getGameColor, getGamePalette} from '/src/theme/game.ts';
+import {LS_KEY_THEME, LS_KEY_ADMIN_THEME, LS_KEY_GAME_THEME_COLORS} from '/src/utils/constants.ts';
 import fixture from 'virtual:dashboard-data';
 dayjs.extend(utc);
 const h=React.createElement;
@@ -46,22 +52,23 @@ const deniedMessage='You do not have permission to access this dashboard.';
 setCookie(USER_COOKIE,staffId,1);
 setCookie(TOKEN_COOKIE,'staff-session',1);
 fixture.version=Version;
-localStorage.setItem(LS_KEY_THEME,'light');
-localStorage.setItem(LS_KEY_ADMIN_THEME,'light');
+const themeReload=location.search==='?theme-reload';
+if(!themeReload){
+  localStorage.setItem(LS_KEY_THEME,'light');
+  localStorage.setItem(LS_KEY_ADMIN_THEME,'light');
+}
 function Game() {
   const theme=useTheme();
-  const colorMode=React.useContext(ColorModeContext);
-  return h('div',{},h('span',{'data-testid':'game-mode'},theme.palette.mode),
-    h('button',{onClick:colorMode.toggleColorMode},'Toggle game mode'),
+  return h('div',{hidden:themeReload},h('span',{'data-testid':'game-mode'},theme.palette.mode),
+    h('span',{'data-testid':'game-panel'},theme.palette.background.paper),
+    h('span',{'data-testid':'game-hp-bar'},theme.palette.hpBar.main),
     h(Link,{to:'/admin-panel/report'},'Return to admin'));
 }
 function App() {
-  const [mode,setMode]=useState('light');
-  return h(ColorModeContext.Provider,{value:{toggleColorMode:()=>setMode(m=>{const next=m==='light'?'dark':'light';localStorage.setItem(LS_KEY_THEME,next);return next;})}},
-    h(ThemeProvider,{theme:mode==='light'?light:dark},
-      h(LocalizationProvider,{dateAdapter:AdapterDayjs},
-        h(MemoryRouter,{initialEntries:['/admin-panel/user/'+accountId]},h(AlertProvider,{},h(AuthProvider,{},h(Routes,{},
-          h(Route,{path:'/',element:h(Game)}),
+  return h(LocalizationProvider,{dateAdapter:AdapterDayjs},
+        h(MemoryRouter,{initialEntries:[themeReload?'/settings/theme':'/admin-panel/user/'+accountId]},h(GameThemeProvider,{},h(AlertProvider,{},h(AuthProvider,{},h(Routes,{},
+          h(Route,{path:'/',element:h(Main)},h(Route,{index:true,element:h(Game)}),
+            h(Route,{path:'settings/theme',element:h(React.Fragment,{},h(ThemeSettingsView),h(Game))})),
           h(Route,{path:'/admin-panel',element:h(AdminDashboard)},
             h(Route,{index:true,element:h(AdminView)}),
             h(Route,{path:'report',element:h(ReportAdminView)}),
@@ -74,11 +81,17 @@ function App() {
             h(Route,{path:'clan',element:h(AdminDirectoryView,{directory:'clan'})}),
             h(Route,{path:'clan/:clanId',element:h(ClanAdminView)}),
             h(Route,{path:'brute',element:h(AdminDirectoryView,{directory:'brute'})}),
-            h(Route,{path:'brute/:bruteName',element:h(BruteAdminView)})))))))));
+            h(Route,{path:'brute/:bruteName',element:h(BruteAdminView)}))))))));
 }
 const rootElement=document.getElementById('root');
 const root=createRoot(rootElement);
-root.render(h(App));
+if(themeReload){
+  const i18n=createInstance();
+  await i18n.init({lng:'en',fallbackNS:'translation',resources:{en:{translation:common,gameTheme}}});
+  root.render(h(I18nextProvider,{i18n},h(App)));
+}else{
+  root.render(h(App));
+}
 const wait=async fn=>{for(let i=0;i<400;i++){if(fn())return;await new Promise(r=>setTimeout(r,20));}throw Error('Timeout '+fn);};
 const check=(value,message)=>{if(!value)throw Error(message);};
 const button=label=>[...document.querySelectorAll('button')].find(b=>b.textContent===label);
@@ -138,6 +151,16 @@ const selectOperator=async label=>{
  }
 };
 (async()=>{
+ if(themeReload){
+   await wait(()=>fixture.finishAuthentication);
+   fixture.finishAuthentication();
+   await wait(()=>document.querySelector('main h1')?.textContent==='Customize theme');
+   await wait(()=>document.querySelector('[data-testid="game-mode"]')?.textContent==='dark');
+   check(document.querySelector('[data-testid="game-panel"]').textContent==='#234567',
+     'Reload did not apply the saved palette');
+   document.getElementById('result').textContent='passed';
+   return;
+ }
  let deniedDuringSignin=false;
  const observer=new MutationObserver(records=>{
    deniedDuringSignin ||= records.some(record=>[...record.addedNodes]
@@ -192,20 +215,186 @@ const selectOperator=async label=>{
    && localStorage.getItem(LS_KEY_ADMIN_THEME)==='dark');
  checkColorScheme(await openMenu(),'dark');
  await closeMobileMenu();
+ const adminBackground=getComputedStyle(document.querySelector('main').parentElement).backgroundColor;
  check(localStorage.getItem(LS_KEY_ADMIN_THEME)==='dark','Admin mode was not saved');
  check(localStorage.getItem(LS_KEY_THEME)==='light','Admin toggle changed the game preference');
  document.querySelector('a[href="/"]').click();
  await wait(()=>document.querySelector('[data-testid="game-mode"]')?.textContent==='light');
  check(getComputedStyle(document.documentElement).colorScheme==='normal','Dashboard color scheme leaked into the game');
  check(!getComputedStyle(document.documentElement).getPropertyValue('--labrute-snackbar-z-index'),'Dashboard notification layer leaked into the game');
- button('Toggle game mode').click();
- await wait(()=>document.querySelector('[data-testid="game-mode"]').textContent==='dark');
+ const gamePanel=()=>document.querySelector('[data-testid="game-panel"]').textContent;
+ check(!document.querySelector('a[href="/settings/theme"]'),'Theme link should only appear in the drawer');
+ document.querySelector('[data-testid="PersonIcon"]').closest('button').click();
+ const drawerTheme=()=>document.querySelector('.MuiDrawer-paper a[href="/settings/theme"]');
+ await wait(drawerTheme);
+ drawerTheme().click();
+ await wait(()=>document.querySelector('h1')?.textContent==='edit'&&!drawerTheme());
+ check(!document.querySelector('[role="dialog"]'),'Theme settings opened in a dialog');
+ check(document.querySelector('main img[src="/images/en/header/head.webp"]'),'Theme settings are missing the game header');
+ check(document.querySelector('main img[src="/images/motiontwin.gif"]'),'Theme settings are missing the game footer');
+ check(document.querySelector('main h1').closest('.MuiPaper-mybrute'),'Theme title is missing the game panel style');
+ for(const mode of ['light','dark']){
+   for(const key of Object.keys(gameColorEntries)){
+     check(/^#[0-9a-f]{6}$/.test(getGameColor(getGamePalette(mode,{}),key)), 'Invalid default: '+mode+' '+key);
+     check(getGameColor(getGamePalette(mode,{[key]:'#13579b'}),key)==='#13579b', 'Color cannot be customized: '+mode+' '+key);
+   }
+ }
+ const selectMode=async mode=>{
+   button(mode==='dark'?'darkMode':'lightMode').click();
+   await wait(()=>document.querySelector('[data-testid="game-mode"]').textContent===mode);
+   check(localStorage.getItem(LS_KEY_THEME)===mode,'Quick switch did not persist the mode');
+ };
+ const panelColor=()=>getComputedStyle(document.querySelector('main h1').closest('.MuiPaper-mybrute')).backgroundColor;
+ const panelPicker=()=>input('color.panel');
+ const selectColor=async name=>{
+   button('color.'+name).click();
+   await wait(()=>input('color.'+name));
+ };
+ const originalPanel=gamePanel();
+ await selectColor('panel');
+ const field=panelPicker();
+ const fieldStyle=getComputedStyle(field);
+ const measure=document.createElement('canvas').getContext('2d');
+ measure.font=fieldStyle.fontSize+' '+fieldStyle.fontFamily;
+ const textWidth=field.clientWidth-parseFloat(fieldStyle.paddingLeft)-parseFloat(fieldStyle.paddingRight);
+ check(textWidth>=measure.measureText('#123abc').width+2,'Hex input clips a full color value');
+ const slider=document.querySelector('.react-colorful__saturation [role="slider"]');
+ slider.scrollIntoView({block:'center'});
+ const bounds=slider.getBoundingClientRect();
+ const mouse=(type,x,y,buttons)=>new MouseEvent(type,{
+   bubbles:true,buttons,clientX:bounds.left+bounds.width*x,clientY:bounds.top+bounds.height*y,
+ });
+ const start=panelColor();
+ slider.dispatchEvent(mouse('mousedown',0.2,0.2,1));
+ await wait(()=>panelColor()!==start);
+ check(getComputedStyle(slider).outlineStyle==='none','Focus outline crosses the picker gradient');
+ const firstDragColor=panelColor();
+ for(let step=0;step<12;step++){
+   window.dispatchEvent(mouse('mousemove',0.25+step*0.05,0.3+step*0.03,1));
+   await new Promise(requestAnimationFrame);
+ }
+ await wait(()=>panelColor()!==firstDragColor);
+ check(panelPicker().value===originalPanel,'Dragging committed the draft before release');
+ check(!localStorage.getItem(LS_KEY_GAME_THEME_COLORS),'Dragging wrote to storage');
+ window.dispatchEvent(mouse('mouseup',0.8,0.63,0));
+ await wait(()=>panelPicker().value!==originalPanel&&gamePanel()===panelPicker().value);
+ setInput(panelPicker(),'#345678');
+ await wait(()=>panelColor()==='rgb(52, 86, 120)');
+ button('discard').click();
+ await wait(()=>panelPicker().value===originalPanel);
+ await wait(()=>panelColor()===start);
+ check(!localStorage.getItem(LS_KEY_GAME_THEME_COLORS),'Discard persisted draft colors');
+ setInput(panelPicker(),'#345678');
+ await selectMode('dark');
+ await wait(()=>panelColor()==='rgb(15, 25, 36)');
+ check(document.querySelector('main img[src="/images/dark/en/header/head.webp"]'),
+   'Dark mode used the light game artwork');
+ setInput(panelPicker(),'#234567');
+ await selectColor('page');
+ setInput(input('color.page'),'#456789');
+ await wait(()=>getComputedStyle(rootElement).backgroundImage.includes('rgb(69, 103, 137)'));
+ const chooseCategory=async name=>{
+   const category=document.querySelector('[role="combobox"][aria-label="category"]');
+   category.dispatchEvent(new MouseEvent('mousedown',{bubbles:true,button:0}));
+   const item=()=>[...document.querySelectorAll('[role="option"]')]
+     .find(option=>option.textContent==='group.'+name);
+   await wait(item);
+   item().click();
+   await wait(()=>!item());
+ };
+ await chooseCategory('combat');
+ const hpPicker=()=>document.getElementById('theme-hex-color');
+ await wait(()=>hpPicker()?.value==='#ffff00');
+ setInput(hpPicker(),'#aa5577');
+ await wait(()=>document.querySelector('[data-testid="game-hp-bar"]').textContent==='#aa5577');
+ button('save').click();
+ await wait(()=>gamePanel()==='#234567'&&document.querySelector('[role="status"]')?.textContent==='saved');
+ const storedPalettes=JSON.parse(localStorage.getItem(LS_KEY_GAME_THEME_COLORS));
+ check(storedPalettes.light.panel==='#345678'&&storedPalettes.dark.panel==='#234567',
+   'Each base should save its own palette');
+ check(storedPalettes.dark['hpBar.main']==='#aa5577','Combat colors were not saved');
+ check(localStorage.getItem(LS_KEY_THEME)==='dark','Save did not select the edited base');
+ await chooseCategory('appearance');
+ await selectColor('panel');
+ setInput(panelPicker(),'#abcdef');
+ await wait(()=>gamePanel()==='#abcdef');
+ await selectMode('light');
+ await wait(()=>gamePanel()==='#345678');
+ button('reset').click();
+ await wait(()=>panelPicker().value==='#fbf2af');
+ await wait(()=>gamePanel()===originalPanel&&document.querySelector('[role="status"]')?.textContent==='saved');
+ const resetPalettes=JSON.parse(localStorage.getItem(LS_KEY_GAME_THEME_COLORS));
+ check(Object.keys(resetPalettes.light).length===0,'Reset did not save the selected base');
+ check(resetPalettes.dark.panel==='#234567','Reset persisted an edit to the other base');
+ await selectMode('dark');
  check(localStorage.getItem(LS_KEY_ADMIN_THEME)==='dark','Game toggle changed the admin preference');
- button('Toggle game mode').click();
- await wait(()=>document.querySelector('[data-testid="game-mode"]').textContent==='light');
+ await wait(()=>gamePanel()==='#abcdef');
+ button('discard').click();
+ await wait(()=>gamePanel()==='#234567');
+ await selectColor('frame');
+ setInput(input('color.frame'),'#775533');
+ await wait(()=>getComputedStyle(document.querySelector('main h1').closest('.MuiPaper-mybrute'))
+   .boxShadow.includes('rgb(119, 85, 51)'));
+ await selectColor('panel');
+ setInput(panelPicker(),'#abcdef');
+ await wait(()=>gamePanel()==='#abcdef');
+ let copiedTheme;
+ let clipboardBlocked=false;
+ Object.defineProperty(navigator,'clipboard',{value:{async writeText(text){
+   if(clipboardBlocked) throw Error('Clipboard permission denied');
+   copiedTheme=text;
+ }}});
+ button('copySettings').click();
+ await wait(()=>copiedTheme);
+ const exported=JSON.parse(copiedTheme);
+ check(exported.mode==='dark'&&exported.palettes.dark.panel==='#abcdef'&&Object.keys(exported.palettes.light).length===0,
+   'Copy should include the current draft and both palettes');
+ clipboardBlocked=true;
+ button('copySettings').click();
+ await wait(()=>document.querySelector('textarea[readonly]')?.value===copiedTheme);
+ button('importSettings').click();
+ const importInput=()=>document.querySelector('textarea:not([readonly])');
+ await wait(importInput);
+ const pasteTheme=text=>{
+   const field=importInput();
+   Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(field,text);
+   field.dispatchEvent(new Event('input',{bubbles:true}));
+ };
+ pasteTheme(JSON.stringify({...exported,palettes:{...exported.palettes,dark:{panel:'invalid'}}}));
+ await wait(()=>!button('importAndSave').disabled);
+ button('importAndSave').click();
+ await wait(()=>[...document.querySelectorAll('[role="alert"]')].some(element=>element.textContent==='importError'));
+ check(gamePanel()==='#abcdef'&&JSON.parse(localStorage.getItem(LS_KEY_GAME_THEME_COLORS)).dark.panel==='#234567',
+   'Invalid imports changed the draft or saved colors');
+ const imported={...exported,mode:'light',palettes:{light:{panel:'#557799'},dark:resetPalettes.dark}};
+ pasteTheme(JSON.stringify(imported));
+ await wait(()=>importInput()?.value===JSON.stringify(imported));
+ const writeStorage=Storage.prototype.setItem;
+ Storage.prototype.setItem=function(key,value){
+   if(key===LS_KEY_GAME_THEME_COLORS) throw new DOMException('Storage full','QuotaExceededError');
+   return writeStorage.call(this,key,value);
+ };
+ try{
+   button('importAndSave').click();
+   await wait(()=>[...document.querySelectorAll('[role="alert"]')].some(element=>element.textContent==='saveError'));
+   check(localStorage.getItem(LS_KEY_THEME)==='dark'&&gamePanel()==='#abcdef',
+     'A failed import changed the saved mode or the current draft');
+ }finally{
+   Storage.prototype.setItem=writeStorage;
+ }
+ button('importAndSave').click();
+ await wait(()=>gamePanel()==='#557799'&&document.querySelector('[role="status"]')?.textContent==='imported');
+ check(localStorage.getItem(LS_KEY_THEME)==='light'&&JSON.parse(localStorage.getItem(LS_KEY_GAME_THEME_COLORS)).light.panel==='#557799',
+   'Import did not persist the mode and palette');
+ await selectMode('dark');
+ setInput(panelPicker(),'#abcdef');
+ await wait(()=>gamePanel()==='#abcdef');
+ document.querySelector('main img[src="/images/dark/en/header/head.webp"]').closest('a').click();
+ await wait(()=>!panelPicker()&&gamePanel()==='#234567');
  document.querySelector('a[href="/admin-panel/report"]').click();
  await wait(()=>reportLinks().length===19);
- check(getComputedStyle(document.querySelector('main').parentElement).backgroundColor!==before,'Admin mode did not survive remount');
+ check(getComputedStyle(document.querySelector('main').parentElement).backgroundColor===adminBackground,
+   'Game customization changed the admin palette');
  check(document.querySelector('button[aria-label="Toggle color mode"] svg[data-testid="LightModeIcon"]'),'Admin did not retain dark mode');
 
  // A delayed accepted response must not contaminate the rejected filter.
@@ -395,7 +584,7 @@ const fixture={
   authenticate(){return new Promise((resolve,reject)=>{
    fixture.finishAuthentication=error=>{
     if(error){reject(error);return;}
-    resolve({user:{admin:true,name:'Administrator',termsAccepted:true,brutes:[]},
+    resolve({user:{admin:true,name:'Administrator',termsAccepted:true,brutes:[],notifications:[],gold:0},
       modifiers:{},currentEvent:null,version:fixture.version});
    };
   });},
@@ -487,7 +676,7 @@ const server = await createServer({
         case '\0virtual:dashboard-data': return data;
         case '\0dashboard-server': return 'import fixture from "virtual:dashboard-data"; export const useServer=()=>fixture;';
         case '\0dashboard-fingerprint': return 'const fingerprint={loading:false,id:"fingerprint",eventId:"event",data:{}}; export const useFingerprint=()=>fingerprint;';
-        case '\0dashboard-language': return 'export const useLanguage=()=>({setLanguage(){}});';
+        case '\0dashboard-language': return 'export const useLanguage=()=>({language:"en",setLanguage(){}});';
         case '\0dashboard-portrait': return 'export const BruteRender=()=>null;';
         default: return null;
       }
@@ -577,28 +766,66 @@ try {
     deviceScaleFactor: 1,
     mobile: width < 600,
   });
-  await command('Page.navigate', { url: 'http://127.0.0.1:' + server.httpServer.address().port + '/dashboard-fixture' });
-  let result;
+  const url = 'http://127.0.0.1:' + server.httpServer.address().port + '/dashboard-fixture';
 
-  for (let attempt = 0; attempt < 500; attempt++) {
-    const evaluation = await command('Runtime.evaluate', {
-      expression: 'document.getElementById("result")?.textContent',
-      returnByValue: true,
-    });
+  const checkPage = async (target) => {
+    await command('Page.navigate', { url: target });
+    let result;
 
-    result = evaluation.result.value;
+    for (let attempt = 0; attempt < 500; attempt++) {
+      const evaluation = await command('Runtime.evaluate', {
+        expression: `location.href === ${JSON.stringify(target)} && document.getElementById('result')?.textContent`,
+        returnByValue: true,
+      });
 
-    if (result) {
-      break;
+      result = evaluation.result.value;
+
+      if (result) {
+        break;
+      }
+
+      await pause(50);
     }
 
-    await pause(50);
-  }
+    assert.equal(result, 'passed');
+  };
 
+  await checkPage(url);
   const screenshot = await command('Page.captureScreenshot');
 
   writeFileSync(join(screenshots, width < 600 ? 'mobile.png' : 'desktop.png'), Buffer.from(screenshot.data, 'base64'));
-  assert.equal(result, 'passed');
+  await checkPage(url + '?theme-reload');
+  const themeScreenshot = await command('Page.captureScreenshot');
+
+  writeFileSync(join(screenshots, width < 600 ? 'theme-mobile.png' : 'theme-desktop.png'),
+    Buffer.from(themeScreenshot.data, 'base64'));
+  await command('Runtime.evaluate', { expression: 'document.getElementById("theme-hex-color").focus()' });
+
+  const tabKey = {
+    key: 'Tab',
+    code: 'Tab',
+    windowsVirtualKeyCode: 9,
+  };
+
+  await command('Input.dispatchKeyEvent', {
+    ...tabKey,
+    type: 'rawKeyDown',
+  });
+  await command('Input.dispatchKeyEvent', {
+    ...tabKey,
+    type: 'keyUp',
+  });
+
+  const keyboardOutline = await command('Runtime.evaluate', {
+    expression: `(() => {
+      const slider = document.activeElement;
+      const pointer = slider?.querySelector('.react-colorful__pointer');
+      return pointer ? [getComputedStyle(slider).outlineStyle, getComputedStyle(pointer).outlineStyle] : null;
+    })()`,
+    returnByValue: true,
+  });
+
+  assert.deepEqual(keyboardOutline.result.value, ['none', 'solid'], 'Keyboard focus should only outline the handle');
   console.log('Dashboard browser: table pagination, filters, retries, theme, navigation and XP passed at ' + width + 'px');
 
 } finally {

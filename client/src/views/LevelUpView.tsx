@@ -1,3 +1,4 @@
+import { gameIconShadow } from '../theme/gameColors';
 import {
   BrutesGetLevelUpChoicesResponse, getCalculatedBrute, getXPNeeded, pets, skills, weapons,
 } from '@labrute/core';
@@ -307,7 +308,7 @@ export const LevelUpView = () => {
                             width: 16,
                             mx: 0.25,
                             my: 0,
-                            filter: 'drop-shadow(1px 1px 1px black)',
+                            filter: gameIconShadow,
                           }}
                         />
                         )}
@@ -329,7 +330,7 @@ export const LevelUpView = () => {
                         justifyContent: 'center',
                         gap: 0.5,
                       }}>
-                        <Box component="img" src={`/images/game/resources/misc/weapons/${destinyChoice.weapon}.png`} sx={{ filter: tier > 1 ? `drop-shadow(1px 1px 1px black) drop-shadow(0 -0.1px 0 ${TieredPerkColor[tier]}) drop-shadow(0.1px 0 0 ${TieredPerkColor[tier]}) drop-shadow(0 0.1px 0 ${TieredPerkColor[tier]}) drop-shadow(-0.1px 0 0 ${TieredPerkColor[tier]})` : 'drop-shadow(1px 1px 1px black)' }} />
+                        <Box component="img" src={`/images/game/resources/misc/weapons/${destinyChoice.weapon}.png`} sx={{ filter: tier > 1 ? `${gameIconShadow} drop-shadow(0 -0.1px 0 ${TieredPerkColor[tier]}) drop-shadow(0.1px 0 0 ${TieredPerkColor[tier]}) drop-shadow(0 0.1px 0 ${TieredPerkColor[tier]}) drop-shadow(-0.1px 0 0 ${TieredPerkColor[tier]})` : gameIconShadow }} />
                         <Text h6 bold smallCaps>{t(destinyChoice.weapon as WeaponName)}</Text>
                       </Box>
                     </WeaponTooltip>
@@ -352,7 +353,7 @@ export const LevelUpView = () => {
                           width: 16,
                           m: 0.25,
                           mb: 0,
-                          filter: tier > 1 ? `drop-shadow(1px 1px 1px black) drop-shadow(0 -0.1px 0 ${TieredPerkColor[tier]}) drop-shadow(0.1px 0 0 ${TieredPerkColor[tier]}) drop-shadow(0 0.1px 0 ${TieredPerkColor[tier]}) drop-shadow(-0.1px 0 0 ${TieredPerkColor[tier]})` : 'drop-shadow(1px 1px 1px black)',
+                          filter: tier > 1 ? `${gameIconShadow} drop-shadow(0 -0.1px 0 ${TieredPerkColor[tier]}) drop-shadow(0.1px 0 0 ${TieredPerkColor[tier]}) drop-shadow(0 0.1px 0 ${TieredPerkColor[tier]}) drop-shadow(-0.1px 0 0 ${TieredPerkColor[tier]})` : gameIconShadow,
                         }} />
                         <Text h6 bold smallCaps>
                           {t(destinyChoice.pet as PetName)}

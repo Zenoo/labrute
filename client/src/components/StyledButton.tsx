@@ -1,3 +1,4 @@
+import { gameEffectColor } from '../theme/gameColors';
 import {
   Box, BoxProps, useTheme,
 } from '@mui/material';
@@ -31,7 +32,7 @@ const StyledButton = React.forwardRef<HTMLDivElement, StyledButtonProps>(({
   contrast = true,
   shift = '4px',
   shiftMargin = false,
-  shadowColor = 'rgba(0, 0, 0, 0.2)',
+  shadowColor = `color-mix(in srgb, ${gameEffectColor('buttonShadow')} 20%, transparent)`,
   to,
   sx,
   ...rest

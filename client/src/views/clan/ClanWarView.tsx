@@ -1,3 +1,4 @@
+import { gameEffectColor } from '../../theme/gameColors';
 import {
   ClanWarGetAvailableFightersResponse, ClanWarGetResponse, isWinner,
 } from '@labrute/core';
@@ -304,7 +305,7 @@ export const ClanWarView = () => {
                             looking="left"
                             sx={{
                               filter: selectedFighters.includes(b.id)
-                                ? 'drop-shadow(0 0 10px rgb(255, 0, 255))'
+                                ? `drop-shadow(0 0 10px ${gameEffectColor('selectedBrute')})`
                                 : undefined,
                             }}
                           />

@@ -22,12 +22,6 @@ before(async () => {
           return '\0audio';
         }
 
-        const visual = id.match(/\/(displayDamage|displayHeal)(?:\.[jt]s)?$/);
-
-        if (visual) {
-          return `\0visual:${visual[1]}`;
-        }
-
         if (id === './utils/tween') {
           return '\0tween';
         }
@@ -53,10 +47,6 @@ before(async () => {
             Object.assign(fighter.animation.container, endPosition);
           };
         `;
-        }
-
-        if (id.startsWith('\0visual:')) {
-          return `export const ${id.split(':')[1]} = () => {};`;
         }
 
         if (id === '\0tween') {
@@ -149,6 +139,8 @@ const fixture = (_t) => {
       screen: { width: 500 },
     },
     skillUse() {},
+    displayDamage() {},
+    displayHeal() {},
     playDustEffect() {},
     playHitEffect() {},
     playResistAnimation() {},

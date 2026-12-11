@@ -2,9 +2,9 @@ import {
   getFightsLeft, getGoldNeededForNewBrute, UserUpdateSettingsRequest,
 } from '@labrute/core';
 import {
-  Add, AdminPanelSettings, DarkMode, Event,
-  Info, LightMode, Logout, Menu, MilitaryTech,
-  MoreHoriz, MusicNote, NewReleases, Person, PersonSearch, Policy, RssFeed,
+  Add, AdminPanelSettings, Event,
+  Info, Logout, Menu, MilitaryTech,
+  MoreHoriz, MusicNote, NewReleases, Palette, Person, PersonSearch, Policy, RssFeed,
   Speed, SportsKabaddi, Tune,
 } from '@mui/icons-material';
 import {
@@ -14,7 +14,7 @@ import {
   Switch, ThemeProvider, Tooltip, useMediaQuery, useTheme,
 } from '@mui/material';
 import React, {
-  useCallback, useContext, useEffect, useState,
+  useCallback, useEffect, useMemo, useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -28,16 +28,35 @@ import { Text } from '../components/Text';
 import { useAlert } from '../hooks/useAlert';
 import { useAuth } from '../hooks/useAuth';
 import { useBrute } from '../hooks/useBrute';
-import { ColorModeContext } from '../theme/ColorModeContext';
 import { dark } from '../theme/dark';
+import { getGameColorStyles } from '../theme/gameColors';
 import { Fetch } from '../utils/Fetch';
 import { useFingerprint } from '../hooks/useFingerprint';
 import { useServer } from '../hooks/useServer';
 import { catchError } from '../utils/catchError';
 import { LanguageSwitch } from '../components/LanguageSwitch';
 
+const ThemeSettingsLink = ({ onClick }: { onClick: () => void }) => {
+  const { t } = useTranslation('gameTheme');
+
+  return (
+    <ActionButton
+      to="/settings/theme"
+      onClick={onClick}
+      Icon={Palette}
+      title={t('title')}
+    />
+  );
+};
+
 export const Main = () => {
   const theme = useTheme();
+
+  const gameColorStyles = useMemo(
+    () => getGameColorStyles(theme.palette.game),
+    [theme.palette.game],
+  );
+
   const { pathname } = useLocation();
 
   const {
@@ -46,7 +65,6 @@ export const Main = () => {
 
   const Alert = useAlert();
   const { t } = useTranslation();
-  const colorMode = useContext(ColorModeContext);
   const navigate = useNavigate();
   const { brute } = useBrute();
   const smallScreen = useMediaQuery('(max-width: 935px)');
@@ -426,12 +444,7 @@ export const Main = () => {
                   Icon={NewReleases}
                   title={t('patchNotes')}
                 />
-                <ActionButton
-                  onClick={colorMode.toggleColorMode}
-                  Icon={theme.palette.mode === 'dark' ? LightMode : DarkMode}
-                  iconColor={theme.palette.mode === 'dark' ? theme.palette.topbar.contrastLight : theme.palette.topbar.color}
-                  title={theme.palette.mode === 'dark' ? t('lightMode') : t('darkMode')}
-                />
+                <ThemeSettingsLink onClick={toggleDrawer(false)} />
                 {user.moderator && (
                   <ActionButton
                     to="/moderator-panel/report"
@@ -610,6 +623,7 @@ export const Main = () => {
         <GlobalStyles styles={{
           html: {
             height: '100%',
+            ...gameColorStyles,
           },
           body: {
             margin: 0,
