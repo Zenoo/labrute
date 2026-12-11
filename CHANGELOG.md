@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [2.103.0](https://github.com/Zenoo/labrute/compare/labrute-v2.102.2...labrute-v2.103.0) (2026-12-11)
+
+
+### Features
+
+* Custom theme ([3be89ec](https://github.com/Zenoo/labrute/commit/3be89ec422120eedb0dd84af793a56135fbd0128))
+
 ## [2.102.2](https://github.com/Zenoo/labrute/compare/labrute-v2.102.1...labrute-v2.102.2) (2026-12-09)
 
 
