@@ -1021,7 +1021,7 @@ export const StatsView = () => {
                                             justifyContent: 'space-between',
                                             gap: 1,
                                           }}>
-                                            <Text bold>{t(row.choice)}</Text>
+                                            <Text bold>{t(`common:${row.choice}`)}</Text>
                                             <Text>
                                               <Trans
                                                 t={t}
