@@ -188,45 +188,32 @@ export const Achievements = {
     res: Response<AchievementsGetResponse>,
   ) => {
     try {
-      if (!req.body.userId) {
+      const { userId } = req.body ?? {};
+
+      if (!userId) {
         throw new MissingElementError(translate('missingParameters'));
       }
 
-      if (!isUuid(req.body.userId)) {
+      if (!isUuid(userId)) {
         throw new ExpectedError(translate('invalidParameters'));
       }
 
-      // Get achievements
-      const achievements = await traced('achievements.getForUser.getAchievements', () => prisma.achievement.findMany({
-        where: {
-          userId: req.body.userId,
-        },
-        select: {
-          name: true,
-          count: true,
-        },
+      // Aggregate per achievement in the database regardless of how many brutes the user had.
+      const achievements = await traced('achievements.getForUser.getAchievements', () => (
+        prisma.achievement.groupBy({
+          by: ['name'],
+          where: { userId },
+          _sum: { count: true },
+          _max: { count: true },
+        })
+      ));
+
+      const mergedAchievements = achievements.map(({
+        name, _sum, _max,
+      }) => ({
+        name,
+        count: (AchievementData[name].max ? _max.count : _sum.count) ?? 0,
       }));
-
-      // Merge achievements with same name
-      const mergedAchievements = achievements.reduce((acc, achievement) => {
-        const existingAchievement = acc.find((a) => a.name === achievement.name);
-
-        if (existingAchievement) {
-          // Display the highest count for some achievements
-          if (AchievementData[achievement.name].max) {
-            existingAchievement.count = Math.max(
-              existingAchievement.count,
-              achievement.count,
-            );
-          } else {
-            existingAchievement.count += achievement.count;
-          }
-        } else {
-          acc.push(achievement);
-        }
-
-        return acc;
-      }, [] as typeof achievements);
 
       // Order by rarety then count
       mergedAchievements.sort((a, b) => {

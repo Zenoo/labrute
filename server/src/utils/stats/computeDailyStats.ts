@@ -4,13 +4,14 @@ import { traced } from '../trace.js';
 
 type RollupGranularity = 'monthly' | 'yearly' | 'allTime';
 
+export const ALL_TIME_STATS_DATE = new Date('9999-12-31T00:00:00Z');
+
 export const computeDailyStats = async (
   prisma: PrismaClient,
 ) => {
   const targetDate = dayjs.utc().subtract(1, 'day').startOf('day').toDate();
   const monthDate = dayjs.utc(targetDate).startOf('month').toDate();
   const yearDate = dayjs.utc(targetDate).startOf('year').toDate();
-  const allTimeDate = dayjs.utc('9999-12-31').startOf('day').toDate();
   const todayStart = dayjs.utc().startOf('day').toDate();
 
   const runRollupForGranularity = async (granularity: RollupGranularity, rollupDate: Date) => {
@@ -205,5 +206,5 @@ export const computeDailyStats = async (
 
   await runRollupForGranularity('monthly', monthDate);
   await runRollupForGranularity('yearly', yearDate);
-  await runRollupForGranularity('allTime', allTimeDate);
+  await runRollupForGranularity('allTime', ALL_TIME_STATS_DATE);
 };

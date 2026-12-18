@@ -36,7 +36,7 @@ import {
   parseAppealCode,
 } from '@labrute/core';
 import {
-  Achievement,
+  Achievement, UserLevelUpStat,
   Lang, PrismaClient,
   StatsGranularity, UserLogType,
 } from '@labrute/prisma';
@@ -56,6 +56,7 @@ import { recordAccountObservation } from '../utils/accountObservations.js';
 import { editSharedBrowserExemptions, setIdentifierRestriction } from '../utils/identifierSanctions.js';
 import { ilike } from '../utils/ilike.js';
 import { sendError } from '../utils/sendError.js';
+import { ALL_TIME_STATS_DATE } from '../utils/stats/computeDailyStats.js';
 import { traced } from '../utils/trace.js';
 import { translate } from '../utils/translate.js';
 import { banUser } from '../utils/user/banUser.js';
@@ -63,6 +64,26 @@ import { lockMultipleAccountPolicy } from '../utils/multipleAccountPolicyLock.js
 import { unbanUser } from '../utils/user/unbanUser.js';
 import { deleteBrutes } from '../utils/user/deleteUserBrutes.js';
 import { findRelatedAccounts } from '../utils/relatedAccounts.js';
+
+const formatLevelUpStats = (rows: Pick<UserLevelUpStat, 'choiceType' | 'choice' | 'offered' | 'picked'>[]) => {
+  const result: CalculatedLevelUpStats = {
+    pet: {},
+    weapon: {},
+    skill: {},
+    stats: {},
+  };
+
+  for (const {
+    choiceType, choice, offered, picked,
+  } of rows) {
+    result[choiceType][choice] = {
+      offered,
+      picked,
+    };
+  }
+
+  return result;
+};
 
 export const Users = {
   get: (prisma: PrismaClient) => async (
@@ -599,25 +620,17 @@ export const Users = {
     try {
       const {
         userId, month, year, bruteId,
-      } = req.body;
+      } = req.body ?? {};
 
       if (!userId) {
         throw new MissingElementError(translate('missingParameters'));
       }
 
-      if (!isUuid(userId)) {
-        throw new ExpectedError(translate('invalidParameters'));
-      }
-
-      if (bruteId && !isUuid(bruteId)) {
-        throw new ExpectedError(translate('invalidParameters'));
-      }
-
-      if (month && typeof month !== 'number') {
-        throw new ExpectedError(translate('invalidParameters'));
-      }
-
-      if (year && typeof year !== 'number') {
+      if (!isUuid(userId)
+        || (bruteId !== undefined && !isUuid(bruteId))
+        || (year !== undefined && (!Number.isInteger(year) || year < 1000 || year > 9999))
+        || (month !== undefined && (!Number.isInteger(month) || month < 0 || month > 11
+          || year === undefined))) {
         throw new ExpectedError(translate('invalidParameters'));
       }
 
@@ -648,112 +661,90 @@ export const Users = {
         throw new NotFoundError(translate('userNotFound'));
       }
 
-      let granularity: StatsGranularity;
+      const today = dayjs.utc().startOf('day');
+      let granularity: StatsGranularity = StatsGranularity.allTime;
+      let rollupDate = ALL_TIME_STATS_DATE;
+      let start = today.subtract(364, 'days');
+      let end = today;
 
-      if (year) {
-        if (month) {
-          granularity = StatsGranularity.monthly;
-        } else {
-          granularity = StatsGranularity.yearly;
-        }
-      } else {
-        granularity = StatsGranularity.allTime;
+      if (year !== undefined) {
+        const period = month === undefined ? 'year' : 'month';
+        const selected = today.startOf('year').year(year).month(month ?? 0);
+
+        granularity = period === 'year' ? StatsGranularity.yearly : StatsGranularity.monthly;
+        start = selected.startOf(period);
+        end = selected.endOf(period);
+        rollupDate = start.toDate();
       }
 
-      let start = dayjs.utc();
-      let end = dayjs.utc();
+      // Each entity has at most one daily row per date and one rollup at the requested date.
+      const rollup = {
+        date: rollupDate,
+        granularity,
+      };
 
-      if (year && granularity === StatsGranularity.yearly) {
-        start = start.set('year', year).startOf('year');
-        end = start.endOf('year');
-      }
-
-      if (month && granularity === StatsGranularity.monthly) {
-        start = start.set('month', month).startOf('month');
-        end = start.endOf('month');
-      }
-
-      // Alltime: We fetch the last 365 days of daily + alltime
-      // Otherwise, we fetch stats within the specified date range based on the granularity.
-
-      const where = granularity !== StatsGranularity.allTime
-        ? {
-          date: {
-            gte: start.toDate(),
-            lte: end.toDate(),
-          },
-          granularity: { in: [granularity, StatsGranularity.daily] },
-        }
-        : {
-          OR: [
-            {
-              granularity: StatsGranularity.daily,
-              date: { gte: dayjs.utc().subtract(365, 'days').toDate() },
+      const where = {
+        OR: [
+          {
+            granularity: StatsGranularity.daily,
+            date: {
+              gte: start.toDate(),
+              lte: end.toDate(),
             },
-            { granularity: StatsGranularity.allTime },
-          ],
+          },
+          rollup,
+        ],
+      };
+
+      const selectLevelUp = {
+        choiceType: true,
+        choice: true,
+        offered: true,
+        picked: true,
+      } as const;
+
+      if (bruteId !== undefined) {
+        const brute = user.brutes.find(({ id }) => id === bruteId.toLowerCase());
+
+        if (!brute) {
+          throw new NotFoundError(translate('bruteNotFound', user));
+        }
+
+        // Recheck the association in both reads in case the brute changes owners.
+        const scope = {
+          bruteId: brute.id,
+          brute: {
+            userId: user.id,
+            deletedAt: null,
+          },
         };
 
-      if (bruteId) {
         const stats = await traced('users.getStats.getStats', () => prisma.bruteStats.findMany({
           where: {
-            bruteId,
+            ...scope,
             ...where,
           },
           orderBy: { date: 'desc' },
         }));
 
-        // We don't need daily stats for level up, only the relevant granularity
-        const levelupStats = await traced('users.getStats.getLevelUpStats', () => prisma.bruteLevelUpStat.findMany({
-          where: {
-            bruteId,
-            granularity: granularity,
-            date: granularity === StatsGranularity.allTime
-              ? undefined
-              : {
-                gte: start.toDate(),
-                lte: end.toDate(),
-              },
-          },
-          orderBy: { date: 'desc' },
-        }));
+        const current = stats.find((stat) => stat.granularity === granularity);
 
-        const daily = stats.filter((s) => s.granularity === StatsGranularity.daily);
-        const current = stats.find((s) => s.granularity === granularity);
-
-        const parsedLevelUpStats: CalculatedLevelUpStats = {
-          pet: {},
-          weapon: {},
-          skill: {},
-          stats: {},
-        };
-
-        for (const stat of levelupStats) {
-          if (!parsedLevelUpStats[stat.choiceType]) {
-            parsedLevelUpStats[stat.choiceType] = {};
-          }
-
-          if (!parsedLevelUpStats[stat.choiceType][stat.choice]) {
-            parsedLevelUpStats[stat.choiceType][stat.choice] = {
-              offered: 0,
-              picked: 0,
-            };
-          }
-
-          const choice = parsedLevelUpStats[stat.choiceType][stat.choice];
-
-          if (choice) {
-            choice.offered += stat.offered;
-            choice.picked += stat.picked;
-          }
-        }
+        const levelUp = current ? await traced('users.getStats.getLevelUpStats', () => (
+          prisma.bruteLevelUpStat.findMany({
+            where: {
+              ...scope,
+              ...rollup,
+            },
+            select: selectLevelUp,
+          })
+        )) : [];
 
         res.send({
           user,
-          daily,
+          daily: stats.filter((stat) => stat.granularity === StatsGranularity.daily),
           current: current ? {
             ...current,
-            levelUp: parsedLevelUpStats,
+            levelUp: formatLevelUpStats(levelUp),
           } : undefined,
         });
 
@@ -762,62 +753,30 @@ export const Users = {
 
       const stats = await traced('users.getStats.getStats', () => prisma.userStats.findMany({
         where: {
-          userId,
+          userId: user.id,
           ...where,
         },
         orderBy: { date: 'desc' },
       }));
 
-      const levelupStats = await traced('users.getStats.getLevelUpStats', () => prisma.userLevelUpStat.findMany({
-        where: {
-          userId,
-          granularity: granularity,
-          date: granularity === StatsGranularity.allTime
-            ? undefined
-            : {
-              gte: start.toDate(),
-              lte: end.toDate(),
-            },
-        },
-      }));
+      const current = stats.find((stat) => stat.granularity === granularity);
 
-      const daily = stats.filter((s) => s.granularity === StatsGranularity.daily);
-      const current = stats.find((s) => s.granularity === granularity);
-
-      // Parse level up stats into the desired format
-      const parsedLevelUpStats: CalculatedLevelUpStats = {
-        pet: {},
-        weapon: {},
-        skill: {},
-        stats: {},
-      };
-
-      for (const stat of levelupStats) {
-        if (!parsedLevelUpStats[stat.choiceType]) {
-          parsedLevelUpStats[stat.choiceType] = {};
-        }
-
-        if (!parsedLevelUpStats[stat.choiceType][stat.choice]) {
-          parsedLevelUpStats[stat.choiceType][stat.choice] = {
-            offered: 0,
-            picked: 0,
-          };
-        }
-
-        const choice = parsedLevelUpStats[stat.choiceType][stat.choice];
-
-        if (choice) {
-          choice.offered += stat.offered;
-          choice.picked += stat.picked;
-        }
-      }
+      const levelUp = current ? await traced('users.getStats.getLevelUpStats', () => (
+        prisma.userLevelUpStat.findMany({
+          where: {
+            userId: user.id,
+            ...rollup,
+          },
+          select: selectLevelUp,
+        })
+      )) : [];
 
       res.send({
         user,
-        daily,
+        daily: stats.filter((stat) => stat.granularity === StatsGranularity.daily),
         current: current ? {
           ...current,
-          levelUp: parsedLevelUpStats,
+          levelUp: formatLevelUpStats(levelUp),
         } : undefined,
       });
     } catch (error) {
