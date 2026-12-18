@@ -18,6 +18,7 @@ import { trace } from '@opentelemetry/api';
 import type { Request, Response } from 'express';
 import urlJoin from 'url-join';
 import { Config } from '../config.js';
+import { LOGGER } from '../context.js';
 import { createUserLog } from '../utils/createUserLog.js';
 import { sendError } from '../utils/sendError.js';
 import { ServerState } from '../utils/ServerState.js';
@@ -133,89 +134,75 @@ export class OAuth {
         throw new ForbiddenError(translate('fingerprintBanned', null));
       }
 
-      // Update or store user
       const { user: etwinUser } = self;
-      let user: UserWithBrutesBodyColor | null = null;
+      const { id } = etwinUser;
+      const name = etwinUser.displayName.current.value;
+
+      const include: Prisma.UserInclude = {
+        brutes: {
+          where: { deletedAt: null },
+          orderBy: [
+            { favorite: 'desc' },
+            { createdAt: 'asc' },
+          ],
+        },
+        following: {
+          select: { id: true },
+        },
+        notifications: {
+          where: { read: false },
+        },
+      };
+
+      const updateUser = () => traced('oauth.token.updateUser', () => this.#prisma.user.update({
+        where: {
+          id,
+          bannedAt: null,
+        },
+        data: { name },
+        include,
+      }));
+
+      let user: UserWithBrutesBodyColor;
 
       try {
-        user = await retryAppealReferenceCollision(() => traced('oauth.token.upsertUser', () => this.#prisma.user.upsert({
-          where: {
-            id: etwinUser.id,
-            bannedAt: null,
-          },
-          update: {
-            name: etwinUser.displayName.current.value,
-          },
-          create: {
-            id: etwinUser.id,
-            name: etwinUser.displayName.current.value,
-            fingerprints: [fingerprint],
-            // 5 free favorite fights
-            inventory: {
-              create: {
-                type: InventoryItemType.favoriteFight,
-                count: 5,
+        user = await updateUser();
+      } catch (error) {
+        if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== 'P2025') {
+          throw error;
+        }
+
+        try {
+          user = await retryAppealReferenceCollision(() => traced('oauth.token.createUser', () => this.#prisma.user.create({
+            data: {
+              id,
+              name,
+              fingerprints: [fingerprint],
+              // 5 free favorite fights
+              inventory: {
+                create: {
+                  type: InventoryItemType.favoriteFight,
+                  count: 5,
+                },
               },
             },
-          },
-          include: {
-            brutes: {
-              where: { deletedAt: null },
-              orderBy: [
-                { favorite: 'desc' },
-                { createdAt: 'asc' },
-              ],
-            },
-            following: {
-              select: { id: true },
-            },
-            notifications: {
-              where: { read: false },
-            },
-          },
-        })));
-      } catch (error) {
-        if (error instanceof Prisma.PrismaClientKnownRequestError) {
-          switch (error.code) {
-            case 'P2002': {
-              if (isAppealReferenceCollision(error)) {
-                throw error;
-              }
+            include,
+          })));
 
-              // Upsert race condition, update the user
-              user = await traced('oauth.token.updateUser', () => this.#prisma.user.update({
-                where: {
-                  id: etwinUser.id,
-                  bannedAt: null,
-                },
-                data: {
-                  name: etwinUser.displayName.current.value,
-                },
-                include: {
-                  brutes: {
-                    where: { deletedAt: null },
-                    orderBy: [
-                      { favorite: 'desc' },
-                      { createdAt: 'asc' },
-                    ],
-                  },
-                  following: {
-                    select: { id: true },
-                  },
-                  notifications: {
-                    where: { read: false },
-                  },
-                },
-              }));
-              break;
-            }
+          const account = JSON.stringify({
+            id: user.id,
+            name: user.name,
+          }).replace(/`/g, '\\u0060'); // Keep account names inside the Discord log's code block.
 
-            default: {
-              throw error;
-            }
+          LOGGER.info(`User account created ${account}`);
+        } catch (createError) {
+          if (!(createError instanceof Prisma.PrismaClientKnownRequestError)
+            || createError.code !== 'P2002' || isAppealReferenceCollision(createError)) {
+            throw createError;
           }
-        } else {
-          throw error;
+
+          // A concurrent login may have created the account. The update still guards against bans.
+          user = await updateUser();
         }
       }
 
@@ -254,7 +241,7 @@ export class OAuth {
       });
     } catch (error: unknown) {
       // A conditional write can reject a banned account or a ban committed during login.
-      // Fetch the explanation only on this failure path, never before a successful upsert.
+      // Fetch the explanation only on this failure path, never before a successful write.
       if (oauthUserId && error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
         const rejected = await traced('oauth.token.rejectedAccount', () => this.#prisma.user.findUnique({
           where: { id: oauthUserId },

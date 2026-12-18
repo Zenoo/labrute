@@ -22,12 +22,15 @@ let exchanges = 0;
 let identityError;
 const checkedIps = [];
 const accessToken = '44444444-4444-4444-8444-444444444444';
+const info = mock.fn();
+const accountCreatedLog = `User account created {"id":"${id}","name":"Test"}`;
 
 mock.module('../lib/context.js', {
   namedExports: {
     GLOBAL: { config: { fpAesSecret } },
     LOGGER: {
       log() {},
+      info,
       error() {},
     },
     DISCORD: () => ({
@@ -125,9 +128,7 @@ const run = async ({
 
   const prisma = database ?? {
     user: {
-      upsert: async (args) => {
-        assert.equal(args.where.bannedAt, null);
-
+      create: async ({ data }) => {
         if (bannedAt) {
           throw new Prisma.PrismaClientKnownRequestError('Conflict', {
             code: 'P2002',
@@ -135,20 +136,29 @@ const run = async ({
           });
         }
 
-        writes.push('upsert');
+        writes.push('create');
 
-        if (newAccount) {
-          user.fingerprints = [...args.create.fingerprints];
-        }
-
-        return user;
+        return {
+          ...user,
+          ...data,
+        };
       },
       update: async (args) => {
         assert.equal(args.where.bannedAt, null);
-        throw new Prisma.PrismaClientKnownRequestError('Rejected conditional update', {
-          code: 'P2025',
-          clientVersion: 'test',
-        });
+
+        if (bannedAt || newAccount) {
+          throw new Prisma.PrismaClientKnownRequestError('Rejected conditional update', {
+            code: 'P2025',
+            clientVersion: 'test',
+          });
+        }
+
+        writes.push('update');
+
+        return {
+          ...user,
+          ...args.data,
+        };
       },
       findUnique: async () => {
         accountReads++;
@@ -250,6 +260,8 @@ const run = async ({
 };
 
 test('OAuth records one observation after validated login', async () => {
+  const previousLogs = info.mock.callCount();
+
   const {
     observations, res, writes, securityReads, accountReads, session,
   } = await run();
@@ -275,9 +287,10 @@ test('OAuth records one observation after validated login', async () => {
   assert.ok(+options.expires - Date.now() > (7 * 24 * 60 * 60 - 10) * 1000);
   assert.ok(!JSON.stringify(res.body).includes(accessToken));
   assert.ok(!JSON.stringify(res.body).includes(value));
-  assert.equal(securityReads, 1, 'only the identifier restriction query precedes upsert');
+  assert.equal(securityReads, 1, 'only the identifier restriction query precedes the update');
   assert.equal(accountReads, 0, 'successful login does not fetch the user separately');
-  assert.deepEqual(writes, ['upsert'], 'known fingerprints do not need a registration write');
+  assert.deepEqual(writes, ['update'], 'known fingerprints do not need a registration write');
+  assert.equal(info.mock.callCount(), previousLogs);
 });
 
 test('OAuth keeps provider error details out of the browser response', async () => {
@@ -299,17 +312,21 @@ test('OAuth registers a new fingerprint only after the single security lookup su
   const result = await run({ newFingerprint: true });
 
   assert.equal(result.securityReads, 1);
-  assert.deepEqual(result.writes, ['upsert', 'register']);
+  assert.deepEqual(result.writes, ['update', 'register']);
   assert.equal(result.observations.length, 1);
 });
 
 test('first-time OAuth stores the fingerprint in account creation without a separate registration write', async () => {
+  const previousLogs = info.mock.callCount();
   const result = await run({ newAccount: true });
 
   assert.equal(result.securityReads, 1);
   assert.equal(result.accountReads, 0);
-  assert.deepEqual(result.writes, ['upsert']);
+  assert.deepEqual(result.writes, ['create']);
   assert.deepEqual(result.res.body.user.fingerprints, [fingerprint]);
+  const logs = info.mock.calls.slice(previousLogs);
+
+  assert.deepEqual(logs.map(({ arguments: args }) => args), [[accountCreatedLog]]);
 });
 
 test('OAuth ban checks and observations use the same normalized address', async () => {
@@ -393,7 +410,7 @@ before(async () => {
   database.$on('query', () => {
     databaseQueries++;
   });
-  // Exercise the real controller/upsert/nested inventory creation against the complete current schema.
+  // Exercise the real controller and nested inventory creation against the complete current schema.
   await applySecurityTestSchema(database, url);
 });
 after(async () => {
@@ -419,31 +436,31 @@ const countSessions = async () => {
 
 const trackDatabase = (beforeWrite = async () => {}) => {
   const operations = [];
-  const upserts = [];
+  const updates = [];
 
   return {
     operations,
-    upserts,
+    updates,
     client: {
       $transaction: (...args) => database.$transaction(...args),
       user: {
-        upsert: async (args) => {
-          operations.push('upsert');
+        create: async (args) => {
+          operations.push('create');
+
+          return database.user.create(args);
+        },
+        update: async (args) => {
+          operations.push('update');
           await beforeWrite();
           const start = databaseQueries;
-          const result = await database.user.upsert(args);
+          const result = await database.user.update(args);
 
-          upserts.push({
+          updates.push({
             args,
             queries: databaseQueries - start,
           });
 
           return result;
-        },
-        update: async (args) => {
-          operations.push('update');
-
-          return database.user.update(args);
         },
         findUnique: async (args) => {
           operations.push('account-read');
@@ -474,7 +491,7 @@ integration('real OAuth creates a first-time account, grants five favorites once
   assert.equal(first.res.body.user.id, id);
   assert.ok(!Object.keys(first.res.body.user).some((key) => key.startsWith('session')));
   assert.deepEqual(first.res.body.user.fingerprints, [fingerprint]);
-  assert.deepEqual(tracked.operations.slice(0, 2), ['restriction-read', 'upsert']);
+  assert.deepEqual(tracked.operations.slice(0, 3), ['restriction-read', 'update', 'create']);
   assert.ok(!tracked.operations.includes('account-read'));
   assert.equal(tracked.operations.filter((op) => op === 'identifier-write').length, 1,
     'new-account fingerprint is part of creation; only the observation needs another write');
@@ -487,15 +504,16 @@ integration('real OAuth creates a first-time account, grants five favorites once
   assert.equal(inventory.length, 1);
   assert.equal(inventory[0].type, 'favoriteFight');
   assert.equal(inventory[0].count, 5);
-  const existingUpsert = tracked.upserts[1];
+  assert.equal(tracked.operations.filter((op) => op === 'create').length, 1);
+  const [existingUpdate] = tracked.updates;
   const start = databaseQueries;
 
-  await database.user.upsert({
-    ...existingUpsert.args,
+  await database.user.update({
+    ...existingUpdate.args,
     where: { id },
   });
-  assert.equal(existingUpsert.queries, databaseQueries - start,
-    'the conditional guard must not add round trips to the existing-account upsert');
+  assert.equal(existingUpdate.queries, databaseQueries - start,
+    'the conditional guard must not add round trips to the existing-account update');
 });
 
 integration('OAuth sessions rotate, expire in the database and are revoked on logout', async () => {
@@ -620,7 +638,7 @@ integration('OAuth rejected writes return the short account reference for Discor
   assert.equal(await database.accountObservation.count(), 0);
 });
 
-integration('a ban committed between restriction checking and upsert prevents OAuth account changes', async () => {
+integration('a ban committed between restriction checking and the account update prevents OAuth account changes', async () => {
   await reset();
 
   await database.user.create({
@@ -652,6 +670,7 @@ integration('a ban committed between restriction checking and upsert prevents OA
 
 integration('concurrent first-time OAuth logins create one account and one five-favorite grant', async () => {
   await reset();
+  const previousLogs = info.mock.callCount();
   const tracked = trackDatabase();
 
   const results = await Promise.all([
@@ -668,4 +687,7 @@ integration('concurrent first-time OAuth logins create one account and one five-
   assert.equal(await database.inventoryItem.count(), 1);
   assert.equal((await database.inventoryItem.findFirst()).count, 5);
   assert.ok(!tracked.operations.includes('account-read'));
+  const logs = info.mock.calls.slice(previousLogs);
+
+  assert.deepEqual(logs.map(({ arguments: args }) => args), [[accountCreatedLog]]);
 });
