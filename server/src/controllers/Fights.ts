@@ -16,6 +16,7 @@ import type { Request, Response } from 'express';
 import { DISCORD, LOGGER } from '../context.js';
 import { auth } from '../utils/auth.js';
 import { getOpponents } from '../utils/brute/getOpponents.js';
+import { claimFightCredit } from '../utils/fight/claimFightCredit.js';
 import { generateFight } from '../utils/fight/generateFight.js';
 import { sendError } from '../utils/sendError.js';
 import { ServerState } from '../utils/ServerState.js';
@@ -127,29 +128,16 @@ export const Fights = {
       // Check if this is an arena fight
       const arenaFight = brute1.opponents.some((opponent) => opponent.name === brute2.name);
 
-      const brute1FightsLeft = getFightsLeft(brute1);
-
-      // Cancel if brute1 has no fights left
-      if (arenaFight && brute1FightsLeft <= 0) {
-        throw new LimitError(translate('noFightsLeft', user));
-      }
-
-      // Cancel if brute1 can level up
-      if (canLevelUp(brute1)) {
+      if (!arenaFight && canLevelUp(brute1)) {
         throw new LimitError(translate('cantFightBeforeLevelingUp', user));
       }
 
-      // Update brute last fight and fights left if arena fight
-      if (arenaFight) {
-        await traced('fights.updateBrute.update', () => prisma.brute.update({
-          where: { id: brute1.id },
-          data: {
-            lastFight: new Date(),
-            fightsLeft: brute1FightsLeft - 1,
-          },
-          select: { id: true },
-        }));
-      }
+      const remainingCredits = arenaFight ? await claimFightCredit(prisma, {
+        brute: baseBrute1,
+        skills: brute1.skills,
+        user,
+        kind: 'arena',
+      }) : undefined;
 
       // Generate fight (retry if failed)
       let generatedFight: Prisma.FightCreateInput | null = null;
@@ -304,13 +292,11 @@ export const Fights = {
         }));
       }
 
-      const fightsLeft = getFightsLeft(brute1);
-
       // Send fight id to client
       res.send({
         id: fightId,
         xpWon: arenaFight ? xpGained : 0,
-        fightsLeft: arenaFight ? fightsLeft - 1 : fightsLeft,
+        fightsLeft: remainingCredits ?? getFightsLeft(brute1),
         victories: arenaFight && brute1Won ? 1 : 0,
         losses: arenaFight && !brute1Won ? 1 : 0,
       });

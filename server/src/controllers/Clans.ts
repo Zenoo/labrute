@@ -14,7 +14,7 @@ import {
   ClanRemoveRoleResponse, ClanSort, ClanUpdateRoleResponse, ExpectedError,
   FightLogTemplateCount,
   ForbiddenError,
-  getCalculatedBrute, getFightsLeft,
+  getCalculatedBrute,
   isUuid,
   LimitError, MissingElementError, NotFoundError,
   randomBetween,
@@ -32,6 +32,7 @@ import type { Request, Response } from 'express';
 import { DISCORD, LOGGER } from '../context.js';
 import { auth } from '../utils/auth.js';
 import { updateClanPoints } from '../utils/clan/updateClanPoints.js';
+import { claimFightCredit } from '../utils/fight/claimFightCredit.js';
 import { generateFight, GenerateFightResult } from '../utils/fight/generateFight.js';
 import { ilike } from '../utils/ilike.js';
 import { sanitizeClanPost } from '../utils/sanitizeClanPost.js';
@@ -1643,11 +1644,6 @@ export const Clans = {
 
       const brute = getCalculatedBrute(baseBrute, modifiers);
 
-      // Check if the brute has fights left
-      if (getFightsLeft(brute) <= 0) {
-        throw new LimitError(translate('noFightsLeft', user));
-      }
-
       const { id } = req.params;
 
       // Check if the brute is in the clan
@@ -1678,15 +1674,13 @@ export const Clans = {
         throw new NotFoundError('Boss not found');
       }
 
-      // Update brute last fight and fights left
-      await traced('clans.challengeBoss.updateBrute', () => prisma.brute.update({
-        where: { id: brute.id },
-        data: {
-          lastFight: new Date(),
-          fightsLeft: getFightsLeft(brute) - 1,
-        },
-        select: { id: true },
-      }));
+      await claimFightCredit(prisma, {
+        brute: baseBrute,
+        skills: brute.skills,
+        user,
+        kind: 'clanBoss',
+        clanId: clan.id,
+      });
 
       // Generate fight (retry if failed)
       let generatedFight: GenerateFightResult | null = null;
