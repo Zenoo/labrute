@@ -123,6 +123,14 @@ Use explicit selects/includes and avoid repeated per-row queries. Use Prisma tra
 multi-write invariant needs atomicity; request locks alone do not provide that guarantee. Prefer bound
 Prisma tagged SQL over interpolating user values into SQL strings. Follow existing UTC date conventions.
 Consider logging, achievements, statistics, inventory and cache invalidation alongside the main write.
+
+Use the [`lock` utility](../../server/src/utils/lock.ts) inside a transaction to lock a row and read
+its fields in one query. Use `lock.User(tx, id)` for the default ID-only result, or request
+additional fields with `lock.User(tx, id, ['gold'])`. A single-row call returns `undefined` when no
+row matches.
+Use `lock.Users(tx, ids, fields)` to lock multiple accounts in ID order, as in a brute transfer.
+Read related rows in the next statement so PostgreSQL takes their snapshot after any lock wait.
+
 Use the context logger/tracing rather than ad hoc console output (console is generally lint-warned).
 Wrap each database query in `traced` with a stable, descriptive operation name, including queries
 inside transactions and concurrent batches. Keep identifiers and other user data out of span names.

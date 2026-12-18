@@ -19,6 +19,7 @@ import { consumeInventoryItem } from '../utils/consumeInventoryItem.js';
 import { claimFightCredit } from '../utils/fight/claimFightCredit.js';
 import { generateFightWithRetry } from '../utils/fight/generateFight.js';
 import { updateAchievements } from '../utils/fight/updateAchievements.js';
+import { lock } from '../utils/lock.js';
 import { sendError } from '../utils/sendError.js';
 import { ServerState } from '../utils/ServerState.js';
 import { translate } from '../utils/translate.js';
@@ -290,30 +291,34 @@ export const Fights = {
       }
 
       await prisma.$transaction(async (tx) => {
-        await tx.$queryRaw`SELECT id FROM "Fight" WHERE id = ${req.params.id}::uuid FOR NO KEY UPDATE`;
-
-        const fight = await traced('fights.toggleFavorite.findFight', () => tx.fight.findUnique({
-          where: { id: req.params.id },
-          select: {
-            id: true,
-            favoritedBy: {
-              where: { id: user.id },
-              select: { id: true },
-            },
-            _count: { select: { favoritedBy: true } },
-          },
-        }));
+        const fight = await lock.Fight(tx, req.params.id);
 
         if (!fight) {
           throw new NotFoundError(translate('fightNotFound', user));
         }
+
+        const [favorites] = await traced('fights.toggleFavorite.findFavorites', () => tx.$queryRaw<{
+          favorited: boolean;
+          favoriteCount: number;
+        }[]>`
+          SELECT
+            COALESCE(BOOL_OR("B" = ${user.id}::uuid), false) AS favorited,
+            COUNT(*)::int AS "favoriteCount"
+          FROM "_FavoriteFights"
+          WHERE "A" = ${fight.id}::uuid
+        `);
+
+        if (!favorites) {
+          throw new Error('Failed to count fight favorites');
+        }
+
+        const { favorited, favoriteCount } = favorites;
 
         const item = {
           type: InventoryItemType.favoriteFight,
           userId: user.id,
         };
 
-        const favorited = fight.favoritedBy.length > 0;
         const member = { id: user.id };
 
         if (favorited) {
@@ -334,7 +339,7 @@ export const Fights = {
           where: { id: fight.id },
           data: {
             favoritedBy: favorited ? { disconnect: member } : { connect: member },
-            favoriteCount: fight._count.favoritedBy + (favorited ? -1 : 1),
+            favoriteCount: favoriteCount + (favorited ? -1 : 1),
           },
           select: { id: true },
         }));

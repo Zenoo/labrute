@@ -37,7 +37,6 @@ import {
   parseAppealCode,
 } from '@labrute/core';
 import {
-  Brute,
   Achievement, UserLevelUpStat,
   Lang, PrismaClient,
   StatsGranularity, UserLogType,
@@ -65,7 +64,7 @@ import { banUser } from '../utils/user/banUser.js';
 import { lockMultipleAccountPolicy } from '../utils/multipleAccountPolicyLock.js';
 import { unbanUser } from '../utils/user/unbanUser.js';
 import { deleteBrutes } from '../utils/user/deleteUserBrutes.js';
-import { lockBruteSlots } from '../utils/user/lockBruteSlots.js';
+import { lock } from '../utils/lock.js';
 import { findRelatedAccounts } from '../utils/relatedAccounts.js';
 
 const formatLevelUpStats = (rows: Pick<UserLevelUpStat, 'choiceType' | 'choice' | 'offered' | 'picked'>[]) => {
@@ -888,15 +887,12 @@ export const Users = {
         }
 
         // Lock in a consistent order and read current counters after concurrent fights settle.
-        const brutes = await traced('users.getDinoRpgRewards.lockBrutes', () => tx.$queryRaw<
-          Pick<Brute, 'id' | 'skills' | 'lastFight' | 'fightsLeft' | 'eventId'>[]
-        >`
-          SELECT id, skills::text[] AS skills, "lastFight", "fightsLeft", "eventId"
-          FROM "Brute"
-          WHERE "userId" = ${authed.id}::uuid AND "deletedAt" IS NULL
-          ORDER BY id
-          FOR NO KEY UPDATE
-        `);
+        const brutes = await lock.OwnedBrutes(tx, authed.id, [
+          'skills',
+          'lastFight',
+          'fightsLeft',
+          'eventId',
+        ]);
 
         for (const brute of brutes) {
           const { lastFight } = brute;
@@ -1234,7 +1230,14 @@ export const Users = {
       }
 
       await prisma.$transaction(async (tx) => {
-        await lockBruteSlots(tx, authed.id, targetUserId);
+        const users = await lock.Users(tx, [authed.id, targetUserId], [
+          'transferedBrutesCount',
+          'fingerprints',
+          'createdAt',
+          'name',
+          'bruteLimit',
+          'bannedAt',
+        ]);
 
         const brute = await traced('users.transferBrute.getBrute', () => tx.brute.findFirst({
           where: {
@@ -1252,14 +1255,7 @@ export const Users = {
           throw new NotFoundError(translate('bruteNotFound', authed));
         }
 
-        const user = await traced('users.transferBrute.getUser', () => tx.user.findFirst({
-          where: { id: authed.id },
-          select: {
-            transferedBrutesCount: true,
-            fingerprints: true,
-            createdAt: true,
-          },
-        }));
+        const user = users.find(({ id }) => id === authed.id.toLowerCase());
 
         if (!user) {
           throw new NotFoundError(translate('userNotFound', authed));
@@ -1269,21 +1265,9 @@ export const Users = {
           throw new LimitError(translate('transferLimitReached', authed));
         }
 
-        const targetUser = await traced('users.transferBrute.getTargetUser', () => tx.user.findFirst({
-          where: {
-            id: targetUserId,
-            bannedAt: null,
-          },
-          select: {
-            id: true,
-            name: true,
-            bruteLimit: true,
-            fingerprints: true,
-            _count: { select: { brutes: { where: { deletedAt: null } } } },
-          },
-        }));
+        const targetUser = users.find(({ id }) => id === targetUserId.toLowerCase());
 
-        if (!targetUser) {
+        if (!targetUser || targetUser.bannedAt) {
           throw new NotFoundError(translate('userNotFound', authed));
         }
 
@@ -1291,7 +1275,14 @@ export const Users = {
           throw new ForbiddenError(translate('targetUserWithoutSharedFingerprint', authed));
         }
 
-        if (targetUser._count.brutes >= targetUser.bruteLimit) {
+        const targetBruteCount = await traced('users.transferBrute.countTargetBrutes', () => tx.brute.count({
+          where: {
+            userId: targetUser.id,
+            deletedAt: null,
+          },
+        }));
+
+        if (targetBruteCount >= targetUser.bruteLimit) {
           throw new LimitError(translate('targetUserBruteLimitReached', authed));
         }
 

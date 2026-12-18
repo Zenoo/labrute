@@ -71,7 +71,6 @@ import { checkColors } from '../utils/brute/checkColors.js';
 import { checkLevelUpAchievements } from '../utils/brute/checkLevelUpAchievements.js';
 import { getOpponents } from '../utils/brute/getOpponents.js';
 import { isBruteNameCollision } from '../utils/brute/isBruteNameCollision.js';
-import { lockOwnedBrute } from '../utils/brute/lockOwnedBrute.js';
 import { resetBrute } from '../utils/brute/resetBrute.js';
 import { updateBruteData } from '../utils/brute/updateBruteData.js';
 import { updateClanPoints } from '../utils/clan/updateClanPoints.js';
@@ -82,7 +81,7 @@ import { translate } from '../utils/translate.js';
 import { increaseAchievement } from './Achievements.js';
 import { traced } from '../utils/trace.js';
 import { deleteBrutes } from '../utils/user/deleteUserBrutes.js';
-import { lockBruteSlots } from '../utils/user/lockBruteSlots.js';
+import { lock } from '../utils/lock.js';
 import { createBot } from '../utils/brute/generateBot.js';
 import { increaseLevelUpStats } from '../utils/stats/updateStats.js';
 
@@ -439,31 +438,28 @@ export const Brutes = {
       const bruteStats = getBruteToSave(createRandomBruteStats(startingStats));
 
       const result = await prisma.$transaction(async (tx) => {
-        await lockBruteSlots(tx, authed.id);
-
-        // Get user
-        const user = await traced('brutes.create.findUser', () => tx.user.findFirst({
-          where: { id: authed.id },
-          select: {
-            id: true,
-            gold: true,
-            bruteLimit: true,
-            brutes: {
-              where: { deletedAt: null },
-              select: {
-                id: true,
-                eventId: true,
-              },
-            },
-          },
-        }));
+        const user = await lock.User(tx, authed.id, [
+          'gold',
+          'bruteLimit',
+        ]);
 
         if (!user) {
           throw new Error(translate('userNotFound', authed));
         }
 
+        const brutes = await traced('brutes.create.findUserBrutes', () => tx.brute.findMany({
+          where: {
+            userId: user.id,
+            deletedAt: null,
+          },
+          select: {
+            id: true,
+            eventId: true,
+          },
+        }));
+
         // Only one brute per event
-        if (eventId && user.brutes.some((b) => b.eventId === eventId)) {
+        if (eventId && brutes.some((b) => b.eventId === eventId)) {
           throw new LimitError(translate('oneBrutePerEvent', authed));
         }
 
@@ -471,8 +467,11 @@ export const Brutes = {
         let newLimit = user.bruteLimit;
 
         // Refuse if user has too many brutes and not enough gold
-        if (user.brutes.length >= user.bruteLimit) {
-          const gold = getGoldNeededForNewBrute(user);
+        if (brutes.length >= user.bruteLimit) {
+          const gold = getGoldNeededForNewBrute({
+            bruteLimit: user.bruteLimit,
+            brutes,
+          });
 
           if (user.gold < gold) {
             throw new LimitError(translate('bruteLimitReached', authed, { gold }));
@@ -622,20 +621,14 @@ export const Brutes = {
       const authed = await auth(prisma, req);
 
       const result = await prisma.$transaction<BrutesGetLevelUpChoicesResponse['choices']>(async (tx) => {
-        const id = await lockOwnedBrute(tx, authed.id, req.params.name);
-
-        const brute = id ? await traced('brutes.getLevelUpChoices.findBrute', () => tx.brute.findUnique({
-          where: { id },
-          select: {
-            id: true,
-            level: true,
-            xp: true,
-            destinyPath: true,
-            pets: true,
-            skills: true,
-            weapons: true,
-          },
-        })) : null;
+        const brute = await lock.OwnedBrute(tx, authed.id, req.params.name, [
+          'level',
+          'xp',
+          'destinyPath',
+          'pets',
+          'skills',
+          'weapons',
+        ]);
 
         if (!brute) {
           throw new NotFoundError(translate('bruteNotFound', authed));
@@ -719,39 +712,33 @@ export const Brutes = {
       }
 
       const result = await prisma.$transaction(async (tx) => {
-        const id = await lockOwnedBrute(tx, authed.id, req.params.name);
-
-        const brute = id ? await traced('brutes.levelUp.findBrute', () => tx.brute.findUnique({
-          where: { id },
-          select: {
-            id: true,
-            level: true,
-            resets: true,
-            xp: true,
-            destinyPath: true,
-            skills: true,
-            hpStat: true,
-            strengthStat: true,
-            agilityStat: true,
-            speedStat: true,
-            hpModifier: true,
-            strengthModifier: true,
-            agilityModifier: true,
-            speedModifier: true,
-            hpValue: true,
-            strengthValue: true,
-            agilityValue: true,
-            speedValue: true,
-            pets: true,
-            weapons: true,
-            clanId: true,
-            ranking: true,
-            ascensions: true,
-            lastFight: true,
-            fightsLeft: true,
-            eventId: true,
-          },
-        })) : null;
+        const brute = await lock.OwnedBrute(tx, authed.id, req.params.name, [
+          'level',
+          'resets',
+          'xp',
+          'destinyPath',
+          'skills',
+          'hpStat',
+          'strengthStat',
+          'agilityStat',
+          'speedStat',
+          'hpModifier',
+          'strengthModifier',
+          'agilityModifier',
+          'speedModifier',
+          'hpValue',
+          'strengthValue',
+          'agilityValue',
+          'speedValue',
+          'pets',
+          'weapons',
+          'clanId',
+          'ranking',
+          'ascensions',
+          'lastFight',
+          'fightsLeft',
+          'eventId',
+        ]);
 
         if (!brute) {
           throw new NotFoundError(translate('bruteNotFound', authed));
@@ -1039,7 +1026,7 @@ export const Brutes = {
       }
 
       const gold = await prisma.$transaction(async (tx) => {
-        await lockBruteSlots(tx, authed.id);
+        await lock.User(tx, authed.id);
 
         const [brute] = await traced('brutes.sacrifice.claimBrute', () => tx.brute.updateManyAndReturn({
           where: {
@@ -1402,25 +1389,19 @@ export const Brutes = {
       }
 
       const ranked = await prisma.$transaction(async (tx) => {
-        const id = await lockOwnedBrute(tx, authed.id, name);
-
-        const userBrute = id ? await traced('brutes.rankUp.findUserBrute', () => tx.brute.findUnique({
-          where: { id },
-          select: {
-            id: true,
-            ranking: true,
-            canRankUpSince: true,
-            destinyPath: true,
-            clanId: true,
-            level: true,
-            eventId: true,
-            xp: true,
-            ascensions: true,
-            ascendedWeapons: true,
-            ascendedSkills: true,
-            ascendedPets: true,
-          },
-        })) : null;
+        const userBrute = await lock.OwnedBrute(tx, authed.id, name, [
+          'ranking',
+          'canRankUpSince',
+          'destinyPath',
+          'clanId',
+          'level',
+          'eventId',
+          'xp',
+          'ascensions',
+          'ascendedWeapons',
+          'ascendedSkills',
+          'ascendedPets',
+        ]);
 
         if (!userBrute) {
           throw new NotFoundError(translate('bruteNotFound', authed));
@@ -1544,29 +1525,22 @@ export const Brutes = {
       }
 
       const ascendedBrute = await prisma.$transaction(async (tx) => {
-        const id = await lockOwnedBrute(tx, authed.id, name);
-
-        const userBrute = id ? await traced('brutes.ascend.findUserBrute', () => tx.brute.findUnique({
-          where: { id },
-          select: {
-            id: true,
-            ranking: true,
-            canRankUpSince: true,
-            destinyPath: true,
-            clanId: true,
-            level: true,
-            eventId: true,
-            xp: true,
-            weapons: true,
-            skills: true,
-            pets: true,
-            ascensions: true,
-            ascendedWeapons: true,
-            ascendedSkills: true,
-            ascendedPets: true,
-            destinyChoices: true,
-          },
-        })) : null;
+        const userBrute = await lock.OwnedBrute(tx, authed.id, name, [
+          'ranking',
+          'canRankUpSince',
+          'destinyPath',
+          'clanId',
+          'level',
+          'eventId',
+          'xp',
+          'weapons',
+          'skills',
+          'pets',
+          'ascensions',
+          'ascendedWeapons',
+          'ascendedSkills',
+          'ascendedPets',
+        ]);
 
         if (!userBrute) {
           throw new NotFoundError(translate('bruteNotFound', authed));
@@ -1911,7 +1885,7 @@ export const Brutes = {
 
             // Admin restores can exceed capacity, but must be visible to subsequent slot checks.
             if (brute.userId) {
-              await lockBruteSlots(tx, brute.userId);
+              await lock.User(tx, brute.userId);
             }
 
             let restoredName: string | undefined;
@@ -2042,14 +2016,21 @@ export const Brutes = {
       const authed = await auth(prisma, req);
 
       const resetResult = await prisma.$transaction(async (tx) => {
-        await lockBruteSlots(tx, authed.id);
+        await lock.User(tx, authed.id);
 
-        const id = await lockOwnedBrute(tx, authed.id, req.params.name);
-
-        // Get brute
-        const brute = id ? await traced('brutes.reset.findBrute', () => tx.brute.findUnique({
-          where: { id },
-        })) : null;
+        const brute = await lock.OwnedBrute(tx, authed.id, req.params.name, [
+          'destinyPath',
+          'ranking',
+          'level',
+          'eventId',
+          'xp',
+          'ascensions',
+          'ascendedSkills',
+          'ascendedWeapons',
+          'ascendedPets',
+          'resets',
+          'clanId',
+        ]);
 
         if (!brute) {
           throw new NotFoundError(translate('bruteNotFound', authed));
@@ -2083,22 +2064,9 @@ export const Brutes = {
       const user = await auth(prisma, req);
 
       await prisma.$transaction(async (tx) => {
-        const id = await lockOwnedBrute(tx, user.id, req.params.name);
-
-        // Check if user owns the brute
-        const brute = id ? await traced('brutes.resetVisuals.findBrute', () => tx.brute.findUnique({
-          where: { id },
-          select: {
-            id: true,
-            gender: true,
-            unlockedColors: {
-              select: {
-                bodyPart: true,
-                colors: true,
-              },
-            },
-          },
-        })) : null;
+        const brute = await lock.OwnedBrute(tx, user.id, req.params.name, [
+          'gender',
+        ]);
 
         if (!brute) {
           throw new Error(translate('bruteNotFound', user));
@@ -2113,8 +2081,19 @@ export const Brutes = {
           throw new ForbiddenError(translate('unauthorized', user));
         }
 
+        const unlockedColors = await traced('brutes.resetVisuals.findUnlockedColors', () => tx.unlockedColors.findMany({
+          where: { bruteId: brute.id },
+          select: {
+            bodyPart: true,
+            colors: true,
+          },
+        }));
+
         // Check colors validity
-        checkColors(user, brute, req.body.colors);
+        checkColors(user, {
+          ...brute,
+          unlockedColors,
+        }, req.body.colors);
 
         // Check body validity
         checkBody(user, brute.gender, req.body.body);
@@ -2157,23 +2136,10 @@ export const Brutes = {
       }
 
       const colors = await prisma.$transaction(async (tx) => {
-        const id = await lockOwnedBrute(tx, user.id, req.params.name);
-
-        // Check if user owns the brute
-        const brute = id ? await traced('brutes.unlockColor.findBrute', () => tx.brute.findUnique({
-          where: { id },
-          select: {
-            id: true,
-            gender: true,
-            colors: true,
-            unlockedColors: {
-              select: {
-                bodyPart: true,
-                colors: true,
-              },
-            },
-          },
-        })) : null;
+        const brute = await lock.OwnedBrute(tx, user.id, req.params.name, [
+          'gender',
+          'colors',
+        ]);
 
         if (!brute) {
           throw new ExpectedError(translate('bruteNotFound', user));
@@ -2189,8 +2155,14 @@ export const Brutes = {
         }
 
         // Check if color is already unlocked
-        const alreadyUnlocked = brute.unlockedColors.some((uc) => uc.bodyPart === req.body.bodyPart
-          && uc.colors.includes(req.body.color));
+        const alreadyUnlocked = await traced('brutes.unlockColor.findUnlockedColor', () => tx.unlockedColors.findFirst({
+          where: {
+            bruteId: brute.id,
+            bodyPart: req.body.bodyPart,
+            colors: { has: req.body.color },
+          },
+          select: { bruteId: true },
+        }));
 
         if (alreadyUnlocked) {
           throw new ExpectedError(translate('colorAlreadyUnlocked', user));

@@ -35,52 +35,42 @@ import { persistClanBossResult } from '../utils/fight/persistClanBossResult.js';
 import { increaseStats } from '../utils/stats/updateStats.js';
 import { ilike } from '../utils/ilike.js';
 import { sanitizeClanPost } from '../utils/sanitizeClanPost.js';
+import { lock } from '../utils/lock.js';
 import { sendError } from '../utils/sendError.js';
 import { ServerState } from '../utils/ServerState.js';
 import { translate } from '../utils/translate.js';
 import { traced } from '../utils/trace.js';
 
-// Keep role authorization and ownership decisions current until their writes commit.
-const lockClan = (tx: Prisma.TransactionClient, id: string) => (
-  tx.$queryRaw`SELECT id FROM "Clan" WHERE id = ${id}::uuid FOR UPDATE`
-);
-
 const getClanRoleActors = async (tx: Prisma.TransactionClient, id: string, user: Pick<User, 'id' | 'lang'>) => {
-  await lockClan(tx, id);
-
-  const clan = await tx.clan.findFirst({
-    where: {
-      id,
-      deletedAt: null,
-    },
-    select: {
-      id: true,
-      masterId: true,
-      brutes: {
-        where: {
-          userId: user.id,
-          deletedAt: null,
-        },
-        select: {
-          id: true,
-          clanId: true,
-          clanRole: {
-            select: {
-              id: true,
-              clanId: true,
-              permissions: true,
-            },
-          },
-        },
-      },
-    },
-  });
+  const clan = await lock.Clan(tx, id, ['masterId']);
 
   if (!clan) {
     throw new NotFoundError(translate('clanNotFound', user));
   }
 
-  return clan;
+  const brutes = await traced('clans.getClanRoleActors.findBrutes', () => tx.brute.findMany({
+    where: {
+      clanId: clan.id,
+      userId: user.id,
+      deletedAt: null,
+    },
+    select: {
+      id: true,
+      clanId: true,
+      clanRole: {
+        select: {
+          id: true,
+          clanId: true,
+          permissions: true,
+        },
+      },
+    },
+  }));
+
+  return {
+    ...clan,
+    brutes,
+  };
 };
 
 const isClanPermissionList = (value: unknown): value is ClanPermission[] => (
@@ -568,26 +558,11 @@ export const Clans = {
       const { id } = req.params;
 
       await prisma.$transaction(async (tx) => {
-        await lockClan(tx, id);
+        const clan = await lock.Clan(tx, id, ['limit', 'masterId']);
 
-        const clan = await traced('clans.accept.findClan', () => tx.clan.findFirst({
-          where: {
-            id,
-            deletedAt: null,
-          },
-          select: {
-            id: true,
-            limit: true,
-            masterId: true,
-            joinRequests: { select: { id: true } },
-            brutes: {
-              where: { deletedAt: null },
-              select: {
-                id: true,
-              },
-            },
-          },
-        }));
+        if (!clan) {
+          throw new NotFoundError(translate('clanNotFound', user));
+        }
 
         const userClanBrutes = await traced('clans.accept.findUserClanBrutes', () => tx.brute.findMany({
           where: {
@@ -608,10 +583,6 @@ export const Clans = {
             },
           },
         }));
-
-        if (!clan) {
-          throw new NotFoundError(translate('clanNotFound', user));
-        }
 
         if (userClanBrutes.length === 0) {
           throw new ForbiddenError(translate('unauthorized', user));
@@ -637,6 +608,7 @@ export const Clans = {
             level: true,
             ranking: true,
             ascensions: true,
+            wantToJoinClanId: true,
           },
         }));
 
@@ -650,14 +622,19 @@ export const Clans = {
         }
 
         // Check if clan is full
-        if (clan.brutes.length >= clan.limit) {
+        const memberCount = await traced('clans.accept.countMembers', () => tx.brute.count({
+          where: {
+            clanId: clan.id,
+            deletedAt: null,
+          },
+        }));
+
+        if (memberCount >= clan.limit) {
           throw new LimitError(translate('clanFull', user));
         }
 
         // Check if brute sent a request
-        const request = clan.joinRequests.find((r) => r.id === brute.id);
-
-        if (!request) {
+        if (brute.wantToJoinClanId !== clan.id) {
           throw new NotFoundError(translate('noRequestFound', user));
         }
 
@@ -786,40 +763,7 @@ export const Clans = {
       const { id } = req.params;
 
       await prisma.$transaction(async (tx) => {
-        await lockClan(tx, id);
-
-        const clan = await traced('clans.remove.findClan', () => tx.clan.findFirst({
-          where: {
-            id,
-            deletedAt: null,
-          },
-          select: {
-            id: true,
-            masterId: true,
-            brutes: {
-              where: {
-                userId: user.id,
-                deletedAt: null,
-              },
-              select: {
-                id: true,
-                clanId: true,
-                clanRole: {
-                  select: {
-                    id: true,
-                    name: true,
-                    permissions: true,
-                    clanId: true,
-                  },
-                },
-              },
-            },
-          },
-        }));
-
-        if (!clan) {
-          throw new NotFoundError(translate('clanNotFound', user));
-        }
+        const clan = await getClanRoleActors(tx, id, user);
 
         if (clan.brutes.length === 0) {
           throw new ForbiddenError(translate('unauthorized', user));
@@ -967,19 +911,7 @@ export const Clans = {
       const { id } = req.params;
 
       await prisma.$transaction(async (tx) => {
-        await lockClan(tx, id);
-
-        const clan = await traced('clans.leave.findClan', () => tx.clan.findFirst({
-          where: {
-            id,
-            deletedAt: null,
-          },
-          select: {
-            id: true,
-            masterId: true,
-            brutes: { select: { id: true } },
-          },
-        }));
+        const clan = await lock.Clan(tx, id, ['masterId']);
 
         if (!clan) {
           throw new NotFoundError(translate('clanNotFound', user));
@@ -996,6 +928,7 @@ export const Clans = {
             level: true,
             ranking: true,
             ascensions: true,
+            clanId: true,
             clanRoleId: true,
           },
         }));
@@ -1005,14 +938,21 @@ export const Clans = {
         }
 
         // Check if brute is in clan
-        if (!clan.brutes.some((b) => b.id === brute.id)) {
+        if (brute.clanId !== clan.id) {
           throw new NotFoundError(translate('unauthorized', user));
         }
 
         // Check if brute is the clan master
         if (clan.masterId === brute.id) {
-        // Check if clan has other members
-          if (clan.brutes.length > 1) {
+          const otherMember = await traced('clans.leave.findOtherMember', () => tx.brute.findFirst({
+            where: {
+              clanId: clan.id,
+              id: { not: brute.id },
+            },
+            select: { id: true },
+          }));
+
+          if (otherMember) {
             throw new ForbiddenError(translate('masterCannotLeave', user));
           }
 
@@ -1654,20 +1594,11 @@ export const Clans = {
         fightId, damage, gold, rewardedUserIds,
       } = await prisma.$transaction(async (tx) => {
         // Another clan member may be fighting the same boss. Simulate from the locked health.
-        await lockClan(tx, id);
-
-        const clan = await traced('clans.challengeBoss.findClan', () => tx.clan.findFirst({
-          where: {
-            id,
-            deletedAt: null,
-          },
-          select: {
-            id: true,
-            boss: true,
-            damageOnBoss: true,
-            limit: true,
-          },
-        }));
+        const clan = await lock.Clan(tx, id, [
+          'boss',
+          'damageOnBoss',
+          'limit',
+        ]);
 
         if (!clan) {
           throw new MissingElementError(translate('clanNotFound', user));
@@ -2019,19 +1950,7 @@ export const Clans = {
       const { id } = req.params;
 
       await prisma.$transaction(async (tx) => {
-        await lockClan(tx, id);
-
-        const clan = await traced('clans.setMaster.findClan', () => tx.clan.findFirst({
-          where: {
-            id,
-            deletedAt: null,
-          },
-          select: {
-            id: true,
-            masterId: true,
-            brutes: { select: { id: true } },
-          },
-        }));
+        const clan = await lock.Clan(tx, id, ['masterId']);
 
         if (!clan) {
           throw new NotFoundError(translate('clanNotFound', user));
@@ -2636,23 +2555,12 @@ export const Clans = {
         throw new ExpectedError(translate('unauthorized', user));
       }
 
-      const clan = await traced('clans.transferOwnership.findClan', () => prisma.clan.findFirst({
-        where: {
-          id: clanId,
-          deletedAt: null,
-        },
-        select: {
-          id: true,
-          masterId: true,
-        },
-      }));
-
-      if (!clan) {
-        throw new NotFoundError(translate('clanNotFound', user));
-      }
-
       await prisma.$transaction(async (tx) => {
-        await lockClan(tx, clanId);
+        const clan = await lock.Clan(tx, clanId);
+
+        if (!clan) {
+          throw new NotFoundError(translate('clanNotFound', user));
+        }
 
         // Add brute to clan and make it master
         await traced('clans.transferOwnership.updateBrute', () => tx.brute.update({

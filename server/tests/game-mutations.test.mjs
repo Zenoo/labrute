@@ -38,6 +38,7 @@ mock.module('../lib/utils/stats/updateStats.js', {
 });
 
 const { Brutes } = await import('../lib/controllers/Brutes.js');
+const { Clans } = await import('../lib/controllers/Clans.js');
 const { Users } = await import('../lib/controllers/Users.js');
 const { Fights } = await import('../lib/controllers/Fights.js');
 const { claimFightCredit } = await import('../lib/utils/fight/claimFightCredit.js');
@@ -232,6 +233,50 @@ test('fight favorites share a slot and refund it with membership', { skip }, asy
   assert.equal(unfavorited.favoriteCount, 0);
   assert.equal(unfavorited._count.favoritedBy, 0);
   assert.equal((await slot()).count, 1);
+
+  // Both toggles target the same row. The second must read membership after the first commits.
+  assert.deepEqual(statuses(await Promise.all([toggle(id), toggle(id)])), [200, 200]);
+  const toggledTwice = await row();
+
+  assert.equal(toggledTwice.favoriteCount, 0);
+  assert.equal(toggledTwice._count.favoritedBy, 0);
+  assert.equal((await slot()).count, 1);
+});
+
+test('concurrent clan admissions see the same member limit', { skip }, async () => {
+  const masterUser = await createUser();
+
+  const group = await db.clan.create({
+    data: {
+      name: randomUUID(),
+      limit: 2,
+    },
+  });
+
+  const master = await createBrute(masterUser, { clanId: group.id });
+
+  await db.clan.update({
+    where: { id: group.id },
+    data: { masterId: master.id },
+  });
+
+  const applicants = await Promise.all([createUser(), createUser()]);
+
+  const brutes = await Promise.all(applicants.map((user) => createBrute(user, {
+    wantToJoinClanId: group.id,
+  })));
+
+  const results = await Promise.all(brutes.map(({ name }) => invoke(Clans.accept(db), {
+    user: masterUser,
+    params: {
+      id: group.id,
+      brute: name,
+    },
+  })));
+
+  assert.deepEqual(statuses(results), [200, 409]);
+  assert.equal(await db.brute.count({ where: { clanId: group.id } }), 2);
+  assert.equal(await db.brute.count({ where: { wantToJoinClanId: group.id } }), 1);
 });
 
 test('visual changes spend each brute entitlement once', { skip }, async () => {
@@ -326,6 +371,8 @@ test('ascension consumes eligibility once and applies the new pet modifier', { s
     },
   });
 
+  await db.$executeRaw`UPDATE "Brute" SET "ascendedWeapons" = NULL WHERE id = ${brute.id}::uuid`;
+
   const request = {
     user,
     params: { name: brute.name },
@@ -338,6 +385,7 @@ test('ascension consumes eligibility once and applies the new pet modifier', { s
   const saved = await db.brute.findUniqueOrThrow({ where: { id: brute.id } });
 
   assert.equal(saved.ascensions, 1);
+  assert.deepEqual(saved.ascendedWeapons, []);
   assert.deepEqual(saved.ascendedPets, ['dog1']);
   assert.equal(saved.hpModifier, 1 - pets.dog1.hpMalus[0]);
   assert.equal(await db.log.count({
@@ -378,7 +426,8 @@ test('level-up preserves existing choices and rejects a stale choice with XP sti
       path: ['LEFT'],
     },
   }), { code: 'P2002' });
-  await db.destinyChoice.create({
+
+  const nextChoice = await db.destinyChoice.create({
     data: {
       ...statChoice,
       bruteId: brute.id,
@@ -392,7 +441,9 @@ test('level-up preserves existing choices and rejects a stale choice with XP sti
   });
 
   assert.deepEqual(statuses(await Promise.all([level(), level()])), [200, 409]);
-  assert.equal((await level()).statusCode, 409);
+  const staleChoice = await level();
+
+  assert.equal(staleChoice.statusCode, 404, staleChoice.body);
 
   const saved = await db.brute.findUniqueOrThrow({ where: { id: brute.id } });
 
@@ -406,13 +457,13 @@ test('level-up preserves existing choices and rejects a stale choice with XP sti
     },
   }), 1);
 
-  const legacy = await invoke(Brutes.levelUp(db), {
+  const nextLevel = await invoke(Brutes.levelUp(db), {
     ...request,
-    body: { choice: 'LEFT' },
+    body: { choiceId: nextChoice.id },
   });
 
-  assert.equal(legacy.statusCode, 200);
-  assert.deepEqual(legacy.body.destinyPath, ['LEFT', 'LEFT']);
+  assert.equal(nextLevel.statusCode, 200);
+  assert.deepEqual(nextLevel.body.destinyPath, ['LEFT', 'LEFT']);
 });
 
 test('paid resets share gold and the last free event reset is consumed once', { skip }, async () => {

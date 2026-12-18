@@ -52,14 +52,10 @@ const run = async (handler, {
   const writes = [];
 
   const tx = {
-    $queryRaw: async () => [],
-    clan: {
-      findFirst: async () => ({
-        id: clanId,
-        masterId,
-        brutes: actors,
-      }),
-    },
+    $queryRaw: async () => [{
+      id: clanId,
+      masterId,
+    }],
     clanRole: {
       findUnique: async () => ({
         id: params.roleId ?? roleId,
@@ -73,12 +69,12 @@ const run = async (handler, {
         id: masterId,
         clanId,
       }),
-      findMany: async () => [{
+      findMany: async ({ where }) => (where.userId === userId ? actors : [{
         clanRole: {
           clanId,
           permissions: targetPermissions,
         },
-      }],
+      }]),
       update: async (args) => writes.push(args),
       updateMany: async (args) => {
         writes.push(args);
