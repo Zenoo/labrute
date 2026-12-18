@@ -385,6 +385,7 @@ model Brute {
   @@index([deletedAt, eventId, ranking])
   @@index([ascensions, level, xp])
   @@index([deletedAt])
+  // The SQL migration also enforces uniqueness of nameLower for live brutes.
   @@index([nameLower])
   @@index([masterId])
   @@index([userId])

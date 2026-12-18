@@ -35,6 +35,13 @@ export const applySecurityTestSchema = async (prisma, url) => {
 
     await prisma.$executeRawUnsafe(readFileSync(path, 'utf8'));
   }
+
+  const activeNames = new URL(
+    '../../prisma/migrations/20261218130000_unique_active_brute_names/migration.sql',
+    import.meta.url,
+  );
+
+  await prisma.$executeRawUnsafe(readFileSync(activeNames, 'utf8'));
 };
 
 export const createSecurityDatabase = async () => {

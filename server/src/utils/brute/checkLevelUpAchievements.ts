@@ -9,7 +9,7 @@ import { increaseAchievement } from '../../controllers/Achievements.js';
 import { traced } from '../trace.js';
 
 export const checkLevelUpAchievements = async (
-  prisma: PrismaClient,
+  prisma: Pick<PrismaClient, 'achievement'>,
   _brute: Pick<Brute, 'id' | 'level' | 'userId' | 'pets' | 'skills' | 'weapons' | 'agilityValue' | 'speedValue' | 'strengthValue' | 'hpValue'>,
   destinyChoice: Pick<DestinyChoice, 'pet' | 'skill' | 'weapon'>,
   _oldBrute?: Pick<Brute, 'id' | 'weapons' | 'pets' | 'skills' | 'agilityValue' | 'speedValue' | 'strengthValue' | 'hpValue'>,

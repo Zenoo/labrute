@@ -71,20 +71,18 @@ import { checkBody } from '../utils/brute/checkBody.js';
 import { checkColors } from '../utils/brute/checkColors.js';
 import { checkLevelUpAchievements } from '../utils/brute/checkLevelUpAchievements.js';
 import { getOpponents } from '../utils/brute/getOpponents.js';
+import { isBruteNameCollision } from '../utils/brute/isBruteNameCollision.js';
 import { resetBrute } from '../utils/brute/resetBrute.js';
 import { updateBruteData } from '../utils/brute/updateBruteData.js';
 import { updateClanPoints } from '../utils/clan/updateClanPoints.js';
-import { createUserLog } from '../utils/createUserLog.js';
 import { sendError } from '../utils/sendError.js';
 import { ServerState } from '../utils/ServerState.js';
 import { translate } from '../utils/translate.js';
 import { increaseAchievement } from './Achievements.js';
 import { traced } from '../utils/trace.js';
 import { deleteBrutes } from '../utils/user/deleteUserBrutes.js';
-import {
-  adjectives, animals, colors, languages, names, starWars, uniqueNamesGenerator,
-} from 'unique-names-generator';
-import { generateBot } from '../utils/brute/generateBot.js';
+import { lockBruteSlots } from '../utils/user/lockBruteSlots.js';
+import { createBot } from '../utils/brute/generateBot.js';
 import { increaseLevelUpStats } from '../utils/stats/updateStats.js';
 
 // In-memory cache for top 15 brutes per rank (calculated daily)
@@ -414,45 +412,6 @@ export const Brutes = {
         throw new LimitError(translate('nameContainsBannedWord', authed));
       }
 
-      // Check if name is available
-      const existingBrute = await traced('brutes.create.findBruteWithName', () => prisma.brute.findFirst({
-        where: {
-          nameLower: req.body.name.toLowerCase(),
-          deletedAt: null,
-        },
-        select: { id: true },
-      }));
-
-      if (existingBrute) {
-        throw new LimitError(translate('nameAlreadyTaken', authed));
-      }
-
-      // Get user
-      const user = await traced('brutes.create.findUser', () => prisma.user.findFirst({
-        where: { id: authed.id },
-        select: {
-          id: true,
-          gold: true,
-          bruteLimit: true,
-          brutes: {
-            where: { deletedAt: null },
-            select: {
-              id: true,
-              eventId: true,
-            },
-          },
-        },
-      }));
-
-      if (!user) {
-        throw new Error(translate('userNotFound', authed));
-      }
-
-      // Only one brute per event
-      if (req.body.eventId && user.brutes.some((b) => b.eventId === req.body.eventId)) {
-        throw new LimitError(translate('oneBrutePerEvent', authed));
-      }
-
       // No creation for started events
       const { eventId } = req.body;
 
@@ -475,18 +434,51 @@ export const Brutes = {
         }
       }
 
-      let goldLost = 0;
-      let newLimit = user.bruteLimit;
+      const startingStats = getRandomStartingStats();
+      const bruteStats = getBruteToSave(createRandomBruteStats(startingStats));
 
-      // Refuse if user has too many brutes and not enough gold
-      if (user.brutes.length >= user.bruteLimit) {
-        const gold = getGoldNeededForNewBrute(user);
+      const result = await prisma.$transaction(async (tx) => {
+        await lockBruteSlots(tx, authed.id);
 
-        if (user.gold < gold) {
-          throw new LimitError(translate('bruteLimitReached', authed, { gold }));
-        } else {
-          // Remove XXX Gold and update brute limit
-          await traced('brutes.create.updateUser', () => prisma.user.update({
+        // Get user
+        const user = await traced('brutes.create.findUser', () => tx.user.findFirst({
+          where: { id: authed.id },
+          select: {
+            id: true,
+            gold: true,
+            bruteLimit: true,
+            brutes: {
+              where: { deletedAt: null },
+              select: {
+                id: true,
+                eventId: true,
+              },
+            },
+          },
+        }));
+
+        if (!user) {
+          throw new Error(translate('userNotFound', authed));
+        }
+
+        // Only one brute per event
+        if (eventId && user.brutes.some((b) => b.eventId === eventId)) {
+          throw new LimitError(translate('oneBrutePerEvent', authed));
+        }
+
+        let goldLost = 0;
+        let newLimit = user.bruteLimit;
+
+        // Refuse if user has too many brutes and not enough gold
+        if (user.brutes.length >= user.bruteLimit) {
+          const gold = getGoldNeededForNewBrute(user);
+
+          if (user.gold < gold) {
+            throw new LimitError(translate('bruteLimitReached', authed, { gold }));
+          }
+
+          // Charge the slot and increase the limit in the same transaction.
+          await traced('brutes.create.updateUser', () => tx.user.update({
             where: { id: user.id },
             data: {
               gold: { decrement: gold },
@@ -494,119 +486,129 @@ export const Brutes = {
             },
             select: { id: true },
           }));
+
           goldLost = gold;
           newLimit += 1;
+        }
 
-          createUserLog(prisma, {
+        const masterName = req.body.master;
+
+        const master = masterName ? await traced('brutes.create.findMaster', () => tx.brute.findFirst({
+          where: {
+            nameLower: masterName.toLowerCase(),
+            deletedAt: null,
+            userId: {
+              not: user.id,
+            },
+          },
+          select: { id: true },
+        })) : undefined;
+
+        // Create brute
+        const brute = await traced('brutes.create.createBrute', () => tx.brute.create({
+          data: {
+            name: req.body.name,
+            ...bruteStats,
+            id: undefined,
+            gender: req.body.gender,
+            user: { connect: { id: user.id } },
+            body: req.body.body,
+            colors: req.body.colors,
+            master: master ? { connect: { id: master.id } } : undefined,
+            event: eventId ? { connect: { id: eventId } } : undefined,
+          },
+        }));
+
+        // Store starting stats
+        await traced('brutes.create.createBruteStartingStats', () => tx.bruteStartingStats.create({
+          data: {
+            bruteId: brute.id,
+            hp: startingStats.hp,
+            strength: startingStats.strength,
+            agility: startingStats.agility,
+            speed: startingStats.speed,
+          },
+          select: { id: true },
+        }));
+
+        // Get first bonus type
+        let firstBonusType: DestinyChoiceType;
+
+        if (brute.skills.length) {
+          firstBonusType = DestinyChoiceType.skill;
+        } else if (brute.weapons.length) {
+          firstBonusType = DestinyChoiceType.weapon;
+        } else {
+          firstBonusType = DestinyChoiceType.pet;
+        }
+
+        // Store first bonus
+        const destinyChoice = await traced('brutes.create.createDestinyChoice', () => tx.destinyChoice.create({
+          data: {
+            type: firstBonusType,
+            pet: firstBonusType === DestinyChoiceType.pet
+              ? brute.pets[0] : undefined,
+            skill: firstBonusType === DestinyChoiceType.skill
+              ? brute.skills[0] : undefined,
+            weapon: firstBonusType === DestinyChoiceType.weapon
+              ? brute.weapons[0] : undefined,
+            bruteId: brute.id,
+            path: [],
+          },
+        }));
+
+        // Update master's pupils count
+        if (master) {
+          await traced('brutes.create.updateMaster', () => tx.brute.update({
+            where: { id: master.id },
+            data: { pupilsCount: { increment: 1 } },
+            select: { id: true },
+          }));
+
+          // Add log
+          await traced('brutes.create.createLog', () => tx.log.create({
+            data: {
+              currentBrute: { connect: { id: master.id } },
+              type: LogType.child,
+              brute: brute.name,
+            },
+            select: { id: true },
+          }));
+        }
+
+        // Update achievements
+        await checkLevelUpAchievements(tx, brute, destinyChoice);
+
+        const logs: Prisma.UserLogUncheckedCreateInput[] = [{
+          type: UserLogType.CREATE_BRUTE,
+          userId: user.id,
+          bruteId: brute.id,
+        }];
+
+        if (goldLost > 0) {
+          logs.unshift({
             type: UserLogType.GOLD_LOSS,
-            userId: authed.id,
+            userId: user.id,
             gold: goldLost,
           });
         }
-      }
 
-      const masterName = req.body.master;
+        await traced('brutes.create.createUserLogs', () => tx.userLog.createMany({ data: logs }));
 
-      const master = masterName ? await traced('brutes.create.findMaster', () => prisma.brute.findFirst({
-        where: {
-          nameLower: masterName?.toLowerCase(),
-          deletedAt: null,
-          userId: {
-            not: user.id,
-          },
-        },
-        select: { id: true },
-      })) : undefined;
+        return {
+          brute,
+          goldLost,
+          newLimit,
+        };
+      }).catch((error: unknown) => {
+        if (isBruteNameCollision(error)) {
+          throw new LimitError(translate('nameAlreadyTaken', authed));
+        }
 
-      const startingStats = getRandomStartingStats();
-
-      // Create brute
-      const brute = await traced('brutes.create.createBrute', () => prisma.brute.create({
-        data: {
-          name: req.body.name,
-          ...getBruteToSave(createRandomBruteStats(startingStats)),
-          id: undefined,
-          gender: req.body.gender,
-          user: { connect: { id: user.id } },
-          body: req.body.body,
-          colors: req.body.colors,
-          master: master ? { connect: { id: master.id } } : undefined,
-          event: req.body.eventId ? { connect: { id: req.body.eventId } } : undefined,
-        },
-      }));
-
-      // User log
-      createUserLog(prisma, {
-        type: UserLogType.CREATE_BRUTE,
-        userId: user.id,
-        bruteId: brute.id,
+        throw error;
       });
 
-      // Store starting stats
-      await traced('brutes.create.createBruteStartingStats', () => prisma.bruteStartingStats.create({
-        data: {
-          bruteId: brute.id,
-          hp: startingStats.hp,
-          strength: startingStats.strength,
-          agility: startingStats.agility,
-          speed: startingStats.speed,
-        },
-        select: { id: true },
-      }));
-
-      // Get first bonus type
-      let firstBonusType: DestinyChoiceType;
-
-      if (brute.skills.length) {
-        firstBonusType = DestinyChoiceType.skill;
-      } else if (brute.weapons.length) {
-        firstBonusType = DestinyChoiceType.weapon;
-      } else {
-        firstBonusType = DestinyChoiceType.pet;
-      }
-
-      // Store first bonus
-      const destinyChoice = await traced('brutes.create.createDestinyChoice', () => prisma.destinyChoice.create({
-        data: {
-          type: firstBonusType,
-          pet: firstBonusType === DestinyChoiceType.pet
-            ? brute.pets[0] : undefined,
-          skill: firstBonusType === DestinyChoiceType.skill
-            ? brute.skills[0] : undefined,
-          weapon: firstBonusType === DestinyChoiceType.weapon
-            ? brute.weapons[0] : undefined,
-          bruteId: brute.id,
-          path: [],
-        },
-      }));
-
-      // Update master's pupils count
-      if (master) {
-        await traced('brutes.create.updateMaster', () => prisma.brute.update({
-          where: { id: master.id },
-          data: { pupilsCount: { increment: 1 } },
-          select: { id: true },
-        }));
-
-        // Add log
-        await traced('brutes.create.createLog', () => prisma.log.create({
-          data: {
-            currentBrute: { connect: { id: master.id } },
-            type: LogType.child,
-            brute: brute.name,
-          },
-          select: { id: true },
-        }));
-      }
-
-      // Update achievements
-      await checkLevelUpAchievements(prisma, brute, destinyChoice);
-
-      res.send({
-        brute,
-        goldLost,
-        newLimit,
-      });
+      res.send(result);
     } catch (error) {
       sendError(res, error);
     }
@@ -857,26 +859,7 @@ export const Brutes = {
         LOGGER.log(`No opponents found for brute ${updatedBrute.name} (level ${updatedBrute.level}). Generating bots...`);
 
         for (const levelOffset of [-2, -1, 0, 1, 2]) {
-          let generatedName: string | undefined;
-
-          // Reroll if name already exists
-          while (!generatedName || await traced('brutes.levelUp.checkBotNameExists', () => prisma.brute.count({
-            where: {
-              nameLower: generatedName?.toLowerCase(),
-              deletedAt: null,
-            },
-          })) > 0) {
-            generatedName = uniqueNamesGenerator({
-              dictionaries: [colors, adjectives, animals, names, languages, starWars],
-              style: 'capital',
-              separator: '',
-              length: 2,
-            }).replace(/\s/g, '').substring(0, 16);
-          }
-
-          await traced('brutes.levelUp.createBot', () => prisma.brute.create({
-            data: generateBot(updatedBrute.level + levelOffset, generatedName),
-          }));
+          await createBot(prisma, updatedBrute.level + levelOffset);
         }
 
         opponents = await getOpponents(prisma, updatedBrute);
@@ -1027,65 +1010,78 @@ export const Brutes = {
   sacrifice: (prisma: PrismaClient) => async (req: Request, res: Response) => {
     try {
       const authed = await auth(prisma, req);
+      const nameLower = req.params.name?.toLowerCase();
 
-      // Get brute
-      const brute = await traced('brutes.sacrifice.findBrute', () => prisma.brute.findFirst({
-        where: {
-          nameLower: req.params.name?.toLowerCase(),
-          deletedAt: null,
-          userId: authed.id,
-        },
-        select: {
-          id: true,
-          name: true,
-          createdAt: true,
-          masterId: true,
-          clanId: true,
-          level: true,
-          ranking: true,
-          ascensions: true,
-          eventId: true,
-        },
-      }));
-
-      if (!brute) {
+      if (!nameLower) {
         throw new NotFoundError(translate('bruteNotFound', authed));
       }
 
-      // Prevent sacrificing the day of creation
-      if (dayjs.utc().isSame(dayjs.utc(brute.createdAt), 'day')) {
-        throw new ForbiddenError(translate('cannotSacrificeSameDay', authed));
-      }
+      const liveBrute = {
+        nameLower,
+        deletedAt: null,
+        userId: authed.id,
+      };
 
-      // Check if brute is master of a clan
-      const isClanMaster = await traced('brutes.sacrifice.isClanMaster', () => prisma.clan.count({
-        where: {
-          masterId: brute.id,
-          deletedAt: null,
-        },
+      // Resolve the ID before waiting for the account lock. A recreated brute can reuse this name.
+      const target = await traced('brutes.sacrifice.findBrute', () => prisma.brute.findFirst({
+        where: liveBrute,
+        select: { id: true },
       }));
 
-      if (isClanMaster) {
-        throw new ForbiddenError(translate('cannotSacrificeClanMaster', authed));
+      if (!target) {
+        throw new NotFoundError(translate('bruteNotFound', authed));
       }
 
-      // Add Gold to user
-      const gold = getBruteGoldValue(brute);
+      const gold = await prisma.$transaction(async (tx) => {
+        await lockBruteSlots(tx, authed.id);
 
-      await prisma.$transaction(async (tx) => {
+        const [brute] = await traced('brutes.sacrifice.claimBrute', () => tx.brute.updateManyAndReturn({
+          where: {
+            ...liveBrute,
+            id: target.id,
+          },
+          data: { deletedAt: new Date() },
+          select: {
+            id: true,
+            name: true,
+            createdAt: true,
+            masterId: true,
+            clanId: true,
+            level: true,
+            ranking: true,
+            ascensions: true,
+            eventId: true,
+          },
+        }));
+
+        if (!brute) {
+          throw new NotFoundError(translate('bruteNotFound', authed));
+        }
+
+        if (dayjs.utc().isSame(dayjs.utc(brute.createdAt), 'day')) {
+          throw new ForbiddenError(translate('cannotSacrificeSameDay', authed));
+        }
+
+        const isClanMaster = await traced('brutes.sacrifice.isClanMaster', () => tx.clan.count({
+          where: {
+            masterId: brute.id,
+            deletedAt: null,
+          },
+        }));
+
+        if (isClanMaster) {
+          throw new ForbiddenError(translate('cannotSacrificeClanMaster', authed));
+        }
+
+        const reward = getBruteGoldValue(brute);
+
         await traced('brutes.sacrifice.addGold', () => tx.user.update({
           where: { id: authed.id },
           data: {
-            gold: { increment: gold },
+            gold: { increment: reward },
           },
           select: { id: true },
         }));
-
-        createUserLog(tx, {
-          type: UserLogType.GOLD_WIN,
-          userId: authed.id,
-          gold,
-        });
 
         // Decrease master's pupils count
         const { masterId } = brute;
@@ -1108,11 +1104,10 @@ export const Brutes = {
           },
         }));
 
-        // Set brute as deleted
-        await traced('brutes.sacrifice.deleteBrute', () => tx.brute.update({
+        // Clear the deleted brute's clan, followers, and war assignments.
+        await traced('brutes.sacrifice.detachBrute', () => tx.brute.update({
           where: { id: brute.id },
           data: {
-            deletedAt: new Date(),
             clanId: null,
             clanRoleId: null,
             favorite: false,
@@ -1133,14 +1128,6 @@ export const Brutes = {
           select: { id: true },
         }));
 
-        // User log
-        createUserLog(tx, {
-          type: UserLogType.SACRIFICE_BRUTE,
-          userId: authed.id,
-          bruteId: brute.id,
-          oldName: brute.name,
-        });
-
         // Update clan points
         if (brute.clanId) {
           await updateClanPoints(tx, brute.clanId, 'remove', brute);
@@ -1148,6 +1135,24 @@ export const Brutes = {
 
         // Achievement
         await increaseAchievement(tx, authed.id, null, 'sacrifice');
+
+        await traced('brutes.sacrifice.createUserLogs', () => tx.userLog.createMany({
+          data: [
+            {
+              type: UserLogType.GOLD_WIN,
+              userId: authed.id,
+              gold: reward,
+            },
+            {
+              type: UserLogType.SACRIFICE_BRUTE,
+              userId: authed.id,
+              bruteId: brute.id,
+              oldName: brute.name,
+            },
+          ],
+        }));
+
+        return reward;
       });
 
       res.send({ gold });
@@ -1871,69 +1876,82 @@ export const Brutes = {
         throw new InvalidAPIUseError(user, translate('noIDProvided', user));
       }
 
-      const brute = await traced('brutes.restore.findBrute', () => prisma.brute.findFirst({
-        where: {
-          id,
-          deletedAt: {
-            not: null,
-          },
-        },
-        select: {
-          name: true,
-          id: true,
-        },
-      }));
+      for (let attempt = 0; ; attempt++) {
+        try {
+          await prisma.$transaction(async (tx) => {
+            const deletedBrute = {
+              id,
+              deletedAt: { not: null },
+            };
 
-      if (!brute) {
-        throw new NotFoundError(translate('bruteNotFoundOrNotDeleted', user));
+            const brute = await traced('brutes.restore.findBrute', () => tx.brute.findFirst({
+              where: deletedBrute,
+              select: {
+                name: true,
+                userId: true,
+              },
+            }));
+
+            if (!brute) {
+              throw new NotFoundError(translate('bruteNotFoundOrNotDeleted', user));
+            }
+
+            // Admin restores can exceed capacity, but must be visible to subsequent slot checks.
+            if (brute.userId) {
+              await lockBruteSlots(tx, brute.userId);
+            }
+
+            let restoredName: string | undefined;
+
+            if (attempt === 1) {
+              restoredName = `${brute.name}_restored`;
+            } else if (attempt > 1) {
+              restoredName = `${brute.name}_restored_${attempt}`;
+            }
+
+            const { count } = await traced('brutes.restore.updateBrute', () => tx.brute.updateMany({
+              where: deletedBrute,
+              data: {
+                name: restoredName,
+                deletedAt: null,
+              },
+            }));
+
+            if (!count) {
+              throw new NotFoundError(translate('bruteNotFoundOrNotDeleted', user));
+            }
+
+            if (restoredName) {
+              await traced('brutes.restore.upsertInventoryItem', () => tx.inventoryItem.upsert({
+                where: {
+                  type_bruteId: {
+                    type: InventoryItemType.nameChange,
+                    bruteId: id,
+                  },
+                },
+                create: {
+                  type: InventoryItemType.nameChange,
+                  count: 1,
+                  bruteId: id,
+                },
+                update: {
+                  count: { increment: 1 },
+                },
+              }));
+            }
+          });
+
+          break;
+        } catch (error) {
+          if (!isBruteNameCollision(error)) {
+            throw error;
+          }
+
+          if (attempt >= 9) {
+            throw new LimitError(translate('nameAlreadyTaken', user));
+          }
+        }
       }
-
-      // Check if another brute has the same name
-      const brutesWithSameName = await traced('brutes.restore.countBrutesWithSameName', () => prisma.brute.count({
-        where: {
-          nameLower: brute.name?.toLowerCase(),
-          deletedAt: null,
-        },
-      }));
-
-      if (brutesWithSameName > 0) {
-        // Rename brute with _restored suffix
-        await traced('users.restore.updateBruteName', () => prisma.brute.update({
-          where: { id: brute.id },
-          data: {
-            name: `${brute.name}_restored`,
-          },
-        }));
-
-        // Add 1x free name change
-        await traced('users.restore.upsertInventoryItem', () => prisma.inventoryItem.upsert({
-          where: {
-            type_bruteId: {
-              type: InventoryItemType.nameChange,
-              bruteId: brute.id,
-            },
-          },
-          create: {
-            type: InventoryItemType.nameChange,
-            count: 1,
-            bruteId: brute.id,
-          },
-          update: {
-            count: {
-              increment: 1,
-            },
-          },
-        }));
-      }
-
-      // Restore the brute
-      await traced('brutes.restore.updateBrute', () => prisma.brute.update({
-        where: { id: brute.id },
-        data: {
-          deletedAt: null,
-        },
-        select: { id: true },
-      }));
 
       res.send({
         success: true,
@@ -2311,81 +2329,107 @@ export const Brutes = {
         throw new ForbiddenError(translate('nameAlreadyTaken', authed));
       }
 
-      // Get brute
-      const brute = await traced('brutes.changeName.findBrute', () => prisma.brute.findFirst({
-        where: {
-          userId: authed.id,
-          nameLower: name?.toLowerCase(),
-          deletedAt: null,
-        },
-        select: {
-          id: true,
-          name: true,
-          deletionReason: true,
-          inventory: {
-            where: {
-              type: InventoryItemType.nameChange,
-            },
-            select: {
-              count: true,
-              id: true,
+      const clearedName = await prisma.$transaction(async (tx) => {
+        // Get brute
+        const brute = await traced('brutes.changeName.findBrute', () => tx.brute.findFirst({
+          where: {
+            userId: authed.id,
+            nameLower: name?.toLowerCase(),
+            deletedAt: null,
+          },
+          select: {
+            id: true,
+            name: true,
+            deletionReason: true,
+            inventory: {
+              where: {
+                type: InventoryItemType.nameChange,
+              },
+              select: {
+                count: true,
+                id: true,
+              },
             },
           },
-        },
-      }));
-
-      if (!brute) {
-        throw new NotFoundError(translate('bruteNotFound', authed));
-      }
-
-      const nameChangeItem = brute.inventory[0];
-
-      if (!nameChangeItem || nameChangeItem.count < 1) {
-        throw new ExpectedError(translate('noNameChange', authed));
-      }
-
-      const data: Prisma.BruteUpdateInput = {
-        name: newName,
-      };
-
-      if (brute.deletionReason && [
-        BruteDeletionReason.DUPLICATE_NAME,
-        BruteDeletionReason.INNAPROPRIATE_NAME,
-      ].includes(brute.deletionReason as BruteDeletionReason)) {
-        data.deletionReason = null;
-        data.willBeDeletedAt = null;
-        LOGGER.log(`Brute ${brute.name} changed name to ${newName}`);
-      }
-
-      // Update brute name
-      await traced('brutes.changeName.updateBrute', () => prisma.brute.update({
-        where: { id: brute.id },
-        data,
-      }));
-
-      // User log
-      createUserLog(prisma, {
-        type: UserLogType.RENAME_BRUTE,
-        userId: authed.id,
-        bruteId: brute.id,
-        oldName: brute.name,
-      });
-
-      // Remove name change item
-      if (nameChangeItem.count === 1) {
-        await traced('brutes.changeName.deleteInventoryItem', () => prisma.inventoryItem.delete({
-          where: { id: nameChangeItem.id },
         }));
-      } else {
-        await traced('brutes.changeName.updateInventoryItem', () => prisma.inventoryItem.update({
-          where: { id: nameChangeItem.id },
+
+        if (!brute) {
+          throw new NotFoundError(translate('bruteNotFound', authed));
+        }
+
+        const nameChangeItem = brute.inventory[0];
+
+        if (!nameChangeItem || nameChangeItem.count < 1) {
+          throw new ExpectedError(translate('noNameChange', authed));
+        }
+
+        const data: Prisma.BruteUpdateManyMutationInput = {
+          name: newName,
+        };
+
+        if (brute.deletionReason && [
+          BruteDeletionReason.DUPLICATE_NAME,
+          BruteDeletionReason.INNAPROPRIATE_NAME,
+        ].includes(brute.deletionReason as BruteDeletionReason)) {
+          data.deletionReason = null;
+          data.willBeDeletedAt = null;
+        }
+
+        // Update brute name
+        const { count: renamed } = await traced('brutes.changeName.updateBrute', () => tx.brute.updateMany({
+          where: {
+            id: brute.id,
+            userId: authed.id,
+            name: brute.name,
+            deletedAt: null,
+          },
+          data,
+        }));
+
+        if (!renamed) {
+          throw new NotFoundError(translate('bruteNotFound', authed));
+        }
+
+        const { count: used } = await traced('brutes.changeName.useNameChangeItem', () => tx.inventoryItem.updateMany({
+          where: {
+            id: nameChangeItem.id,
+            count: { gt: 0 },
+          },
+          data: { count: { decrement: 1 } },
+        }));
+
+        if (!used) {
+          throw new ExpectedError(translate('noNameChange', authed));
+        }
+
+        await traced('brutes.changeName.deleteEmptyInventoryItem', () => tx.inventoryItem.deleteMany({
+          where: {
+            id: nameChangeItem.id,
+            count: 0,
+          },
+        }));
+
+        await traced('brutes.changeName.createUserLog', () => tx.userLog.create({
           data: {
-            count: {
-              decrement: 1,
-            },
+            type: UserLogType.RENAME_BRUTE,
+            userId: authed.id,
+            bruteId: brute.id,
+            oldName: brute.name,
           },
           select: { id: true },
         }));
+
+        return data.deletionReason === null ? brute.name : null;
+      }).catch((error: unknown) => {
+        if (isBruteNameCollision(error)) {
+          throw new ForbiddenError(translate('nameAlreadyTaken', authed));
+        }
+
+        throw error;
+      });
+
+      if (clearedName) {
+        LOGGER.log(`Brute ${clearedName} changed name to ${newName}`);
       }
 
       res.send({ success: true });

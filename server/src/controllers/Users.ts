@@ -63,6 +63,7 @@ import { banUser } from '../utils/user/banUser.js';
 import { lockMultipleAccountPolicy } from '../utils/multipleAccountPolicyLock.js';
 import { unbanUser } from '../utils/user/unbanUser.js';
 import { deleteBrutes } from '../utils/user/deleteUserBrutes.js';
+import { lockBruteSlots } from '../utils/user/lockBruteSlots.js';
 import { findRelatedAccounts } from '../utils/relatedAccounts.js';
 
 const formatLevelUpStats = (rows: Pick<UserLevelUpStat, 'choiceType' | 'choice' | 'offered' | 'picked'>[]) => {
@@ -1247,129 +1248,134 @@ export const Users = {
         throw new InvalidAPIUseError(authed, translate('invalidParameters', authed));
       }
 
-      const brute = await traced('users.transferBrute.getBrute', () => prisma.brute.findFirst({
-        where: {
-          id: bruteId,
-          userId: authed.id,
-          deletedAt: null,
-        },
-        select: {
-          id: true,
-          name: true,
-        },
-      }));
+      await prisma.$transaction(async (tx) => {
+        await lockBruteSlots(tx, authed.id, targetUserId);
 
-      if (!brute) {
-        throw new NotFoundError(translate('bruteNotFound', authed));
-      }
+        const brute = await traced('users.transferBrute.getBrute', () => tx.brute.findFirst({
+          where: {
+            id: bruteId,
+            userId: authed.id,
+            deletedAt: null,
+          },
+          select: {
+            id: true,
+            name: true,
+          },
+        }));
 
-      const user = await traced('users.transferBrute.getUser', () => prisma.user.findFirst({
-        where: { id: authed.id },
-        select: {
-          transferedBrutesCount: true,
-          fingerprints: true,
-          createdAt: true,
-        },
-      }));
+        if (!brute) {
+          throw new NotFoundError(translate('bruteNotFound', authed));
+        }
 
-      if (!user) {
-        throw new NotFoundError(translate('userNotFound', authed));
-      }
+        const user = await traced('users.transferBrute.getUser', () => tx.user.findFirst({
+          where: { id: authed.id },
+          select: {
+            transferedBrutesCount: true,
+            fingerprints: true,
+            createdAt: true,
+          },
+        }));
 
-      if (user.transferedBrutesCount >= 1) {
-        throw new LimitError(translate('transferLimitReached', authed));
-      }
+        if (!user) {
+          throw new NotFoundError(translate('userNotFound', authed));
+        }
 
-      const targetUser = await traced('users.transferBrute.getTargetUser', () => prisma.user.findFirst({
-        where: {
-          id: targetUserId,
-          bannedAt: null,
-        },
-        select: {
-          id: true,
-          name: true,
-          bruteLimit: true,
-          fingerprints: true,
-          brutes: {
-            where: {
-              deletedAt: null,
-            },
-            select: {
-              id: true,
+        if (user.transferedBrutesCount >= 1) {
+          throw new LimitError(translate('transferLimitReached', authed));
+        }
+
+        const targetUser = await traced('users.transferBrute.getTargetUser', () => tx.user.findFirst({
+          where: {
+            id: targetUserId,
+            bannedAt: null,
+          },
+          select: {
+            id: true,
+            name: true,
+            bruteLimit: true,
+            fingerprints: true,
+            _count: { select: { brutes: { where: { deletedAt: null } } } },
+          },
+        }));
+
+        if (!targetUser) {
+          throw new NotFoundError(translate('userNotFound', authed));
+        }
+
+        if (!targetUser.fingerprints.some((fp) => user.fingerprints.includes(fp))) {
+          throw new ForbiddenError(translate('targetUserWithoutSharedFingerprint', authed));
+        }
+
+        if (targetUser._count.brutes >= targetUser.bruteLimit) {
+          throw new LimitError(translate('targetUserBruteLimitReached', authed));
+        }
+
+        // Check if the user was created after the transfer method was implemented (2026-04-20)
+        if (dayjs.utc(user.createdAt).isAfter(dayjs.utc('2026-04-20'))) {
+          throw new ForbiddenError(translate('userCreatedAfterTransferImplementation', authed));
+        }
+
+        // Transfer brute
+        const { count } = await traced('users.transferBrute.updateBrute', () => tx.brute.updateMany({
+          where: {
+            id: brute.id,
+            userId: authed.id,
+            deletedAt: null,
+          },
+          data: {
+            userId: targetUser.id,
+            favorite: false,
+          },
+        }));
+
+        if (!count) {
+          throw new NotFoundError(translate('bruteNotFound', authed));
+        }
+
+        // Transfer achievements related to the brute
+        await traced('users.transferBrute.updateAchievements', () => tx.achievement.updateMany({
+          where: {
+            userId: authed.id,
+            bruteId: brute.id,
+          },
+          data: {
+            userId: targetUser.id,
+          },
+        }));
+
+        // Transfer inventory items related to the brute
+        await traced('users.transferBrute.updateInventoryItems', () => tx.inventoryItem.updateMany({
+          where: {
+            userId: authed.id,
+            bruteId: brute.id,
+          },
+          data: {
+            userId: targetUser.id,
+          },
+        }));
+
+        // Increment transfer count
+        await traced('users.transferBrute.incrementTransferCount', () => tx.user.update({
+          where: { id: authed.id },
+          data: {
+            transferedBrutesCount: {
+              increment: 1,
             },
           },
-        },
-      }));
-
-      if (!targetUser) {
-        throw new NotFoundError(translate('userNotFound', authed));
-      }
-
-      if (!targetUser.fingerprints.some((fp) => user.fingerprints.includes(fp))) {
-        throw new ForbiddenError(translate('targetUserWithoutSharedFingerprint', authed));
-      }
-
-      if (targetUser.brutes.length >= targetUser.bruteLimit) {
-        throw new LimitError(translate('targetUserBruteLimitReached', authed));
-      }
-
-      // Check if the user was created after the transfer method was implemented (2026-04-20)
-      if (dayjs.utc(user.createdAt).isAfter(dayjs.utc('2026-04-20'))) {
-        throw new ForbiddenError(translate('userCreatedAfterTransferImplementation', authed));
-      }
-
-      // Transfer brute
-      await traced('users.transferBrute.updateBrute', () => prisma.brute.update({
-        where: { id: brute.id },
-        data: {
-          userId: targetUser.id,
-          favorite: false,
-        },
-      }));
-
-      // Transfer achievements related to the brute
-      await traced('users.transferBrute.updateAchievements', () => prisma.achievement.updateMany({
-        where: {
-          userId: authed.id,
-          bruteId: brute.id,
-        },
-        data: {
-          userId: targetUser.id,
-        },
-      }));
-
-      // Transfer inventory items related to the brute
-      await traced('users.transferBrute.updateInventoryItems', () => prisma.inventoryItem.updateMany({
-        where: {
-          userId: authed.id,
-          bruteId: brute.id,
-        },
-        data: {
-          userId: targetUser.id,
-        },
-      }));
-
-      // Increment transfer count
-      await traced('users.transferBrute.incrementTransferCount', () => prisma.user.update({
-        where: { id: authed.id },
-        data: {
-          transferedBrutesCount: {
-            increment: 1,
-          },
-        },
-      }));
+        }));
+      });
 
       createUserLog(prisma, {
         type: UserLogType.TRANSFER_BRUTE,
         userId: authed.id,
-        bruteId: brute.id,
-        targetUserId: targetUser.id,
+        bruteId,
+        targetUserId,
       });
 
       createUserLog(prisma, {
         type: UserLogType.RECEIVE_BRUTE,
-        userId: targetUser.id,
-        bruteId: brute.id,
+        userId: targetUserId,
+        bruteId,
         targetUserId: authed.id,
       });
 

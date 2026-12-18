@@ -2,8 +2,15 @@ import {
   createRandomBruteStats, FIGHTS_PER_DAY,
   getBruteToSave, getLevelUpChoices, getRandomBody, getRandomColors,
 } from '@labrute/core';
-import { Gender, Prisma } from '@labrute/prisma';
+import {
+  Gender, Prisma, PrismaClient,
+} from '@labrute/prisma';
 import dayjs from 'dayjs';
+import {
+  adjectives, animals, colors, languages, names, starWars, uniqueNamesGenerator,
+} from 'unique-names-generator';
+import { traced } from '../trace.js';
+import { isBruteNameCollision } from './isBruteNameCollision.js';
 import { updateBruteData } from './updateBruteData.js';
 
 
@@ -61,4 +68,28 @@ export const generateBot = (
   }
 
   return bruteData;
+};
+
+export const createBot = async (prisma: PrismaClient, level: number) => {
+  for (let attempt = 0; ; attempt++) {
+    const name = uniqueNamesGenerator({
+      dictionaries: [colors, adjectives, animals, names, languages, starWars],
+      style: 'capital',
+      separator: '',
+      length: 2,
+    }).replace(/\s/g, '').substring(0, 16);
+
+    try {
+      await traced('brutes.createBot', () => prisma.brute.create({
+        data: generateBot(level, name),
+        select: { id: true },
+      }));
+
+      return;
+    } catch (error) {
+      if (!isBruteNameCollision(error) || attempt >= 9) {
+        throw error;
+      }
+    }
+  }
 };

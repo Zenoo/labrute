@@ -29,7 +29,6 @@ import {
   ClanWarType,
   EventStatus,
   FightModifier,
-  InventoryItemType,
   LogType, Prisma, PrismaClient, TournamentType,
 } from '@labrute/prisma';
 import dayjs from 'dayjs';
@@ -46,10 +45,7 @@ import { cleanupAccountObservations, reportMultipleAccountObservations } from '.
 import { enforceMultipleAccountCases } from './utils/automaticCaseActions.js';
 import { traced } from './utils/trace.js';
 import { computeDailyStats } from './utils/stats/computeDailyStats.js';
-import {
-  adjectives, animals, colors, languages, names, starWars, uniqueNamesGenerator,
-} from 'unique-names-generator';
-import { generateBot } from './utils/brute/generateBot.js';
+import { createBot } from './utils/brute/generateBot.js';
 import { getOpponents } from './utils/brute/getOpponents.js';
 import { increaseStats } from './utils/stats/updateStats.js';
 
@@ -1229,81 +1225,6 @@ const handleTournamentEarnings = async (prisma: PrismaClient) => {
   LOGGER.log(`${dayjs.utc().valueOf() - now}ms to handle ${achievementCount} achievements and ${goldCount} gold earnings`);
 };
 
-const checkNameDuplicates = async (prisma: PrismaClient) => {
-  // Get all brutes with duplicate names (grouped by name) (case insensitive)
-  // not yet tagged for deletion
-  const duplicates: {
-    name: string;
-    count: number;
-    ids: string[];
-  }[] = await prisma.$queryRaw`
-    SELECT "nameLower" AS name, COUNT(*) count, ARRAY_AGG(id ORDER BY "createdAt") ids
-    FROM "Brute"
-    WHERE "deletedAt" IS NULL
-    AND "willBeDeletedAt" IS NULL
-    GROUP BY "nameLower"
-    HAVING COUNT(*) > 1;
-  `;
-
-  if (!duplicates.length) {
-    return;
-  }
-
-  // Get all brute ids (ignore first items)
-  const bruteIds = duplicates.flatMap((duplicate) => duplicate.ids.slice(1));
-
-  // Tag duplicates for deletion
-  await prisma.brute.updateMany({
-    where: {
-      id: {
-        in: bruteIds,
-      },
-    },
-    data: {
-      willBeDeletedAt: dayjs.utc().add(7, 'day').toDate(),
-      deletionReason: BruteDeletionReason.DUPLICATE_NAME,
-    },
-  });
-
-  // Get brutes that already have the name change item
-  const bruteIdsWithItem = await prisma.inventoryItem.findMany({
-    where: {
-      type: InventoryItemType.nameChange,
-      bruteId: {
-        in: bruteIds,
-      },
-    },
-    select: { bruteId: true },
-  });
-
-  // Add 1x name change item to those brutes
-  await prisma.inventoryItem.updateMany({
-    where: {
-      bruteId: { in: bruteIdsWithItem.map((item) => item.bruteId ?? '') },
-      type: InventoryItemType.nameChange,
-    },
-    data: {
-      count: { increment: 1 },
-    },
-  });
-
-  // Get brutes that don't have the name change item
-  const bruteIdsWithoutItem = bruteIds.filter(
-    (id) => !bruteIdsWithItem.some((item) => item.bruteId === id),
-  );
-
-  // Add 1x name change item to those brutes
-  await prisma.inventoryItem.createMany({
-    data: bruteIdsWithoutItem.map((id) => ({
-      bruteId: id,
-      type: InventoryItemType.nameChange,
-      count: 1,
-    })),
-  });
-
-  LOGGER.log(`Tagged ${bruteIds.length} brutes for deletion due to duplicate names`);
-};
-
 const deleteBrutes = async (prisma: PrismaClient) => {
   // Get all brutes tagged for deletion
   const brutes = await prisma.brute.findMany({
@@ -2465,26 +2386,7 @@ const generateBots = async (prisma: PrismaClient) => {
     LOGGER.log(`No opponents found for brute ${brute.name} (level ${brute.level}). Generating bots...`);
 
     for (const levelOffset of [-2, -1, 0, 1, 2]) {
-      let generatedName: string | undefined;
-
-      // Reroll if name already exists
-      while (!generatedName || await traced('dailyJob.checkBotNameExists', () => prisma.brute.count({
-        where: {
-          nameLower: generatedName?.toLowerCase(),
-          deletedAt: null,
-        },
-      })) > 0) {
-        generatedName = uniqueNamesGenerator({
-          dictionaries: [colors, adjectives, animals, names, languages, starWars],
-          style: 'capital',
-          separator: '',
-          length: 2,
-        }).replace(/\s/g, '').substring(0, 16);
-      }
-
-      await traced('dailyJob.createBot', () => prisma.brute.create({
-        data: generateBot(brute.level + levelOffset, generatedName),
-      }));
+      await createBot(prisma, brute.level + levelOffset);
 
       const opponents = await getOpponents(prisma, brute);
 
@@ -2610,10 +2512,6 @@ export const dailyJob = (prisma: PrismaClient) => async () => {
     // Grant bug achievements to all admins who don't have it yet
     await grantBugAchievement(prisma);
     logMemory('After granting bug achievement');
-
-    // Check name duplicates
-    await checkNameDuplicates(prisma);
-    logMemory('After checking name duplicates');
 
     // Memory-cache top 15 brutes for all ranks
     await cacheAllTop15Rankings(prisma);
