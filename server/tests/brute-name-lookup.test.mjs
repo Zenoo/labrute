@@ -92,7 +92,6 @@ test('exact brute name lookups preserve case-insensitivity and treat patterns li
       const owner = await tx.user.create({
         data: {
           id: randomUUID(),
-          connexionToken: randomUUID(),
           name: 'Owner',
           brutes: {
             create: {

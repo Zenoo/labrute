@@ -4,7 +4,6 @@ import {
 } from '@labrute/core';
 import bodyParser from 'body-parser';
 import cookieParser from 'cookie-parser';
-import cors from 'cors';
 import { doubleCsrf } from 'csrf-csrf';
 import schedule from 'node-schedule';
 import { GLOBAL, ServerContext } from './context.js';
@@ -16,6 +15,8 @@ import { readyCheck } from './utils/middlewares/readyCheck.js';
 import { ServerState } from './utils/ServerState.js';
 import { securityCheck } from './utils/middlewares/securityCheck.js';
 import { initEternaltwinEvents } from './controllers/EternaltwinEvents.js';
+import { clearLegacySessionCookies } from './utils/session.js';
+import { browserApiCors } from './utils/middlewares/browserApiCors.js';
 
 export function main(cx: ServerContext) {
   cx.logger.info(`Server started (v${Version})`);
@@ -29,14 +30,15 @@ export function main(cx: ServerContext) {
   // The webhook authenticates independently of the browser and game middleware.
   initEternaltwinEvents(app, cx);
 
+  app.use(browserApiCors(cx.config));
+
   // Cookie parser
   app.use(cookieParser(cx.config.cookieSecret));
 
-  // CORS
-  app.use(cors({
-    origin: cx.config.corsRegex,
-    credentials: true,
-  }));
+  app.use((req, res, next) => {
+    clearLegacySessionCookies(req, res, cx.config.selfUrl.hostname);
+    next();
+  });
 
   // CSRF config
   const {
@@ -60,6 +62,7 @@ export function main(cx: ServerContext) {
   app.get('/api/csrf', (req, res) => {
     const csrfToken = generateToken(req, res);
 
+    res.set('Cache-Control', 'no-store');
     res.json({ csrfToken });
   });
 

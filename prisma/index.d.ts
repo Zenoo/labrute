@@ -6351,7 +6351,6 @@ export namespace Prisma {
     name: string | null
     admin: boolean | null
     moderator: boolean | null
-    connexionToken: string | null
     bruteLimit: number | null
     gold: number | null
     fightSpeed: number | null
@@ -6377,7 +6376,6 @@ export namespace Prisma {
     name: string | null
     admin: boolean | null
     moderator: boolean | null
-    connexionToken: string | null
     bruteLimit: number | null
     gold: number | null
     fightSpeed: number | null
@@ -6403,7 +6401,6 @@ export namespace Prisma {
     name: number
     admin: number
     moderator: number
-    connexionToken: number
     bruteLimit: number
     gold: number
     fightSpeed: number
@@ -6448,7 +6445,6 @@ export namespace Prisma {
     name?: true
     admin?: true
     moderator?: true
-    connexionToken?: true
     bruteLimit?: true
     gold?: true
     fightSpeed?: true
@@ -6474,7 +6470,6 @@ export namespace Prisma {
     name?: true
     admin?: true
     moderator?: true
-    connexionToken?: true
     bruteLimit?: true
     gold?: true
     fightSpeed?: true
@@ -6500,7 +6495,6 @@ export namespace Prisma {
     name?: true
     admin?: true
     moderator?: true
-    connexionToken?: true
     bruteLimit?: true
     gold?: true
     fightSpeed?: true
@@ -6616,7 +6610,6 @@ export namespace Prisma {
     name: string
     admin: boolean
     moderator: boolean
-    connexionToken: string
     bruteLimit: number
     gold: number
     fightSpeed: number
@@ -6664,7 +6657,6 @@ export namespace Prisma {
     name?: boolean
     admin?: boolean
     moderator?: boolean
-    connexionToken?: boolean
     bruteLimit?: boolean
     gold?: boolean
     fightSpeed?: boolean
@@ -6710,7 +6702,6 @@ export namespace Prisma {
     name?: boolean
     admin?: boolean
     moderator?: boolean
-    connexionToken?: boolean
     bruteLimit?: boolean
     gold?: boolean
     fightSpeed?: boolean
@@ -6740,7 +6731,6 @@ export namespace Prisma {
     name?: boolean
     admin?: boolean
     moderator?: boolean
-    connexionToken?: boolean
     bruteLimit?: boolean
     gold?: boolean
     fightSpeed?: boolean
@@ -6770,7 +6760,6 @@ export namespace Prisma {
     name?: boolean
     admin?: boolean
     moderator?: boolean
-    connexionToken?: boolean
     bruteLimit?: boolean
     gold?: boolean
     fightSpeed?: boolean
@@ -6792,7 +6781,7 @@ export namespace Prisma {
     sharedBrowserId?: boolean
   }
 
-  export type UserOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "appealReference" | "lang" | "name" | "admin" | "moderator" | "connexionToken" | "bruteLimit" | "gold" | "fightSpeed" | "backgroundMusic" | "dinorpgDone" | "ips" | "fingerprints" | "browserIds" | "createdAt" | "bannedAt" | "banReason" | "banAppealCode" | "displayVersusPage" | "alwaysDisplayScrubber" | "displayOpponentDetails" | "transferedBrutesCount" | "termsAccepted" | "lastSeen" | "sharedBrowserId", ExtArgs["result"]["user"]>
+  export type UserOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "appealReference" | "lang" | "name" | "admin" | "moderator" | "bruteLimit" | "gold" | "fightSpeed" | "backgroundMusic" | "dinorpgDone" | "ips" | "fingerprints" | "browserIds" | "createdAt" | "bannedAt" | "banReason" | "banAppealCode" | "displayVersusPage" | "alwaysDisplayScrubber" | "displayOpponentDetails" | "transferedBrutesCount" | "termsAccepted" | "lastSeen" | "sharedBrowserId", ExtArgs["result"]["user"]>
   export type UserInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     accountObservations?: boolean | User$accountObservationsArgs<ExtArgs>
     accountActivitySamples?: boolean | User$accountActivitySamplesArgs<ExtArgs>
@@ -6846,7 +6835,6 @@ export namespace Prisma {
       name: string
       admin: boolean
       moderator: boolean
-      connexionToken: string
       bruteLimit: number
       gold: number
       fightSpeed: number
@@ -7311,7 +7299,6 @@ export namespace Prisma {
     readonly name: FieldRef<"User", 'String'>
     readonly admin: FieldRef<"User", 'Boolean'>
     readonly moderator: FieldRef<"User", 'Boolean'>
-    readonly connexionToken: FieldRef<"User", 'String'>
     readonly bruteLimit: FieldRef<"User", 'Int'>
     readonly gold: FieldRef<"User", 'Int'>
     readonly fightSpeed: FieldRef<"User", 'Int'>
@@ -59715,7 +59702,6 @@ export namespace Prisma {
     name: 'name',
     admin: 'admin',
     moderator: 'moderator',
-    connexionToken: 'connexionToken',
     bruteLimit: 'bruteLimit',
     gold: 'gold',
     fightSpeed: 'fightSpeed',
@@ -60868,7 +60854,6 @@ export namespace Prisma {
     name?: StringFilter<"User"> | string
     admin?: BoolFilter<"User"> | boolean
     moderator?: BoolFilter<"User"> | boolean
-    connexionToken?: UuidFilter<"User"> | string
     bruteLimit?: IntFilter<"User"> | number
     gold?: IntFilter<"User"> | number
     fightSpeed?: IntFilter<"User"> | number
@@ -60913,7 +60898,6 @@ export namespace Prisma {
     name?: SortOrder
     admin?: SortOrder
     moderator?: SortOrder
-    connexionToken?: SortOrder
     bruteLimit?: SortOrder
     gold?: SortOrder
     fightSpeed?: SortOrder
@@ -60961,7 +60945,6 @@ export namespace Prisma {
     name?: StringFilter<"User"> | string
     admin?: BoolFilter<"User"> | boolean
     moderator?: BoolFilter<"User"> | boolean
-    connexionToken?: UuidFilter<"User"> | string
     bruteLimit?: IntFilter<"User"> | number
     gold?: IntFilter<"User"> | number
     fightSpeed?: IntFilter<"User"> | number
@@ -60997,7 +60980,7 @@ export namespace Prisma {
     stats?: UserStatsListRelationFilter
     levelUpStats?: UserLevelUpStatListRelationFilter
     sharedBrowser?: XOR<SharedBrowserNullableScalarRelationFilter, SharedBrowserWhereInput> | null
-  }, "id" | "id" | "appealReference">
+  }, "id" | "id" | "appealReference" | "sessionTokenHash">
 
   export type UserOrderByWithAggregationInput = {
     id?: SortOrder
@@ -61006,7 +60989,6 @@ export namespace Prisma {
     name?: SortOrder
     admin?: SortOrder
     moderator?: SortOrder
-    connexionToken?: SortOrder
     bruteLimit?: SortOrder
     gold?: SortOrder
     fightSpeed?: SortOrder
@@ -61043,7 +61025,6 @@ export namespace Prisma {
     name?: StringWithAggregatesFilter<"User"> | string
     admin?: BoolWithAggregatesFilter<"User"> | boolean
     moderator?: BoolWithAggregatesFilter<"User"> | boolean
-    connexionToken?: UuidWithAggregatesFilter<"User"> | string
     bruteLimit?: IntWithAggregatesFilter<"User"> | number
     gold?: IntWithAggregatesFilter<"User"> | number
     fightSpeed?: IntWithAggregatesFilter<"User"> | number
@@ -64464,7 +64445,6 @@ export namespace Prisma {
     name: string
     admin?: boolean
     moderator?: boolean
-    connexionToken: string
     bruteLimit?: number
     gold?: number
     fightSpeed?: number
@@ -64508,7 +64488,6 @@ export namespace Prisma {
     name: string
     admin?: boolean
     moderator?: boolean
-    connexionToken: string
     bruteLimit?: number
     gold?: number
     fightSpeed?: number
@@ -64552,7 +64531,6 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     admin?: BoolFieldUpdateOperationsInput | boolean
     moderator?: BoolFieldUpdateOperationsInput | boolean
-    connexionToken?: StringFieldUpdateOperationsInput | string
     bruteLimit?: IntFieldUpdateOperationsInput | number
     gold?: IntFieldUpdateOperationsInput | number
     fightSpeed?: IntFieldUpdateOperationsInput | number
@@ -64596,7 +64574,6 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     admin?: BoolFieldUpdateOperationsInput | boolean
     moderator?: BoolFieldUpdateOperationsInput | boolean
-    connexionToken?: StringFieldUpdateOperationsInput | string
     bruteLimit?: IntFieldUpdateOperationsInput | number
     gold?: IntFieldUpdateOperationsInput | number
     fightSpeed?: IntFieldUpdateOperationsInput | number
@@ -64640,7 +64617,6 @@ export namespace Prisma {
     name: string
     admin?: boolean
     moderator?: boolean
-    connexionToken: string
     bruteLimit?: number
     gold?: number
     fightSpeed?: number
@@ -64669,7 +64645,6 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     admin?: BoolFieldUpdateOperationsInput | boolean
     moderator?: BoolFieldUpdateOperationsInput | boolean
-    connexionToken?: StringFieldUpdateOperationsInput | string
     bruteLimit?: IntFieldUpdateOperationsInput | number
     gold?: IntFieldUpdateOperationsInput | number
     fightSpeed?: IntFieldUpdateOperationsInput | number
@@ -64697,7 +64672,6 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     admin?: BoolFieldUpdateOperationsInput | boolean
     moderator?: BoolFieldUpdateOperationsInput | boolean
-    connexionToken?: StringFieldUpdateOperationsInput | string
     bruteLimit?: IntFieldUpdateOperationsInput | number
     gold?: IntFieldUpdateOperationsInput | number
     fightSpeed?: IntFieldUpdateOperationsInput | number
@@ -68597,7 +68571,6 @@ export namespace Prisma {
     name?: SortOrder
     admin?: SortOrder
     moderator?: SortOrder
-    connexionToken?: SortOrder
     bruteLimit?: SortOrder
     gold?: SortOrder
     fightSpeed?: SortOrder
@@ -68633,7 +68606,6 @@ export namespace Prisma {
     name?: SortOrder
     admin?: SortOrder
     moderator?: SortOrder
-    connexionToken?: SortOrder
     bruteLimit?: SortOrder
     gold?: SortOrder
     fightSpeed?: SortOrder
@@ -68659,7 +68631,6 @@ export namespace Prisma {
     name?: SortOrder
     admin?: SortOrder
     moderator?: SortOrder
-    connexionToken?: SortOrder
     bruteLimit?: SortOrder
     gold?: SortOrder
     fightSpeed?: SortOrder
@@ -77403,7 +77374,6 @@ export namespace Prisma {
     name: string
     admin?: boolean
     moderator?: boolean
-    connexionToken: string
     bruteLimit?: number
     gold?: number
     fightSpeed?: number
@@ -77446,7 +77416,6 @@ export namespace Prisma {
     name: string
     admin?: boolean
     moderator?: boolean
-    connexionToken: string
     bruteLimit?: number
     gold?: number
     fightSpeed?: number
@@ -77505,7 +77474,6 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     admin?: BoolFieldUpdateOperationsInput | boolean
     moderator?: BoolFieldUpdateOperationsInput | boolean
-    connexionToken?: StringFieldUpdateOperationsInput | string
     bruteLimit?: IntFieldUpdateOperationsInput | number
     gold?: IntFieldUpdateOperationsInput | number
     fightSpeed?: IntFieldUpdateOperationsInput | number
@@ -77548,7 +77516,6 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     admin?: BoolFieldUpdateOperationsInput | boolean
     moderator?: BoolFieldUpdateOperationsInput | boolean
-    connexionToken?: StringFieldUpdateOperationsInput | string
     bruteLimit?: IntFieldUpdateOperationsInput | number
     gold?: IntFieldUpdateOperationsInput | number
     fightSpeed?: IntFieldUpdateOperationsInput | number
@@ -77591,7 +77558,6 @@ export namespace Prisma {
     name: string
     admin?: boolean
     moderator?: boolean
-    connexionToken: string
     bruteLimit?: number
     gold?: number
     fightSpeed?: number
@@ -77634,7 +77600,6 @@ export namespace Prisma {
     name: string
     admin?: boolean
     moderator?: boolean
-    connexionToken: string
     bruteLimit?: number
     gold?: number
     fightSpeed?: number
@@ -77693,7 +77658,6 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     admin?: BoolFieldUpdateOperationsInput | boolean
     moderator?: BoolFieldUpdateOperationsInput | boolean
-    connexionToken?: StringFieldUpdateOperationsInput | string
     bruteLimit?: IntFieldUpdateOperationsInput | number
     gold?: IntFieldUpdateOperationsInput | number
     fightSpeed?: IntFieldUpdateOperationsInput | number
@@ -77736,7 +77700,6 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     admin?: BoolFieldUpdateOperationsInput | boolean
     moderator?: BoolFieldUpdateOperationsInput | boolean
-    connexionToken?: StringFieldUpdateOperationsInput | string
     bruteLimit?: IntFieldUpdateOperationsInput | number
     gold?: IntFieldUpdateOperationsInput | number
     fightSpeed?: IntFieldUpdateOperationsInput | number
@@ -77779,7 +77742,6 @@ export namespace Prisma {
     name: string
     admin?: boolean
     moderator?: boolean
-    connexionToken: string
     bruteLimit?: number
     gold?: number
     fightSpeed?: number
@@ -77822,7 +77784,6 @@ export namespace Prisma {
     name: string
     admin?: boolean
     moderator?: boolean
-    connexionToken: string
     bruteLimit?: number
     gold?: number
     fightSpeed?: number
@@ -78060,7 +78021,6 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     admin?: BoolFieldUpdateOperationsInput | boolean
     moderator?: BoolFieldUpdateOperationsInput | boolean
-    connexionToken?: StringFieldUpdateOperationsInput | string
     bruteLimit?: IntFieldUpdateOperationsInput | number
     gold?: IntFieldUpdateOperationsInput | number
     fightSpeed?: IntFieldUpdateOperationsInput | number
@@ -78103,7 +78063,6 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     admin?: BoolFieldUpdateOperationsInput | boolean
     moderator?: BoolFieldUpdateOperationsInput | boolean
-    connexionToken?: StringFieldUpdateOperationsInput | string
     bruteLimit?: IntFieldUpdateOperationsInput | number
     gold?: IntFieldUpdateOperationsInput | number
     fightSpeed?: IntFieldUpdateOperationsInput | number
@@ -78331,7 +78290,6 @@ export namespace Prisma {
     name: string
     admin?: boolean
     moderator?: boolean
-    connexionToken: string
     bruteLimit?: number
     gold?: number
     fightSpeed?: number
@@ -78374,7 +78332,6 @@ export namespace Prisma {
     name: string
     admin?: boolean
     moderator?: boolean
-    connexionToken: string
     bruteLimit?: number
     gold?: number
     fightSpeed?: number
@@ -79710,7 +79667,6 @@ export namespace Prisma {
     name: string
     admin?: boolean
     moderator?: boolean
-    connexionToken: string
     bruteLimit?: number
     gold?: number
     fightSpeed?: number
@@ -79753,7 +79709,6 @@ export namespace Prisma {
     name: string
     admin?: boolean
     moderator?: boolean
-    connexionToken: string
     bruteLimit?: number
     gold?: number
     fightSpeed?: number
@@ -80079,7 +80034,6 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     admin?: BoolFieldUpdateOperationsInput | boolean
     moderator?: BoolFieldUpdateOperationsInput | boolean
-    connexionToken?: StringFieldUpdateOperationsInput | string
     bruteLimit?: IntFieldUpdateOperationsInput | number
     gold?: IntFieldUpdateOperationsInput | number
     fightSpeed?: IntFieldUpdateOperationsInput | number
@@ -80122,7 +80076,6 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     admin?: BoolFieldUpdateOperationsInput | boolean
     moderator?: BoolFieldUpdateOperationsInput | boolean
-    connexionToken?: StringFieldUpdateOperationsInput | string
     bruteLimit?: IntFieldUpdateOperationsInput | number
     gold?: IntFieldUpdateOperationsInput | number
     fightSpeed?: IntFieldUpdateOperationsInput | number
@@ -80910,7 +80863,6 @@ export namespace Prisma {
     name?: StringFilter<"User"> | string
     admin?: BoolFilter<"User"> | boolean
     moderator?: BoolFilter<"User"> | boolean
-    connexionToken?: UuidFilter<"User"> | string
     bruteLimit?: IntFilter<"User"> | number
     gold?: IntFilter<"User"> | number
     fightSpeed?: IntFilter<"User"> | number
@@ -82350,7 +82302,6 @@ export namespace Prisma {
     name: string
     admin?: boolean
     moderator?: boolean
-    connexionToken: string
     bruteLimit?: number
     gold?: number
     fightSpeed?: number
@@ -82393,7 +82344,6 @@ export namespace Prisma {
     name: string
     admin?: boolean
     moderator?: boolean
-    connexionToken: string
     bruteLimit?: number
     gold?: number
     fightSpeed?: number
@@ -84605,7 +84555,6 @@ export namespace Prisma {
     name: string
     admin?: boolean
     moderator?: boolean
-    connexionToken: string
     bruteLimit?: number
     gold?: number
     fightSpeed?: number
@@ -84648,7 +84597,6 @@ export namespace Prisma {
     name: string
     admin?: boolean
     moderator?: boolean
-    connexionToken: string
     bruteLimit?: number
     gold?: number
     fightSpeed?: number
@@ -84707,7 +84655,6 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     admin?: BoolFieldUpdateOperationsInput | boolean
     moderator?: BoolFieldUpdateOperationsInput | boolean
-    connexionToken?: StringFieldUpdateOperationsInput | string
     bruteLimit?: IntFieldUpdateOperationsInput | number
     gold?: IntFieldUpdateOperationsInput | number
     fightSpeed?: IntFieldUpdateOperationsInput | number
@@ -84750,7 +84697,6 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     admin?: BoolFieldUpdateOperationsInput | boolean
     moderator?: BoolFieldUpdateOperationsInput | boolean
-    connexionToken?: StringFieldUpdateOperationsInput | string
     bruteLimit?: IntFieldUpdateOperationsInput | number
     gold?: IntFieldUpdateOperationsInput | number
     fightSpeed?: IntFieldUpdateOperationsInput | number
@@ -85700,7 +85646,6 @@ export namespace Prisma {
     name: string
     admin?: boolean
     moderator?: boolean
-    connexionToken: string
     bruteLimit?: number
     gold?: number
     fightSpeed?: number
@@ -85743,7 +85688,6 @@ export namespace Prisma {
     name: string
     admin?: boolean
     moderator?: boolean
-    connexionToken: string
     bruteLimit?: number
     gold?: number
     fightSpeed?: number
@@ -85987,7 +85931,6 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     admin?: BoolFieldUpdateOperationsInput | boolean
     moderator?: BoolFieldUpdateOperationsInput | boolean
-    connexionToken?: StringFieldUpdateOperationsInput | string
     bruteLimit?: IntFieldUpdateOperationsInput | number
     gold?: IntFieldUpdateOperationsInput | number
     fightSpeed?: IntFieldUpdateOperationsInput | number
@@ -86030,7 +85973,6 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     admin?: BoolFieldUpdateOperationsInput | boolean
     moderator?: BoolFieldUpdateOperationsInput | boolean
-    connexionToken?: StringFieldUpdateOperationsInput | string
     bruteLimit?: IntFieldUpdateOperationsInput | number
     gold?: IntFieldUpdateOperationsInput | number
     fightSpeed?: IntFieldUpdateOperationsInput | number
@@ -86252,7 +86194,6 @@ export namespace Prisma {
     name: string
     admin?: boolean
     moderator?: boolean
-    connexionToken: string
     bruteLimit?: number
     gold?: number
     fightSpeed?: number
@@ -86295,7 +86236,6 @@ export namespace Prisma {
     name: string
     admin?: boolean
     moderator?: boolean
-    connexionToken: string
     bruteLimit?: number
     gold?: number
     fightSpeed?: number
@@ -86343,7 +86283,6 @@ export namespace Prisma {
     name: string
     admin?: boolean
     moderator?: boolean
-    connexionToken: string
     bruteLimit?: number
     gold?: number
     fightSpeed?: number
@@ -86386,7 +86325,6 @@ export namespace Prisma {
     name: string
     admin?: boolean
     moderator?: boolean
-    connexionToken: string
     bruteLimit?: number
     gold?: number
     fightSpeed?: number
@@ -86646,7 +86584,6 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     admin?: BoolFieldUpdateOperationsInput | boolean
     moderator?: BoolFieldUpdateOperationsInput | boolean
-    connexionToken?: StringFieldUpdateOperationsInput | string
     bruteLimit?: IntFieldUpdateOperationsInput | number
     gold?: IntFieldUpdateOperationsInput | number
     fightSpeed?: IntFieldUpdateOperationsInput | number
@@ -86689,7 +86626,6 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     admin?: BoolFieldUpdateOperationsInput | boolean
     moderator?: BoolFieldUpdateOperationsInput | boolean
-    connexionToken?: StringFieldUpdateOperationsInput | string
     bruteLimit?: IntFieldUpdateOperationsInput | number
     gold?: IntFieldUpdateOperationsInput | number
     fightSpeed?: IntFieldUpdateOperationsInput | number
@@ -86732,7 +86668,6 @@ export namespace Prisma {
     name: string
     admin?: boolean
     moderator?: boolean
-    connexionToken: string
     bruteLimit?: number
     gold?: number
     fightSpeed?: number
@@ -86775,7 +86710,6 @@ export namespace Prisma {
     name: string
     admin?: boolean
     moderator?: boolean
-    connexionToken: string
     bruteLimit?: number
     gold?: number
     fightSpeed?: number
@@ -86903,7 +86837,6 @@ export namespace Prisma {
     name: string
     admin?: boolean
     moderator?: boolean
-    connexionToken: string
     bruteLimit?: number
     gold?: number
     fightSpeed?: number
@@ -86946,7 +86879,6 @@ export namespace Prisma {
     name: string
     admin?: boolean
     moderator?: boolean
-    connexionToken: string
     bruteLimit?: number
     gold?: number
     fightSpeed?: number
@@ -87030,7 +86962,6 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     admin?: BoolFieldUpdateOperationsInput | boolean
     moderator?: BoolFieldUpdateOperationsInput | boolean
-    connexionToken?: StringFieldUpdateOperationsInput | string
     bruteLimit?: IntFieldUpdateOperationsInput | number
     gold?: IntFieldUpdateOperationsInput | number
     fightSpeed?: IntFieldUpdateOperationsInput | number
@@ -87073,7 +87004,6 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     admin?: BoolFieldUpdateOperationsInput | boolean
     moderator?: BoolFieldUpdateOperationsInput | boolean
-    connexionToken?: StringFieldUpdateOperationsInput | string
     bruteLimit?: IntFieldUpdateOperationsInput | number
     gold?: IntFieldUpdateOperationsInput | number
     fightSpeed?: IntFieldUpdateOperationsInput | number
@@ -91009,7 +90939,6 @@ export namespace Prisma {
     name: string
     admin?: boolean
     moderator?: boolean
-    connexionToken: string
     bruteLimit?: number
     gold?: number
     fightSpeed?: number
@@ -91052,7 +90981,6 @@ export namespace Prisma {
     name: string
     admin?: boolean
     moderator?: boolean
-    connexionToken: string
     bruteLimit?: number
     gold?: number
     fightSpeed?: number
@@ -91296,7 +91224,6 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     admin?: BoolFieldUpdateOperationsInput | boolean
     moderator?: BoolFieldUpdateOperationsInput | boolean
-    connexionToken?: StringFieldUpdateOperationsInput | string
     bruteLimit?: IntFieldUpdateOperationsInput | number
     gold?: IntFieldUpdateOperationsInput | number
     fightSpeed?: IntFieldUpdateOperationsInput | number
@@ -91339,7 +91266,6 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     admin?: BoolFieldUpdateOperationsInput | boolean
     moderator?: BoolFieldUpdateOperationsInput | boolean
-    connexionToken?: StringFieldUpdateOperationsInput | string
     bruteLimit?: IntFieldUpdateOperationsInput | number
     gold?: IntFieldUpdateOperationsInput | number
     fightSpeed?: IntFieldUpdateOperationsInput | number
@@ -91998,7 +91924,6 @@ export namespace Prisma {
     name: string
     admin?: boolean
     moderator?: boolean
-    connexionToken: string
     bruteLimit?: number
     gold?: number
     fightSpeed?: number
@@ -92041,7 +91966,6 @@ export namespace Prisma {
     name: string
     admin?: boolean
     moderator?: boolean
-    connexionToken: string
     bruteLimit?: number
     gold?: number
     fightSpeed?: number
@@ -92100,7 +92024,6 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     admin?: BoolFieldUpdateOperationsInput | boolean
     moderator?: BoolFieldUpdateOperationsInput | boolean
-    connexionToken?: StringFieldUpdateOperationsInput | string
     bruteLimit?: IntFieldUpdateOperationsInput | number
     gold?: IntFieldUpdateOperationsInput | number
     fightSpeed?: IntFieldUpdateOperationsInput | number
@@ -92143,7 +92066,6 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     admin?: BoolFieldUpdateOperationsInput | boolean
     moderator?: BoolFieldUpdateOperationsInput | boolean
-    connexionToken?: StringFieldUpdateOperationsInput | string
     bruteLimit?: IntFieldUpdateOperationsInput | number
     gold?: IntFieldUpdateOperationsInput | number
     fightSpeed?: IntFieldUpdateOperationsInput | number
@@ -92482,7 +92404,6 @@ export namespace Prisma {
     name: string
     admin?: boolean
     moderator?: boolean
-    connexionToken: string
     bruteLimit?: number
     gold?: number
     fightSpeed?: number
@@ -92525,7 +92446,6 @@ export namespace Prisma {
     name: string
     admin?: boolean
     moderator?: boolean
-    connexionToken: string
     bruteLimit?: number
     gold?: number
     fightSpeed?: number
@@ -92584,7 +92504,6 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     admin?: BoolFieldUpdateOperationsInput | boolean
     moderator?: BoolFieldUpdateOperationsInput | boolean
-    connexionToken?: StringFieldUpdateOperationsInput | string
     bruteLimit?: IntFieldUpdateOperationsInput | number
     gold?: IntFieldUpdateOperationsInput | number
     fightSpeed?: IntFieldUpdateOperationsInput | number
@@ -92627,7 +92546,6 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     admin?: BoolFieldUpdateOperationsInput | boolean
     moderator?: BoolFieldUpdateOperationsInput | boolean
-    connexionToken?: StringFieldUpdateOperationsInput | string
     bruteLimit?: IntFieldUpdateOperationsInput | number
     gold?: IntFieldUpdateOperationsInput | number
     fightSpeed?: IntFieldUpdateOperationsInput | number
@@ -93034,7 +92952,6 @@ export namespace Prisma {
     name: string
     admin?: boolean
     moderator?: boolean
-    connexionToken: string
     bruteLimit?: number
     gold?: number
     fightSpeed?: number
@@ -93077,7 +92994,6 @@ export namespace Prisma {
     name: string
     admin?: boolean
     moderator?: boolean
-    connexionToken: string
     bruteLimit?: number
     gold?: number
     fightSpeed?: number
@@ -93136,7 +93052,6 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     admin?: BoolFieldUpdateOperationsInput | boolean
     moderator?: BoolFieldUpdateOperationsInput | boolean
-    connexionToken?: StringFieldUpdateOperationsInput | string
     bruteLimit?: IntFieldUpdateOperationsInput | number
     gold?: IntFieldUpdateOperationsInput | number
     fightSpeed?: IntFieldUpdateOperationsInput | number
@@ -93179,7 +93094,6 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     admin?: BoolFieldUpdateOperationsInput | boolean
     moderator?: BoolFieldUpdateOperationsInput | boolean
-    connexionToken?: StringFieldUpdateOperationsInput | string
     bruteLimit?: IntFieldUpdateOperationsInput | number
     gold?: IntFieldUpdateOperationsInput | number
     fightSpeed?: IntFieldUpdateOperationsInput | number
@@ -96022,7 +95936,6 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     admin?: BoolFieldUpdateOperationsInput | boolean
     moderator?: BoolFieldUpdateOperationsInput | boolean
-    connexionToken?: StringFieldUpdateOperationsInput | string
     bruteLimit?: IntFieldUpdateOperationsInput | number
     gold?: IntFieldUpdateOperationsInput | number
     fightSpeed?: IntFieldUpdateOperationsInput | number
@@ -96065,7 +95978,6 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     admin?: BoolFieldUpdateOperationsInput | boolean
     moderator?: BoolFieldUpdateOperationsInput | boolean
-    connexionToken?: StringFieldUpdateOperationsInput | string
     bruteLimit?: IntFieldUpdateOperationsInput | number
     gold?: IntFieldUpdateOperationsInput | number
     fightSpeed?: IntFieldUpdateOperationsInput | number
@@ -96108,7 +96020,6 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     admin?: BoolFieldUpdateOperationsInput | boolean
     moderator?: BoolFieldUpdateOperationsInput | boolean
-    connexionToken?: StringFieldUpdateOperationsInput | string
     bruteLimit?: IntFieldUpdateOperationsInput | number
     gold?: IntFieldUpdateOperationsInput | number
     fightSpeed?: IntFieldUpdateOperationsInput | number
@@ -96395,7 +96306,6 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     admin?: BoolFieldUpdateOperationsInput | boolean
     moderator?: BoolFieldUpdateOperationsInput | boolean
-    connexionToken?: StringFieldUpdateOperationsInput | string
     bruteLimit?: IntFieldUpdateOperationsInput | number
     gold?: IntFieldUpdateOperationsInput | number
     fightSpeed?: IntFieldUpdateOperationsInput | number
@@ -96438,7 +96348,6 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     admin?: BoolFieldUpdateOperationsInput | boolean
     moderator?: BoolFieldUpdateOperationsInput | boolean
-    connexionToken?: StringFieldUpdateOperationsInput | string
     bruteLimit?: IntFieldUpdateOperationsInput | number
     gold?: IntFieldUpdateOperationsInput | number
     fightSpeed?: IntFieldUpdateOperationsInput | number
@@ -96481,7 +96390,6 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     admin?: BoolFieldUpdateOperationsInput | boolean
     moderator?: BoolFieldUpdateOperationsInput | boolean
-    connexionToken?: StringFieldUpdateOperationsInput | string
     bruteLimit?: IntFieldUpdateOperationsInput | number
     gold?: IntFieldUpdateOperationsInput | number
     fightSpeed?: IntFieldUpdateOperationsInput | number
@@ -96873,7 +96781,6 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     admin?: BoolFieldUpdateOperationsInput | boolean
     moderator?: BoolFieldUpdateOperationsInput | boolean
-    connexionToken?: StringFieldUpdateOperationsInput | string
     bruteLimit?: IntFieldUpdateOperationsInput | number
     gold?: IntFieldUpdateOperationsInput | number
     fightSpeed?: IntFieldUpdateOperationsInput | number
@@ -96916,7 +96823,6 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     admin?: BoolFieldUpdateOperationsInput | boolean
     moderator?: BoolFieldUpdateOperationsInput | boolean
-    connexionToken?: StringFieldUpdateOperationsInput | string
     bruteLimit?: IntFieldUpdateOperationsInput | number
     gold?: IntFieldUpdateOperationsInput | number
     fightSpeed?: IntFieldUpdateOperationsInput | number
@@ -96959,7 +96865,6 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     admin?: BoolFieldUpdateOperationsInput | boolean
     moderator?: BoolFieldUpdateOperationsInput | boolean
-    connexionToken?: StringFieldUpdateOperationsInput | string
     bruteLimit?: IntFieldUpdateOperationsInput | number
     gold?: IntFieldUpdateOperationsInput | number
     fightSpeed?: IntFieldUpdateOperationsInput | number
@@ -96988,7 +96893,6 @@ export namespace Prisma {
     name: string
     admin?: boolean
     moderator?: boolean
-    connexionToken: string
     bruteLimit?: number
     gold?: number
     fightSpeed?: number
@@ -97023,7 +96927,6 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     admin?: BoolFieldUpdateOperationsInput | boolean
     moderator?: BoolFieldUpdateOperationsInput | boolean
-    connexionToken?: StringFieldUpdateOperationsInput | string
     bruteLimit?: IntFieldUpdateOperationsInput | number
     gold?: IntFieldUpdateOperationsInput | number
     fightSpeed?: IntFieldUpdateOperationsInput | number
@@ -97066,7 +96969,6 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     admin?: BoolFieldUpdateOperationsInput | boolean
     moderator?: BoolFieldUpdateOperationsInput | boolean
-    connexionToken?: StringFieldUpdateOperationsInput | string
     bruteLimit?: IntFieldUpdateOperationsInput | number
     gold?: IntFieldUpdateOperationsInput | number
     fightSpeed?: IntFieldUpdateOperationsInput | number
@@ -97109,7 +97011,6 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     admin?: BoolFieldUpdateOperationsInput | boolean
     moderator?: BoolFieldUpdateOperationsInput | boolean
-    connexionToken?: StringFieldUpdateOperationsInput | string
     bruteLimit?: IntFieldUpdateOperationsInput | number
     gold?: IntFieldUpdateOperationsInput | number
     fightSpeed?: IntFieldUpdateOperationsInput | number

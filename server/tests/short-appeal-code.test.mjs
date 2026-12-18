@@ -85,7 +85,6 @@ test('each account has a unique stable reference resolving its current case or u
     data: {
       id: randomUUID(),
       name: 'First appeal',
-      connexionToken: randomUUID(),
       bannedAt: new Date(),
       banAppealCode: firstCase,
     },
@@ -95,7 +94,6 @@ test('each account has a unique stable reference resolving its current case or u
     data: {
       id: randomUUID(),
       name: 'Second appeal',
-      connexionToken: randomUUID(),
       bannedAt: new Date(),
       banAppealCode: firstCase,
     },
@@ -107,7 +105,6 @@ test('each account has a unique stable reference resolving its current case or u
     data: {
       id: randomUUID(),
       name: 'Duplicate reference',
-      connexionToken: randomUUID(),
       appealReference: first.appealReference,
     },
   }), (error) => error.code === 'P2002');

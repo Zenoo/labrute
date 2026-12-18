@@ -210,8 +210,6 @@ export const GlobalTournamentXpReward = 1;
 
 export const DEFAULT_LANGUAGE = Lang.en;
 
-export const USER_COOKIE = 'x-brute-user';
-export const TOKEN_COOKIE = 'x-brute-token';
 export const CSRF_COOKIE_NAME = 'csrfToken';
 export const CSRF_TOKEN_MAX_AGE = 7 * 24 * 60 * 60 * 1000; // 7 days in milliseconds
 

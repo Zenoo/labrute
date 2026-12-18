@@ -45,6 +45,9 @@ import type { Request, Response } from 'express';
 import fetch from 'node-fetch';
 import { DISCORD, GLOBAL } from '../context.js';
 import { dailyJob } from '../dailyJob.js';
+import {
+  clearSessionCookie, revokeAccountSession, revokeSession,
+} from '../utils/session.js';
 import { ServerState } from '../utils/ServerState.js';
 import { auth } from '../utils/auth.js';
 import { createUserLog } from '../utils/createUserLog.js';
@@ -224,6 +227,8 @@ export const Users = {
 
         await recordAccountObservation(prisma, authResult.id, req);
       } catch (_error) {
+        await revokeSession(prisma, req, res);
+
         res.send({
           modifiers: await ServerState.getModifiers(prisma),
           currentEvent: await ServerState.getCurrentEvent(prisma),
@@ -811,9 +816,6 @@ export const Users = {
     req: Request<{ userId: string }>,
     res: Response<boolean>,
   ) => {
-    // Disable CORS
-    res.header('Access-Control-Allow-Origin', '*');
-
     try {
       if (!req.params.userId) {
         throw new MissingElementError('No user ID provided');
@@ -1167,13 +1169,14 @@ export const Users = {
     res: Response,
   ) => {
     try {
-      const user = await auth(prisma, req);
+      const userId = await revokeSession(prisma, req, res);
 
-      // Disconnect log
-      createUserLog(prisma, {
-        type: UserLogType.DISCONNECT,
-        userId: user.id,
-      });
+      if (userId) {
+        createUserLog(prisma, {
+          type: UserLogType.DISCONNECT,
+          userId,
+        });
+      }
 
       res.send({ message: 'Disconnected' });
     } catch (error) {
@@ -1230,18 +1233,26 @@ export const Users = {
       await deleteBrutes(prisma, user.brutes);
 
       // Delete account (soft delete)
-      await traced('users.deleteAccount.updateUser', () => prisma.user.update({
-        where: { id: user.id },
-        data: {
-          bannedAt: new Date(),
-          banReason: 'account_deleted',
-        },
+      await traced('users.deleteAccount.revokeAccess', () => prisma.$transaction(async (tx) => {
+        await tx.user.update({
+          where: { id: user.id },
+          data: {
+            bannedAt: new Date(),
+            banReason: 'account_deleted',
+          },
+        });
+
+        await revokeAccountSession(tx, user.id);
       }));
 
       createUserLog(prisma, {
         type: UserLogType.DELETED,
         userId: user.id,
       });
+
+      if (user.id === authed.id) {
+        clearSessionCookie(res);
+      }
 
       res.send({ success: true });
     } catch (error) {

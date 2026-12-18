@@ -26,7 +26,7 @@ its own type-check configuration and Vite build. Database source is
    alert, confirmation, theme, localization, and Helmet providers around routing.
 2. [routes.tsx](../../client/src/routes.tsx) selects views/layouts. Views use `useServer` and the typed
    [Server facade](../../client/src/utils/Server.ts).
-3. [Fetch](../../client/src/utils/Fetch.ts) sends credentials plus authorization, CSRF, fingerprint,
+3. [Fetch](../../client/src/utils/Fetch.ts) sends cookies plus CSRF, fingerprint,
    language, version, and predictable headers. It fetches/caches CSRF tokens and retries a CSRF
    rejection once. `useServer` gates calls on fingerprint readiness.
 4. [Server main](../../server/src/main.ts) loads environment-only telemetry configuration, installs
@@ -44,7 +44,7 @@ its own type-check configuration and Vite build. Database source is
 For a rejected request, inspect the response body/status, CSRF state, fingerprint readiness, version
 header, server readiness, then controller permissions. Do not bypass middleware to fix a caller bug.
 Readiness failures return the unusual status `999`; the client redirects to the generation page.
-Request locks are in-process per method/path/user, not a replacement for database consistency.
+Request locks are in-process per method, path and session.
 
 ## Server context, jobs, and observability
 
@@ -69,7 +69,7 @@ production operations; they do not make starting the backend read-only.
 
 | Domain               | Main data/rules                                                           | Important relationships                                                                        |
 | -------------------- | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| User/auth            | `User`, `UserLog`, ban/fingerprint/browser models                         | Eternaltwin OAuth, connection tokens, role checks, brutes, preferences                         |
+| User/auth            | `User`, `UserLog`, ban/fingerprint/browser models                         | Eternaltwin OAuth, LaBrute sessions, role checks, brutes, preferences                           |
 | Brute/progression    | `Brute`, starting stats, colors, `DestinyChoice`, inventory               | User ownership, master/pupils, deletion flags, event membership, clan membership               |
 | Perks and balance    | core `brute/skills.ts`, `weapons.ts`, `pets.ts`, `applySkillModifiers.ts` | Schema names map to numeric runtime IDs; tiered definitions affect simulation and presentation |
 | Calculated stats     | core `brute/calculatedBrute.ts`, `chaos.ts`, temporary perks              | Raw persisted perks differ from derived tier counts and modifier-dependent values              |

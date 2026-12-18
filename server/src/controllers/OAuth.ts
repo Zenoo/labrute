@@ -32,6 +32,7 @@ import {
 import { recordAccountObservation } from '../utils/accountObservations.js';
 import { getClientIp } from '../utils/clientIp.js';
 import { bannedAccountMessage } from '../utils/user/bannedAccountMessage.js';
+import { issueSession } from '../utils/session.js';
 
 export class OAuth {
   #oauthClient: RfcOauthClient;
@@ -53,9 +54,6 @@ export class OAuth {
   }
 
   public redirect(_req: Request, res: Response) {
-    // Disable CORS
-    res.header('Access-Control-Allow-Origin', '*');
-
     try {
       res.send({
         url: this.#oauthClient.getAuthorizationUri('base', ''),
@@ -69,9 +67,6 @@ export class OAuth {
     req: Request<never, never, OAuthTokenRequest>,
     res: Response<UsersAuthenticateResponse>,
   ) {
-    // Disable CORS
-    res.header('Access-Control-Allow-Origin', '*');
-
     let oauthUserId: string | undefined;
 
     try {
@@ -93,11 +88,19 @@ export class OAuth {
         throw new ForbiddenError('Invalid predictable headers');
       }
 
-      // ETwin Token
-      const token = await this.#oauthClient.getAccessToken(req.body.code);
+      // Keep provider response details out of errors sent back to the browser.
+      const self = await this.#oauthClient.getAccessToken(req.body.code)
+        .then(({ accessToken }) => this.#eternaltwinClient.getAuthSelf({ auth: accessToken }))
+        .catch((error: unknown) => {
+          if (error instanceof GetAccessTokenError && (
+            error.eternaltwin?.code === ErrorCode.OauthCodeTimeError
+            || error.eternaltwin?.code === ErrorCode.OauthCodeFormatError
+          )) {
+            throw new ExpectedError('Invalid or expired OAuth code');
+          }
 
-      // ETWin User
-      const self = await this.#eternaltwinClient.getAuthSelf({ auth: token.accessToken });
+          throw new Error('Eternaltwin OAuth exchange failed');
+        });
 
       if (self.type !== AuthType.AccessToken) {
         throw new Error('Invalid auth type');
@@ -141,12 +144,10 @@ export class OAuth {
             bannedAt: null,
           },
           update: {
-            connexionToken: token.accessToken,
             name: etwinUser.displayName.current.value,
           },
           create: {
             id: etwinUser.id,
-            connexionToken: token.accessToken,
             name: etwinUser.displayName.current.value,
             fingerprints: [fingerprint],
             // 5 free favorite fights
@@ -188,7 +189,6 @@ export class OAuth {
                   bannedAt: null,
                 },
                 data: {
-                  connexionToken: token.accessToken,
                   name: etwinUser.displayName.current.value,
                 },
                 include: {
@@ -235,6 +235,11 @@ export class OAuth {
 
       await recordAccountObservation(this.#prisma, user.id, req);
 
+      const modifiers = await ServerState.getModifiers(this.#prisma);
+      const currentEvent = await ServerState.getCurrentEvent(this.#prisma);
+
+      await issueSession(this.#prisma, req, res, user.id, browserId);
+
       // Connect log
       createUserLog(this.#prisma, {
         type: UserLogType.CONNECT,
@@ -243,8 +248,8 @@ export class OAuth {
 
       res.send({
         user,
-        modifiers: await ServerState.getModifiers(this.#prisma),
-        currentEvent: await ServerState.getCurrentEvent(this.#prisma),
+        modifiers,
+        currentEvent,
         version: Version,
       });
     } catch (error: unknown) {
@@ -274,21 +279,7 @@ export class OAuth {
         }
       }
 
-      if (error instanceof GetAccessTokenError) {
-        switch (error?.eternaltwin?.code) {
-          case ErrorCode.OauthCodeTimeError:
-          case ErrorCode.OauthCodeFormatError:
-            // Skip logging the error when the token is expired or the format
-            // is invalid. This can happen if an old token is reused. This
-            // usually happens when the JS redirects fails and the original
-            // URL with the token remains in the browser history.
-            break;
-          default:
-            sendError(res, error);
-        }
-      } else {
-        sendError(res, error);
-      }
+      sendError(res, error);
     }
   }
 }

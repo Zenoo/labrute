@@ -68,7 +68,6 @@ const user = (options = {}) => db.user.create({
   data: {
     id: randomUUID(),
     name: 'Account ' + randomUUID().slice(0, 8),
-    connexionToken: randomUUID(),
     ...options,
   },
 });

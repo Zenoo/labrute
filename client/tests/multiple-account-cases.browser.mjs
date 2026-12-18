@@ -41,7 +41,7 @@ const fixture = window.__fixture = { requests: [], errors: [], reviews: [], User
       securityHistory:legacy ? [] : [{id:'audit',action:'ban',actorId:'staff',
       createdAt:new Date(new Date(time).getTime()+11).toISOString(),
       reason:'Current ban explanation'}],user:{id,name:'Profile case account',lang:'en',
-      appealReference:'0123456789ABCDEF',admin:false,moderator:false,connexionToken:'test',bruteLimit:3,gold:0,fightSpeed:1,
+      appealReference:'0123456789ABCDEF',admin:false,moderator:false,bruteLimit:3,gold:0,fightSpeed:1,
       backgroundMusic:true,dinorpgDone:null,createdAt:time,lastSeen:time,bannedAt:time,
       banAppealCode:legacy ? null : cases.find(c => c.signal === 'manual')?.appealCode,
       banReason:'multipleAccounts',brutes:[],achievements:[],displayVersusPage:false,

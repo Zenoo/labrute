@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {
   after, before, mock, test,
 } from 'node:test';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import i18next from 'i18next';
 import { Prisma, PrismaClient } from '@labrute/prisma';
 import { AuthType } from '@eternaltwin/core/auth/auth-type';
@@ -19,6 +19,7 @@ let fingerprintBanned = false;
 let browserBanned = false;
 const bans = [];
 let exchanges = 0;
+let identityError;
 const checkedIps = [];
 const accessToken = '44444444-4444-4444-8444-444444444444';
 
@@ -29,7 +30,10 @@ mock.module('../lib/context.js', {
       log() {},
       error() {},
     },
-    DISCORD: () => ({ logObject: async () => {} }),
+    DISCORD: () => ({
+      logObject: async () => {},
+      sendError() {},
+    }),
   },
 });
 mock.module('@eternaltwin/oauth-client-http/rfc-oauth-client', {
@@ -48,6 +52,10 @@ mock.module('@eternaltwin/client-node', {
   namedExports: {
     EternaltwinNodeClient: class {
       async getAuthSelf() {
+        if (identityError) {
+          throw identityError;
+        }
+
         return {
           type: AuthType.AccessToken,
           user: {
@@ -74,15 +82,27 @@ mock.module('../lib/utils/ServerState.js', {
     },
   },
 });
-mock.module('../lib/utils/createUserLog.js', { namedExports: { createUserLog() {} } });
+mock.module('../lib/utils/createUserLog.js', {
+  namedExports: {
+    createUserLog() {},
+    createManyUserLogs() {},
+  },
+});
 mock.module('../lib/utils/user/banUser.js', {
   namedExports: {
     banUser: async () => {
       bans.push(true);
     },
+    banUserInTransaction: async () => {
+      bans.push(true);
+
+      return true;
+    },
   },
 });
 const { OAuth } = await import('../lib/controllers/OAuth.js');
+const { Users } = await import('../lib/controllers/Users.js');
+const { findUserForAuthentication } = await import('../lib/utils/identifierSanctions.js');
 const { issueFingerprintEvent } = await import('../lib/utils/fingerprintEvent.js');
 
 const run = async ({
@@ -91,6 +111,7 @@ const run = async ({
 } = {}) => {
   const observations = [];
   const writes = [];
+  let session;
   const previousExchanges = exchanges;
   let securityReads = 0;
   let accountReads = 0;
@@ -152,6 +173,16 @@ const run = async ({
 
       return 1;
     },
+    $transaction: (callback) => callback({
+      $queryRaw: async () => [{ id }],
+      $executeRaw: async (_query, tokenHash, sessionBrowserId, expiresAt) => {
+        session = {
+          tokenHash,
+          browserId: sessionBrowserId,
+          expiresAt,
+        };
+      },
+    }),
   };
 
   const controller = new OAuth({
@@ -188,6 +219,13 @@ const run = async ({
 
   const res = {
     header() {},
+    cookie(name, value, options) {
+      this.sessionCookie = {
+        name,
+        value,
+        options,
+      };
+    },
     status(code) {
       this.statusCode = code;
 
@@ -206,20 +244,55 @@ const run = async ({
     writes,
     securityReads,
     accountReads,
+    session,
     exchanges: exchanges - previousExchanges,
   };
 };
 
 test('OAuth records one observation after validated login', async () => {
   const {
-    observations, res, writes, securityReads, accountReads,
+    observations, res, writes, securityReads, accountReads, session,
   } = await run();
 
   assert.equal(observations.length, 1);
   assert.equal(res.body.user.id, id);
+
+  const {
+    name, value, options,
+  } = res.sessionCookie;
+
+  assert.equal(name, '__Host-labrute-session');
+  assert.match(value, /^[A-Za-z0-9_-]{43}$/);
+  assert.deepEqual(session.tokenHash, createHash('sha256').update(value).digest());
+  assert.equal(session.browserId, browserId);
+  assert.deepEqual(options, {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'lax',
+    path: '/',
+    expires: session.expiresAt,
+  });
+  assert.ok(+options.expires - Date.now() > (7 * 24 * 60 * 60 - 10) * 1000);
+  assert.ok(!JSON.stringify(res.body).includes(accessToken));
+  assert.ok(!JSON.stringify(res.body).includes(value));
   assert.equal(securityReads, 1, 'only the identifier restriction query precedes upsert');
   assert.equal(accountReads, 0, 'successful login does not fetch the user separately');
   assert.deepEqual(writes, ['upsert'], 'known fingerprints do not need a registration write');
+});
+
+test('OAuth keeps provider error details out of the browser response', async () => {
+  identityError = new Error(`Provider response included ${accessToken}`);
+
+  try {
+    const { res, writes } = await run();
+
+    assert.equal(res.statusCode, 500);
+    assert.equal(res.body, 'Eternaltwin OAuth exchange failed');
+    assert.equal(res.sessionCookie, undefined);
+    assert.deepEqual(writes, []);
+  } finally {
+    identityError = undefined;
+  }
 });
 
 test('OAuth registers a new fingerprint only after the single security lookup succeeds', async () => {
@@ -336,6 +409,14 @@ const integration = (name, fn) => test(name, { skip: !databaseUrl }, fn);
 const reset = () => database.$executeRawUnsafe(`TRUNCATE "User", "BannedBrowser", "BannedFingerprint",
   "KnownFingerprint", "SharedBrowser", "SecurityAction" CASCADE`);
 
+const countSessions = async () => {
+  const [row] = await database.$queryRaw`
+    SELECT count(*)::int AS sessions FROM "User" WHERE "sessionTokenHash" IS NOT NULL
+  `;
+
+  return row.sessions;
+};
+
 const trackDatabase = (beforeWrite = async () => {}) => {
   const operations = [];
   const upserts = [];
@@ -344,6 +425,7 @@ const trackDatabase = (beforeWrite = async () => {}) => {
     operations,
     upserts,
     client: {
+      $transaction: (...args) => database.$transaction(...args),
       user: {
         upsert: async (args) => {
           operations.push('upsert');
@@ -390,6 +472,7 @@ integration('real OAuth creates a first-time account, grants five favorites once
   const first = await run({ database: tracked.client });
 
   assert.equal(first.res.body.user.id, id);
+  assert.ok(!Object.keys(first.res.body.user).some((key) => key.startsWith('session')));
   assert.deepEqual(first.res.body.user.fingerprints, [fingerprint]);
   assert.deepEqual(tracked.operations.slice(0, 2), ['restriction-read', 'upsert']);
   assert.ok(!tracked.operations.includes('account-read'));
@@ -415,14 +498,75 @@ integration('real OAuth creates a first-time account, grants five favorites once
     'the conditional guard must not add round trips to the existing-account upsert');
 });
 
-integration('real OAuth rejects banned accounts without changing their token, name, fingerprints or inventory', async () => {
+integration('OAuth sessions rotate, expire in the database and are revoked on logout', async () => {
+  await reset();
+
+  const credentials = (result) => {
+    const { name, value } = result.res.sessionCookie;
+
+    return {
+      request: { cookies: { [name]: value } },
+      hash: createHash('sha256').update(value).digest(),
+    };
+  };
+
+  const lookup = (hash, browser = browserId) => findUserForAuthentication(
+    database, hash, browser, fingerprint,
+  );
+
+  const first = credentials(await run({ database }));
+
+  assert.equal((await lookup(first.hash)).id, id);
+  assert.equal(await lookup(first.hash, randomUUID()), null);
+
+  const second = credentials(await run({ database }));
+
+  assert.notDeepEqual(first.hash, second.hash);
+  assert.equal(await lookup(first.hash), null);
+  assert.equal((await lookup(second.hash)).id, id);
+  await database.$executeRaw`
+    UPDATE "User" SET "sessionExpiresAt" = CURRENT_TIMESTAMP - interval '1 second'
+    WHERE id = ${id}::uuid
+  `;
+  assert.equal(await lookup(second.hash), null);
+
+  const third = credentials(await run({ database }));
+
+  assert.equal((await lookup(third.hash)).id, id);
+  assert.equal(await lookup(second.hash), null);
+  assert.equal(await countSessions(), 1);
+
+  const res = {
+    clearCookie(name, options) {
+      this.cleared = {
+        name,
+        options,
+      };
+    },
+    send(body) {
+      this.body = body;
+    },
+  };
+
+  const disconnect = Users.disconnect(database);
+
+  await disconnect(third.request, res);
+  assert.equal(res.body.message, 'Disconnected');
+  assert.equal(res.cleared.name, '__Host-labrute-session');
+  assert.equal(res.cleared.options.secure, true);
+  assert.equal(await lookup(third.hash), null);
+  assert.equal(await countSessions(), 0);
+  await disconnect(third.request, res);
+  assert.equal(res.body.message, 'Disconnected');
+});
+
+integration('real OAuth rejects banned accounts without creating a session or changing their name, fingerprints or inventory', async () => {
   await reset();
 
   const original = await database.user.create({
     data: {
       id,
       name: 'Original',
-      connexionToken: randomUUID(),
       bannedAt: new Date(),
       banReason: 'account_deleted',
       fingerprints: [`v2:${'b'.repeat(32)}:none`],
@@ -435,6 +579,7 @@ integration('real OAuth rejects banned accounts without changing their token, na
   assert.ok(result.res.statusCode >= 400, 'the controller must reject the login');
   assert.deepEqual(await database.user.findUnique({ where: { id } }), original);
   assert.equal(await database.inventoryItem.count(), 0);
+  assert.equal(await countSessions(), 0);
   assert.equal(await database.accountObservation.count(), 0);
   assert.equal(tracked.operations.filter((op) => op === 'account-read').length, 1,
     'the ban explanation is fetched only after the conditional write rejects');
@@ -459,7 +604,6 @@ integration('OAuth rejected writes return the short account reference for Discor
     data: {
       id,
       name: 'Original',
-      connexionToken: randomUUID(),
       bannedAt: new Date(),
       banReason: 'multipleAccounts',
       banAppealCode: code,
@@ -478,13 +622,11 @@ integration('OAuth rejected writes return the short account reference for Discor
 
 integration('a ban committed between restriction checking and upsert prevents OAuth account changes', async () => {
   await reset();
-  const token = randomUUID();
 
   await database.user.create({
     data: {
       id,
       name: 'Original',
-      connexionToken: token,
     },
   });
 
@@ -504,7 +646,6 @@ integration('a ban committed between restriction checking and upsert prevents OA
   const row = await database.user.findUnique({ where: { id } });
 
   assert.equal(row.name, 'Original');
-  assert.equal(row.connexionToken, token);
   assert.deepEqual(row.fingerprints, []);
   assert.equal(await database.accountObservation.count(), 0);
 });
@@ -523,6 +664,7 @@ integration('concurrent first-time OAuth logins create one account and one five-
   }
 
   assert.equal(await database.user.count(), 1);
+  assert.equal(await countSessions(), 1);
   assert.equal(await database.inventoryItem.count(), 1);
   assert.equal((await database.inventoryItem.findFirst()).count, 5);
   assert.ok(!tracked.operations.includes('account-read'));

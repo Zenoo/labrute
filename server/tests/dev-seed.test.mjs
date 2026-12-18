@@ -117,7 +117,6 @@ test('full CLI seed, every model, replay data, rerun, reset, login ownership and
       data: {
         id: existingUserId,
         name: 'Local Player',
-        connexionToken: seedId('login-token'),
         lang: 'fr',
         inventory: {
           create: {
@@ -141,7 +140,6 @@ test('full CLI seed, every model, replay data, rerun, reset, login ownership and
 
     assert.equal(account.name, 'Local Player');
     assert.equal(account.lang, 'fr');
-    assert.equal(account.connexionToken, seedId('login-token'));
     console.log(`Full development seed: ${((performance.now() - start) / 1000).toFixed(1)}s`);
     const counts = {};
 

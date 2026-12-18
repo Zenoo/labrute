@@ -18,7 +18,7 @@ import {createInstance} from 'i18next';
 import {I18nextProvider} from 'react-i18next';
 import {LocalizationProvider} from '@mui/x-date-pickers';
 import {AdapterDayjs} from '@mui/x-date-pickers/AdapterDayjs';
-import {TOKEN_COOKIE, USER_COOKIE, Version} from '@labrute/core';
+import {Version} from '@labrute/core';
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import {AdminDashboard} from '/src/layouts/AdminDashboard.tsx';
@@ -34,7 +34,7 @@ import {BannedWordsAdminView} from '/src/views/admin/BannedWordsAdminView.tsx';
 import {UserLogView} from '/src/views/admin/UserLogView.tsx';
 import {AlertProvider} from '/src/hooks/useAlert.tsx';
 import {AuthProvider} from '/src/hooks/useAuth.tsx';
-import {getCookie, setCookie} from '/src/utils/cookies.ts';
+import {ServerProvider, useServer as useSessionServer} from '/src/hooks/useServer.tsx';
 import {Main} from '/src/layouts/Main.tsx';
 import {ThemeSettingsView} from '/src/views/ThemeSettingsView.tsx';
 import common from '/src/i18n/locales/en/common.json';
@@ -47,12 +47,11 @@ import fixture from 'virtual:dashboard-data';
 dayjs.extend(utc);
 const h=React.createElement;
 const accountId='22222222-2222-4222-8222-222222222222';
-const staffId='11111111-1111-4111-8111-111111111111';
 const deniedMessage='You do not have permission to access this dashboard.';
-setCookie(USER_COOKIE,staffId,1);
-setCookie(TOKEN_COOKIE,'staff-session',1);
+const hasSession=async()=>await (await fetch('/fixture-session')).json();
 fixture.version=Version;
 const themeReload=location.search==='?theme-reload';
+const sessionProbe=location.search==='?session-probe';
 if(!themeReload){
   localStorage.setItem(LS_KEY_THEME,'light');
   localStorage.setItem(LS_KEY_ADMIN_THEME,'light');
@@ -85,7 +84,21 @@ function App() {
 }
 const rootElement=document.getElementById('root');
 const root=createRoot(rootElement);
-if(themeReload){
+function SessionProbe() {
+  const {loading, User}=useSessionServer();
+  React.useEffect(()=>{
+    (async()=>{
+      if(!loading || !await hasSession()) throw Error('Expected a session during fingerprint loading');
+      await User.disconnect();
+      if(await hasSession()) throw Error('Session remained active during fingerprint loading');
+      document.getElementById('result').textContent='passed';
+    })().catch(error=>document.getElementById('result').textContent=error.stack);
+  },[User,loading]);
+  return null;
+}
+if(sessionProbe){
+  root.render(h(ServerProvider,{},h(SessionProbe)));
+}else if(themeReload){
   const i18n=createInstance();
   await i18n.init({lng:'en',fallbackNS:'translation',resources:{en:{translation:common,gameTheme}}});
   root.render(h(I18nextProvider,{i18n},h(App)));
@@ -151,6 +164,7 @@ const selectOperator=async label=>{
  }
 };
 (async()=>{
+ if(sessionProbe)return;
  if(themeReload){
    await wait(()=>fixture.finishAuthentication);
    fixture.finishAuthentication();
@@ -527,17 +541,17 @@ const selectOperator=async label=>{
  root.render(h(App,{key:'failed-sign-in'}));
  await wait(()=>fixture.finishAuthentication);
  check(!rootElement.textContent.includes(deniedMessage),'Dashboard denied access while sign-in was pending');
- check(getCookie(USER_COOKIE)===staffId && getCookie(TOKEN_COOKIE)==='staff-session',
-   'Dashboard cleared session cookies while sign-in was pending');
+ check(await hasSession(),'Dashboard cleared the session cookie while sign-in was pending');
+ check(!document.cookie.includes('__Host-labrute-session'),'Session cookie was readable in JavaScript');
  fixture.finishAuthentication(new Error('Temporary request failure'));
  await wait(()=>rootElement.textContent.includes(deniedMessage));
- check(getCookie(USER_COOKIE)===null && getCookie(TOKEN_COOKIE)===null,
-   'Failed sign-in retained session cookies');
+ check(!(await hasSession()),'Failed sign-in retained the session cookie');
  document.getElementById('result').textContent='passed';
 })().catch(e=>document.getElementById('result').textContent=e.stack);
 `;
 
 const data = `
+import {Server} from '/src/utils/Server.ts';
 const brute={id:'11111111-1111-4111-8111-111111111111',name:'Test',level:3,xp:2,gender:'male',ranking:0,body:'',colors:'',
  destinyPath:[],skills:[],weapons:[],pets:[],ascendedSkills:[],ascendedWeapons:[],ascendedPets:[],
  hpStat:10,hpValue:10,hpModifier:1,strengthStat:1,strengthValue:1,strengthModifier:1,
@@ -581,6 +595,7 @@ const fixture={
   async clans(page, query){return list('clans',[clan],page,query);},
  },
  User:{
+  disconnect:Server.User.disconnect,
   authenticate(){return new Promise((resolve,reject)=>{
    fixture.finishAuthentication=error=>{
     if(error){reject(error);return;}
@@ -675,7 +690,7 @@ const server = await createServer({
         case '\0/dashboard-entry.jsx': return entry;
         case '\0virtual:dashboard-data': return data;
         case '\0dashboard-server': return 'import fixture from "virtual:dashboard-data"; export const useServer=()=>fixture;';
-        case '\0dashboard-fingerprint': return 'const fingerprint={loading:false,id:"fingerprint",eventId:"event",data:{}}; export const useFingerprint=()=>fingerprint;';
+        case '\0dashboard-fingerprint': return 'const fingerprint={loading:location.search==="?session-probe",id:"fingerprint",eventId:"event",data:{}}; export const useFingerprint=()=>fingerprint;';
         case '\0dashboard-language': return 'export const useLanguage=()=>({language:"en",setLanguage(){}});';
         case '\0dashboard-portrait': return 'export const BruteRender=()=>null;';
         default: return null;
@@ -684,7 +699,27 @@ const server = await createServer({
   }],
 });
 
+const sessionCookie = '__Host-labrute-session';
+const sessionAttributes = 'Path=/; Secure; HttpOnly; SameSite=Lax';
+
+server.middlewares.use('/fixture-session', (req, res) => {
+  res.setHeader('Content-Type', 'application/json');
+  res.end(JSON.stringify(req.headers.cookie?.split('; ').includes(`${sessionCookie}=staff-session`) ?? false));
+});
+
+server.middlewares.use('/api/csrf', (_req, res) => {
+  res.setHeader('Content-Type', 'application/json');
+  res.end(JSON.stringify({ csrfToken: 'fixture-csrf-token' }));
+});
+
+server.middlewares.use('/api/user/disconnect', (_req, res) => {
+  res.setHeader('Set-Cookie', `${sessionCookie}=; Max-Age=0; ${sessionAttributes}`);
+  res.setHeader('Content-Type', 'application/json');
+  res.end(JSON.stringify({ message: 'Disconnected' }));
+});
+
 server.middlewares.use('/dashboard-fixture', async (_req, res) => {
+  res.setHeader('Set-Cookie', `${sessionCookie}=staff-session; ${sessionAttributes}`);
   res.setHeader('Content-Type', 'text/html');
   res.end(await server.transformIndexHtml('/dashboard-fixture', '<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><div id="root"></div><pre id="result"></pre><script type="module" src="/dashboard-entry.jsx"></script></body></html>'));
 });
@@ -826,7 +861,8 @@ try {
   });
 
   assert.deepEqual(keyboardOutline.result.value, ['none', 'solid'], 'Keyboard focus should only outline the handle');
-  console.log('Dashboard browser: table pagination, filters, retries, theme, navigation and XP passed at ' + width + 'px');
+  await checkPage(url + '?session-probe');
+  console.log('Dashboard browser: table pagination, filters, retries, theme, navigation, XP and session revocation passed at ' + width + 'px');
 
 } finally {
   socket?.close();

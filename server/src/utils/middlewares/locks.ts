@@ -1,8 +1,9 @@
-import { ForbiddenError, LimitError } from '@labrute/core';
+import { LimitError } from '@labrute/core';
 import type {
   NextFunction, Request, Response,
 } from 'express';
 import { sendError } from '../sendError.js';
+import { getSessionHash } from '../session.js';
 
 const allowedRoutes = [
   '/api/user/authenticate',
@@ -20,20 +21,14 @@ const deleteLock = (key: string) => {
 export const lockMiddleware = (req: Request, res: Response, next: NextFunction) => {
   const { method, path } = req;
 
-  const { headers: { authorization } } = req;
+  const tokenHash = getSessionHash(req);
 
-  if (authorization) {
-    const [id] = Buffer.from(authorization.split(' ')[1] || '', 'base64').toString().split(':');
-
-    if (!id || id === 'null') {
-      return sendError(res, new ForbiddenError('Invalid authorization header content'));
-    }
-
+  if (tokenHash) {
     if (allowedRoutes.includes(path)) {
       return next();
     }
 
-    const key = `${method}:${path.toLowerCase().replace(/\//g, '')}:${id}`;
+    const key = `${method}:${path.toLowerCase().replace(/\//g, '')}:${tokenHash.toString('hex')}`;
 
     if (locks.has(key)) {
       return sendError(res, new LimitError('Too many requests'));

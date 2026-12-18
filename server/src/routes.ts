@@ -22,6 +22,7 @@ import { UserLogs } from './controllers/UserLogs.js';
 import { getFingerprintEvent } from './utils/fingerprint.js';
 import { MultipleAccountCases } from './controllers/MultipleAccountCases.js';
 import { listAdminRows } from './controllers/AdminLists.js';
+import { publicGameCors } from './utils/middlewares/browserApiCors.js';
 
 export const initRoutes = (app: Express, config: Config, prisma: PrismaClient) => {
   app.get('/api', (_req: Request, res: Response) => res.status(200).send({
@@ -67,7 +68,7 @@ export const initRoutes = (app: Express, config: Config, prisma: PrismaClient) =
   app.put('/api/user/toggle-background-music', Users.toggleBackgroundMusic(prisma));
   app.put('/api/user/:id/admin-update', Users.adminUpdate(prisma));
   app.get('/api/user/:userId/profile', Users.getProfile(prisma));
-  app.get('/api/user/:userId/done', Users.isDoneForToday(prisma));
+  app.get('/api/user/:userId/done', publicGameCors, Users.isDoneForToday(prisma));
   app.patch('/api/user/ban', Users.ban(prisma));
   app.patch('/api/user/unban', Users.unban(prisma));
   app.get('/api/user/banlist', Users.bannedList(prisma));

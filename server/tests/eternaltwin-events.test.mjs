@@ -270,7 +270,6 @@ test('Eternaltwin bans delete brutes and re-enabling restores them with the regu
     data: {
       id: userId,
       name: 'Webhook account',
-      connexionToken: randomUUID(),
     },
   });
 

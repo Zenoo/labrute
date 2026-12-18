@@ -115,9 +115,9 @@ export const UserView = () => {
     }
 
     Confirm.open(t('deleteAccount'), t('deleteAccountConfirm'), () => {
-      Server.User.deleteAccount().then(() => {
+      Server.User.deleteAccount().then(async () => {
         Alert.open('success', t('accountDeleted'));
-        signout();
+        await signout({ sessionCleared: true });
         navigate('/');
       }).catch(catchError(Alert));
     });

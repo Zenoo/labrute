@@ -47,7 +47,6 @@ const user = (data = {}) => db.user.create({
   data: {
     id: randomUUID(),
     name: 'Appeal fixture',
-    connexionToken: randomUUID(),
     ...data,
   },
 });

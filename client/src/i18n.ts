@@ -1,8 +1,8 @@
 import i18next, { BackendModule } from 'i18next';
 import { initReactI18next } from 'react-i18next';
-import { DEFAULT_LANGUAGE } from '@labrute/core';
+import { DEFAULT_LANGUAGE, Host } from '@labrute/core';
 import { Lang } from '@labrute/prisma';
-import { HOST, Host } from './utils/host';
+import { HOST } from './utils/host';
 import { withPluralFallbacks } from './i18n/withPluralFallbacks';
 
 export const defaultLangByHost: Record<string, Lang> = {

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createCipheriv } from 'node:crypto';
 import { mock, test } from 'node:test';
+import { once } from 'node:events';
 import cookieParser from 'cookie-parser';
 import express from 'express';
 import dayjs from 'dayjs';
@@ -66,6 +67,7 @@ const { getBrowserId } = await import('../lib/utils/browserId.js');
 const { getFingerprintEvent } = await import('../lib/utils/fingerprint.js');
 const { auth } = await import('../lib/utils/auth.js');
 const { securityCheck } = await import('../lib/utils/middlewares/securityCheck.js');
+const { browserApiCors, publicGameCors } = await import('../lib/utils/middlewares/browserApiCors.js');
 const { Users } = await import('../lib/controllers/Users.js');
 const browserId = '11111111-1111-4111-8111-111111111111';
 const userId = '22222222-2222-4222-8222-222222222222';
@@ -73,6 +75,90 @@ const { issueFingerprintEvent, verifyFingerprintEvent } = await import('../lib/u
 const { createFingerprint } = await import('../lib/utils/fingerprintIdentity.js');
 const visitorId = 'b4e0e8ddaa9cbc0cb11808045ca140b9';
 const fingerprint = createFingerprint(visitorId, { headers: {} });
+
+test('only LaBrute sites can call the shared API with credentials', async (t) => {
+  const app = express();
+  let requests = 0;
+
+  app.use(browserApiCors({
+    selfUrl: new URL('https://brute.eternaltwin.org'),
+    isProduction: true,
+    corsRegex: /\.eternaltwin\.org$/,
+  }));
+  app.get('/api/csrf', (_req, res) => {
+    requests++;
+    res.json({ csrfToken: 'test-csrf-token' });
+  });
+  app.get('/api/user/:id/done', publicGameCors, (_req, res) => res.json(true));
+
+  const server = app.listen(0, '127.0.0.1');
+
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  await once(server, 'listening');
+  const base = `http://127.0.0.1:${server.address().port}`;
+
+  for (const host of ['brute', 'labrute', 'mybrute', 'elbruto', 'meinbrutalo']) {
+    const origin = `https://${host}.eternaltwin.org`;
+    const response = await fetch(`${base}/api/csrf`, { headers: { origin } });
+
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('access-control-allow-origin'), origin);
+    assert.equal(response.headers.get('access-control-allow-credentials'), 'true');
+    assert.equal(response.headers.get('vary'), 'Origin');
+    await response.json();
+  }
+
+  const origin = 'https://dinorpg.eternaltwin.org';
+
+  for (const headers of [
+    { origin },
+    { origin: 'http://labrute.eternaltwin.org' },
+    { 'sec-fetch-site': 'same-site' },
+  ]) {
+    const response = await fetch(`${base}/api/csrf`, { headers });
+
+    assert.equal(response.status, 403);
+    assert.equal(response.headers.has('access-control-allow-origin'), false);
+    await response.json();
+  }
+
+  const trustedOrigin = 'https://labrute.eternaltwin.org';
+
+  const preflight = await fetch(`${base}/api/csrf`, {
+    method: 'OPTIONS',
+    headers: {
+      origin: trustedOrigin,
+      'access-control-request-method': 'GET',
+      'access-control-request-headers': 'x-csrf-token',
+    },
+  });
+
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.headers.get('access-control-allow-origin'), trustedOrigin);
+  assert.equal(preflight.headers.get('access-control-allow-credentials'), 'true');
+  assert.equal(preflight.headers.get('access-control-allow-headers'), 'x-csrf-token');
+  assert.equal(preflight.headers.get('access-control-max-age'), '600');
+
+  assert.equal(requests, 5);
+
+  const nativeResponse = await fetch(`${base}/api/csrf`);
+
+  assert.equal(nativeResponse.headers.get('vary'), 'Origin');
+  assert.equal(nativeResponse.headers.has('access-control-allow-origin'), false);
+  assert.equal(nativeResponse.headers.has('access-control-allow-credentials'), false);
+  assert.equal(nativeResponse.status, 200);
+  await nativeResponse.json();
+
+  for (const publicOrigin of [trustedOrigin, origin]) {
+    const publicResponse = await fetch(`${base}/api/user/${userId}/done`, {
+      headers: { origin: publicOrigin },
+    });
+
+    assert.equal(publicResponse.headers.get('access-control-allow-origin'), '*');
+    assert.equal(publicResponse.headers.has('access-control-allow-credentials'), false);
+    assert.equal(await publicResponse.json(), true);
+  }
+});
 
 const verifyIssued = (body, cookieId = browserId) => verifyFingerprintEvent(body.eventId, {
   signedCookies: { browserId: cookieId },
@@ -106,6 +192,9 @@ const encrypt = (value) => {
 
 const response = () => ({
   statusCode: 200,
+  clearCookie(name) {
+    this.clearedCookie = name;
+  },
   status(code) {
     this.statusCode = code;
 
@@ -269,13 +358,13 @@ test('older clients can still submit a full fingerprint result', () => {
 
 const request = (overrides = {}) => ({
   headers: {
-    authorization: `Basic ${Buffer.from(`${userId}:test-token`).toString('base64')}`,
     [CSRF_HEADER]: 'test-csrf',
     ...getPredictableHeaders('test-csrf'),
     [VERSION_HEADER]: Version,
     [FINGERPRINT_HEADER]: fingerprint,
   },
   signedCookies: { browserId },
+  cookies: { '__Host-labrute-session': 'A'.repeat(43) },
   security: {
     browserId,
     fingerprint,
@@ -398,6 +487,16 @@ test('accepted requests still record browser ID and IP', async () => {
   ]);
 });
 
+test('credentials from the retired authorization header cannot authenticate', async () => {
+  const prisma = database();
+
+  await assert.rejects(auth(prisma, request({
+    cookies: {},
+    headers: { authorization: 'Basic legacy-credential' },
+  })), /not logged in/);
+  assert.deepEqual(prisma.writes, []);
+});
+
 test('authentication ban checks, IP history and observations share the normalized forwarded address', async () => {
   const prisma = database();
   const req = request();
@@ -420,6 +519,7 @@ test('invalid or mismatched reauthentication events do not mutate account identi
     assert.deepEqual(prisma.writes, []);
     assert.deepEqual(prisma.observations, []);
     assert.equal(res.body.user, undefined);
+    assert.equal(res.clearedCookie, '__Host-labrute-session');
   }
 });
 

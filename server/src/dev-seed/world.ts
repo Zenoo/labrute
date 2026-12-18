@@ -7,7 +7,7 @@ import {
   MultipleAccountCaseDecision, NotificationSeverity, PetName, Prisma, PrismaClient,
   SkillName, StatsGranularity, TournamentType, UserLogType, WeaponName,
 } from '@labrute/prisma';
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import Cryptr from 'cryptr';
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc.js';
@@ -63,7 +63,6 @@ export const seedWorld = async (
     },
     create: {
       id: userId,
-      connexionToken: randomUUID(),
       name: 'Dev Admin',
       admin: true,
       moderator: true,
@@ -80,7 +79,6 @@ export const seedWorld = async (
     users.push(await db.user.create({
       data: {
         id: seedId(`user-${lang}`),
-        connexionToken: randomUUID(),
         name: `Dev ${lang}`,
         lang,
         gold: index * 100,

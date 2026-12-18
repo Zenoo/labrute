@@ -1,15 +1,14 @@
 import {
   CSRF_HEADER, FINGERPRINT_HEADER, getPredictableHeaders,
-  LANGUAGE_HEADER, TOKEN_COOKIE, USER_COOKIE, VERSION_HEADER, Version,
+  sharedApiOrigin, sharedWebOrigins,
+  LANGUAGE_HEADER, VERSION_HEADER, Version,
 } from '@labrute/core';
 import { LS_KEY_CSRF_TOKEN } from './constants';
-import { getCookie } from './cookies';
 import { getFingerprint } from './fingerprint';
 
 type HeadersType = {
   Accept: string;
   [CSRF_HEADER]: string;
-  Authorization: string;
   'Content-Type'?: string;
   [FINGERPRINT_HEADER]?: string;
   [VERSION_HEADER]: string;
@@ -25,6 +24,10 @@ export type ErrorType = {
 // Prevent multiple concurrent CSRF token fetches
 let csrfFetchPromise: Promise<string> | null = null;
 
+// Language sites share the production API. Local and standalone builds use their own /api.
+const apiOrigin = typeof window !== 'undefined' && sharedWebOrigins.includes(window.location.origin)
+  ? sharedApiOrigin : '';
+
 export const fetchCsrfToken = async () => {
   // If already fetching, return the existing promise
   if (csrfFetchPromise) {
@@ -32,7 +35,7 @@ export const fetchCsrfToken = async () => {
   }
 
   csrfFetchPromise = new Promise<string>((resolve, reject) => {
-    fetch('/api/csrf', {
+    fetch(`${apiOrigin}/api/csrf`, {
       headers: {
         Accept: 'application/json',
       },
@@ -61,7 +64,13 @@ export const fetchCsrfToken = async () => {
   return csrfFetchPromise;
 };
 
-export const Fetch = async <ReturnType>(url: string, data = {}, method = 'GET', additionalURLParams = {}, isRetry = false): Promise<ReturnType> => {
+export const Fetch = async <ReturnType>(
+  url: `/api/${string}`,
+  data = {},
+  method = 'GET',
+  additionalURLParams = {},
+  isRetry = false,
+): Promise<ReturnType> => {
   // Get the CSRF token from localStorage, or fetch if it doesn't exist
   let csrfToken: string | null = localStorage.getItem(LS_KEY_CSRF_TOKEN);
 
@@ -71,7 +80,7 @@ export const Fetch = async <ReturnType>(url: string, data = {}, method = 'GET', 
   }
 
   let body: Blob | FormData | string | null = null;
-  let finalUrl = url;
+  let finalUrl = `${apiOrigin}${url}`;
 
   if (method === 'GET') {
     finalUrl += `?${new URLSearchParams({
@@ -84,13 +93,9 @@ export const Fetch = async <ReturnType>(url: string, data = {}, method = 'GET', 
   }
 
   return new Promise((resolve, reject) => {
-    const user = getCookie(USER_COOKIE) || '';
-    const token = getCookie(TOKEN_COOKIE) || '';
-
     const headers: HeadersType = {
       Accept: 'application/json',
       [CSRF_HEADER]: csrfToken,
-      Authorization: user ? `Basic ${btoa(`${user}:${token}`)}` : '',
       [FINGERPRINT_HEADER]: getFingerprint() ?? '',
       [VERSION_HEADER]: Version,
       [LANGUAGE_HEADER]: document.documentElement.lang || 'en',

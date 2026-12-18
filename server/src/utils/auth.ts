@@ -1,6 +1,5 @@
 import {
-  ExpectedError, ForbiddenError,
-  isUuid, NotFoundError,
+  ForbiddenError, isUuid, NotFoundError,
 } from '@labrute/core';
 import { PrismaClient } from '@labrute/prisma';
 import dayjs from 'dayjs';
@@ -14,40 +13,27 @@ import { recordAccountObservation } from './accountObservations.js';
 import { logSecurityRejection } from './securityRejectionLog.js';
 import { getClientIp } from './clientIp.js';
 import { bannedAccountMessage } from './user/bannedAccountMessage.js';
+import { getSessionHash } from './session.js';
 
 export const auth = async (prisma: PrismaClient, request: Request, options?: {
   admin?: boolean;
   moderator?: boolean;
   skipFingerprintCheck?: boolean;
 }) => {
-  const {
-    authorization,
-  } = request.headers;
-
+  const tokenHash = getSessionHash(request);
   const fingerprint = request.security?.fingerprint;
   const browserId = request.security?.browserId;
 
-  if (!authorization) {
+  if (!tokenHash) {
     throw new ForbiddenError('You are not logged in');
   }
 
-  if (typeof authorization !== 'string') {
-    throw new ExpectedError('Invalid authorization header');
-  }
-
-  const [id, token] = Buffer.from(authorization.split(' ')[1] || '', 'base64')
-    .toString().split(':');
-
-  if (!id || !token || id === 'null' || token === 'null') {
-    throw new ExpectedError('Invalid authorization header content');
-  }
-
-  if (!isUuid(id)) {
-    throw new ExpectedError('Invalid user ID');
+  if (typeof browserId !== 'string' || browserId.length !== 36 || !isUuid(browserId)) {
+    throw new ForbiddenError('Missing or invalid browser ID. Reload the page to refresh it.');
   }
 
   const user = await traced('auth.findUser', () => findUserForAuthentication(
-    prisma, id, token, browserId ?? '', fingerprint ?? '',
+    prisma, tokenHash, browserId, fingerprint ?? '',
   ));
 
   if (!user) {
@@ -80,14 +66,10 @@ export const auth = async (prisma: PrismaClient, request: Request, options?: {
     throw new ForbiddenError(translate('unauthorized', user));
   }
 
-  if (typeof browserId !== 'string' || browserId.length !== 36 || !isUuid(browserId)) {
-    throw new ForbiddenError('Missing or invalid browser ID. Reload the page to refresh it.');
-  }
-
   // Retain browser history for investigations; identifier matches never ban this account.
   if (!user.browserIds.includes(browserId)) {
     await traced('auth.updateUserBrowserIds', () => prisma.user.update({
-      where: { id },
+      where: { id: user.id },
       data: { browserIds: { push: browserId } },
     }));
   }
@@ -122,7 +104,7 @@ export const auth = async (prisma: PrismaClient, request: Request, options?: {
 
   if (ip && !user.ips.includes(ip)) {
     await traced('auth.updateUserIps', () => prisma.user.update({
-      where: { id },
+      where: { id: user.id },
       data: {
         ips: {
           push: ip,
@@ -134,7 +116,7 @@ export const auth = async (prisma: PrismaClient, request: Request, options?: {
   // Update last seen
   if (!dayjs.utc(user.lastSeen).isSame(dayjs.utc(), 'day')) {
     await traced('auth.updateUserLastSeen', () => prisma.user.update({
-      where: { id },
+      where: { id: user.id },
       data: {
         lastSeen: new Date(),
       },

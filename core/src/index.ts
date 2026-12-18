@@ -1,6 +1,7 @@
 export * from './Achievements.js';
 export * from './constants.js';
 export * from './Elo.js';
+export * from './host.js';
 export * from './knownIssues.js';
 export * from './releases.js';
 export * from './Titles.js';

@@ -29,7 +29,10 @@ model User {
   name                    String                   @db.VarChar(255)
   admin                   Boolean                  @default(false)
   moderator               Boolean                  @default(false)
-  connexionToken          String                   @db.Uuid
+  // Session fields are accessed only by the authentication SQL.
+  sessionTokenHash        Bytes?                   @unique @ignore
+  sessionBrowserId        String?                  @ignore @db.Uuid
+  sessionExpiresAt        DateTime?                @ignore @db.Timestamptz(3)
   bruteLimit              Int                      @default(3)
   gold                    Int                      @default(0)
   fightSpeed              Int                      @default(2)

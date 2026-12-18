@@ -1,13 +1,12 @@
 import {
   CalculatedBrute, getCalculatedBrute, Modifiers,
-  refreshChaosSeeds, TOKEN_COOKIE, USER_COOKIE, UserWithBrutesBodyColor, Version,
+  refreshChaosSeeds, UserWithBrutesBodyColor, Version,
 } from '@labrute/core';
 import { Event } from '@labrute/prisma';
 import React, {
   useCallback, useContext, useEffect, useMemo, useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { deleteCookie } from '../utils/cookies';
 import { useAlert } from './useAlert';
 import { useLanguage } from './useLanguage';
 import { useFingerprint } from './useFingerprint';
@@ -28,7 +27,7 @@ type AuthContextInterface = {
   setModifiers: (modifiers: Modifiers) => void,
   setCurrentEvent: (event: Event | null) => void,
   signin: () => Promise<void>,
-  signout: () => void,
+  signout: (options?: { sessionCleared?: boolean }) => Promise<void>,
   updateData: (data: React.SetStateAction<LoggedInUser | null>) => void,
 };
 
@@ -49,7 +48,7 @@ const AuthContext = React.createContext<AuthContextInterface>({
   signin: async () => {
     console.error('AuthContext.signin() not implemented');
   },
-  signout: () => {
+  signout: async () => {
     console.error('AuthContext.signout() not implemented');
   },
   updateData: () => {
@@ -85,11 +84,13 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     setFingerprint(fingerprint.id);
   }, [fingerprint.id]);
 
-  const signout = useCallback(() => {
-    deleteCookie(USER_COOKIE);
-    deleteCookie(TOKEN_COOKIE);
+  const signout = useCallback(async ({ sessionCleared = false } = {}) => {
+    if (!sessionCleared) {
+      await Server.User.disconnect();
+    }
+
     setUser(null);
-  }, []);
+  }, [Server.User]);
 
   const signin = useCallback(async () => {
     if (authing || user) {
@@ -106,9 +107,9 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     if (!fingerprint.data || !fingerprint.id || !fingerprint.eventId) {
       if (isError(fingerprint.error, 403)) {
         Alert.open('error', t('fingerprintError'));
-      }
 
-      signout();
+        await signout().catch(() => undefined);
+      }
 
       return;
     }
@@ -130,7 +131,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       }
 
       if (!response.user) {
-        signout();
+        await signout({ sessionCleared: true });
 
         return;
       }
@@ -145,7 +146,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       // Update language
       setLanguage(response.user.lang);
     } catch {
-      signout();
+      await signout().catch(() => undefined);
     } finally {
       setAuthing(false);
     }

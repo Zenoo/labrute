@@ -1,16 +1,11 @@
 import React, { useMemo } from 'react';
 import { matchRoutes, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { getHostOrigin, Host } from '@labrute/core';
 import { routes } from '../routes';
-import { Host } from '../utils/host';
 import { Helmet } from '@dr.pogodin/react-helmet';
 
-const domainByHost: Record<string, string> = {
-  [Host.LaBrute]: `https://${Host.LaBrute}.eternaltwin.org`,
-  [Host.MyBrute]: `https://${Host.MyBrute}.eternaltwin.org`,
-  [Host.ElBruto]: `https://${Host.ElBruto}.eternaltwin.org`,
-  [Host.MeinBrutalo]: `https://${Host.MeinBrutalo}.eternaltwin.org`,
-};
+const canonicalOrigin = getHostOrigin(Host.MyBrute);
 
 const localeByLang: Record<string, string> = {
   de: 'de_DE',
@@ -23,19 +18,19 @@ const localeByLang: Record<string, string> = {
 
 const langCodes: { url: string, langCode: string }[] = [
   {
-    url: `https://${Host.LaBrute}.eternaltwin.org`,
+    url: getHostOrigin(Host.LaBrute),
     langCode: 'fr',
   },
   {
-    url: `https://${Host.MyBrute}.eternaltwin.org`,
+    url: canonicalOrigin,
     langCode: 'en',
   },
   {
-    url: `https://${Host.ElBruto}.eternaltwin.org`,
+    url: getHostOrigin(Host.ElBruto),
     langCode: 'es',
   },
   {
-    url: `https://${Host.MeinBrutalo}.eternaltwin.org`,
+    url: getHostOrigin(Host.MeinBrutalo),
     langCode: 'de',
   },
 ];
@@ -55,7 +50,7 @@ export const RouteSEO = () => {
   const shouldNoIndex = routeHandle?.shouldIndex === false;
 
   const locale = (i18n.resolvedLanguage || document.documentElement.lang || 'en').split('-')[0];
-  const canonical = `${domainByHost[Host.MyBrute]}${location.pathname}`;
+  const canonical = `${canonicalOrigin}${location.pathname}`;
   const language = locale || document.documentElement.lang || 'en';
   const ogLocale = localeByLang[language] || localeByLang.en;
 
@@ -160,7 +155,7 @@ export const RouteSEO = () => {
       <link
         rel="alternate"
         hrefLang="x-default"
-        href={`${domainByHost[Host.MyBrute]}${location.pathname}`}
+        href={canonical}
       />
     </Helmet>
   ) : null;

@@ -128,7 +128,6 @@ exports.Prisma.UserScalarFieldEnum = {
   name: 'name',
   admin: 'admin',
   moderator: 'moderator',
-  connexionToken: 'connexionToken',
   bruteLimit: 'bruteLimit',
   gold: 'gold',
   fightSpeed: 'fightSpeed',

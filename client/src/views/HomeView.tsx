@@ -1,6 +1,6 @@
 import {
   getCalculatedBrute, getRandomBody, getRandomColors,
-  isNameValid, refreshChaosSeeds, TOKEN_COOKIE, USER_COOKIE,
+  isNameValid, refreshChaosSeeds,
   Version,
 } from '@labrute/core';
 import { EventStatus, Gender } from '@labrute/prisma';
@@ -27,7 +27,6 @@ import { useAlert } from '../hooks/useAlert';
 import { LoggedInUser, useAuth } from '../hooks/useAuth';
 import { useLanguage } from '../hooks/useLanguage';
 import { getRandomAd } from '../utils/ads';
-import { setCookie } from '../utils/cookies';
 import { Fetch } from '../utils/Fetch';
 import { HomeMobileView } from './mobile/HomeMobileView';
 import { useServer } from '../hooks/useServer';
@@ -117,9 +116,6 @@ export const HomeView = () => {
 
       updateData(loggedInUser);
 
-      // Save user data in cookies
-      setCookie(USER_COOKIE, response.user.id, 7);
-      setCookie(TOKEN_COOKIE, response.user.connexionToken, 7);
       Alert.open('success', t('loginSuccess'));
 
       // Redirect to first brute if exists, else home, using navigate (no reload)

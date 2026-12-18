@@ -118,15 +118,13 @@ export const Main = () => {
   // Logout
   const logout = useCallback(async () => {
     try {
-      await Server.User.disconnect();
+      await signout();
       Alert.open('success', t('logoutSuccess'));
+      toggleDrawer(false)();
     } catch (error) {
       catchError(Alert, error);
     }
-
-    signout();
-    toggleDrawer(false)();
-  }, [Alert, Server.User, signout, t]);
+  }, [Alert, signout, t]);
 
   // Redirect to page
   const goTo = (path: string) => () => {

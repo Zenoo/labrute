@@ -47,7 +47,8 @@ function wrapServer<T extends object>(
         ? (...args: A) => Promise<Awaited<R>>
         : never;
       (result[key] as Func) = ((...args: unknown[]) => {
-        if (!loadingRef.current) {
+        // Revocation only needs the session cookie and CSRF token.
+        if (value === Server.User.disconnect || !loadingRef.current) {
           return Promise.resolve(
             (value as (...args: unknown[]) => unknown)(...args),
           );

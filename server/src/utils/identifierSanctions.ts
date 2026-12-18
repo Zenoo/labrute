@@ -68,8 +68,7 @@ type AuthenticationUser = Pick<User,
 
 export const findUserForAuthentication = async (
   prisma: PrismaClient,
-  id: string,
-  token: string,
+  tokenHash: Buffer,
   browserId: string,
   fingerprint: string,
 ) => {
@@ -82,7 +81,9 @@ export const findUserForAuthentication = async (
     CROSS JOIN LATERAL (
       ${identifierRestrictionQuery(Prisma.sql`u.id`, browserId, fingerprint)}
     ) restrictions
-    WHERE u.id = ${id}::uuid AND u."connexionToken" = ${token}::uuid
+    WHERE u."sessionTokenHash" = ${tokenHash}
+      AND u."sessionBrowserId" = ${browserId}::uuid
+      AND u."sessionExpiresAt" > CURRENT_TIMESTAMP
     LIMIT 1
   `);
 

@@ -101,9 +101,8 @@ test('authentication returns the case appeal code using its existing account que
   };
 
   await assert.rejects(auth(db, {
-    headers: {
-      authorization: `Basic ${Buffer.from(`${id}:test-token`).toString('base64')}`,
-    },
+    cookies: { '__Host-labrute-session': 'A'.repeat(43) },
+    security: { browserId: '22222222-2222-4222-8222-222222222222' },
   }), (error) => error.message.includes('AP-0123456789ABCDEF'));
   assert.equal(queries, 1);
 });

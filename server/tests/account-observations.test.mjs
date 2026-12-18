@@ -268,6 +268,25 @@ before(async () => {
   assert.equal(migratedReview.decision, 'needsAction');
   assert.equal(migratedReview.reason, 'Legacy review');
 
+  const sessionMigration = readFileSync(new URL(
+    '../prisma/migrations/20261218120000_labrute_sessions/migration.sql', import.meta.url,
+  ), 'utf8');
+
+  await prisma.$transaction(async (tx) => {
+    for (const statement of sessionMigration.split(';').map((sql) => sql.trim())) {
+      if (statement && statement !== 'BEGIN' && statement !== 'COMMIT') {
+        await tx.$executeRawUnsafe(statement);
+      }
+    }
+  });
+
+  const [sessions] = await prisma.$queryRaw`
+    SELECT count(*)::int AS total FROM "User" WHERE "sessionTokenHash" IS NOT NULL
+  `;
+
+  assert.equal(sessions.total, 0);
+  await assert.rejects(prisma.$queryRaw`SELECT "connexionToken" FROM "User"`);
+
   await prisma.$executeRawUnsafe(`CREATE TABLE "Brute" (
     id UUID PRIMARY KEY, "userId" UUID REFERENCES "User"(id) ON DELETE CASCADE,
     name TEXT NOT NULL, "createdAt" TIMESTAMP DEFAULT CURRENT_TIMESTAMP, "deletedAt" TIMESTAMP
@@ -709,7 +728,7 @@ integration('review audit failures roll back the status and revision together', 
 
 integration('authentication lookup combines credentials with fresh restrictions and approvals in one query', async () => {
   const id = await user();
-  const token = '33333333-3333-4333-8333-333333333333';
+  const tokenHash = Buffer.alloc(32, 1);
   const actorId = randomUUID();
   let queries = 0;
 
@@ -721,21 +740,28 @@ integration('authentication lookup combines credentials with fresh restrictions 
     },
   };
 
-  let row = await findUserForAuthentication(counted, id, token, browser, fingerprint);
+  await prisma.$executeRaw`
+    UPDATE "User"
+    SET "sessionTokenHash" = ${tokenHash}, "sessionBrowserId" = ${browser}::uuid,
+      "sessionExpiresAt" = CURRENT_TIMESTAMP + interval '1 minute'
+    WHERE id = ${id}::uuid
+  `;
+
+  let row = await findUserForAuthentication(counted, tokenHash, browser, fingerprint);
 
   assert.equal(queries, 1);
   assert.equal(row.id, id);
   assert.equal(row.lang, 'en');
   assert.equal(row.browserRestricted, false);
   assert.equal(
-    await findUserForAuthentication(prisma, id, randomUUID(), browser, fingerprint),
+    await findUserForAuthentication(prisma, Buffer.alloc(32, 2), browser, fingerprint),
     null,
   );
   await setIdentifierRestriction(prisma, 'browser', browser, true, actorId, 'Reviewed restriction');
-  row = await findUserForAuthentication(prisma, id, token, browser, fingerprint);
+  row = await findUserForAuthentication(prisma, tokenHash, browser, fingerprint);
   assert.equal(row.browserRestricted, true, 'committed changes are visible on the next lookup');
   await editSharedBrowserExemptions(prisma, browser, [id], actorId, 'Family approval');
-  row = await findUserForAuthentication(prisma, id, token, browser, fingerprint);
+  row = await findUserForAuthentication(prisma, tokenHash, browser, fingerprint);
   assert.equal(row.browserRestricted, false, 'no stale authorization cache');
 });
 
