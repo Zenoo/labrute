@@ -1,3 +1,4 @@
+import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { EternaltwinNodeClient } from '@eternaltwin/client-node';
 import { ErrorCode } from '@eternaltwin/client-node/error';
 import { AuthType } from '@eternaltwin/core/auth/auth-type';
@@ -6,6 +7,7 @@ import {
   checkPredictableHeaders,
   ExpectedError,
   ForbiddenError,
+  LimitError,
   OAuthTokenRequest,
   UsersAuthenticateResponse,
   UserWithBrutesBodyColor,
@@ -35,12 +37,21 @@ import { getClientIp } from '../utils/clientIp.js';
 import { bannedAccountMessage } from '../utils/user/bannedAccountMessage.js';
 import { issueSession } from '../utils/session.js';
 
+const oauthBrowserCookie = '__Host-labrute-oauth';
+const oauthStateLifetime = 15 * 60 * 1000;
+const maxPendingOAuthStates = 10000;
+
+const isOAuthNonce = (value: unknown): value is string => (
+  typeof value === 'string' && /^[A-Za-z0-9_-]{43}$/.test(value)
+);
+
 export class OAuth {
   #oauthClient: RfcOauthClient;
 
   #eternaltwinClient: EternaltwinNodeClient;
 
   #prisma: PrismaClient;
+  #pendingStates = new Map<string, { browser: string; expiresAt: number }>();
 
   public constructor(config: Config, prisma: PrismaClient) {
     this.#oauthClient = new RfcOauthClient({
@@ -54,10 +65,46 @@ export class OAuth {
     this.#prisma = prisma;
   }
 
-  public redirect(_req: Request, res: Response) {
+  public redirect(req: Request, res: Response) {
     try {
+      const now = Date.now();
+
+      // Attempts share one lifetime and are stored in issuance order.
+      for (const [state, attempt] of this.#pendingStates) {
+        if (attempt.expiresAt > now) {
+          break;
+        }
+
+        this.#pendingStates.delete(state);
+      }
+
+      if (this.#pendingStates.size >= maxPendingOAuthStates) {
+        throw new LimitError('Too many pending OAuth sign-ins');
+      }
+
+      const existingBrowser: unknown = req.cookies?.[oauthBrowserCookie];
+
+      const browser = isOAuthNonce(existingBrowser)
+        ? existingBrowser : randomBytes(32).toString('base64url');
+
+      const state = randomBytes(32).toString('base64url');
+      const url = this.#oauthClient.getAuthorizationUri('base', state);
+
+      this.#pendingStates.set(state, {
+        browser,
+        expiresAt: now + oauthStateLifetime,
+      });
+
+      res.set('Cache-Control', 'no-store');
+      res.cookie(oauthBrowserCookie, browser, {
+        httpOnly: true,
+        secure: true,
+        sameSite: 'lax',
+        path: '/',
+        maxAge: oauthStateLifetime,
+      });
       res.send({
-        url: this.#oauthClient.getAuthorizationUri('base', ''),
+        url,
       });
     } catch (error) {
       sendError(res, error);
@@ -88,6 +135,18 @@ export class OAuth {
       } catch {
         throw new ForbiddenError('Invalid predictable headers');
       }
+
+      const { state } = req.body;
+      const browser: unknown = req.cookies?.[oauthBrowserCookie];
+      const attempt = isOAuthNonce(state) ? this.#pendingStates.get(state) : undefined;
+
+      if (!attempt || attempt.expiresAt <= Date.now() || !isOAuthNonce(browser)
+        || !timingSafeEqual(Buffer.from(attempt.browser), Buffer.from(browser))) {
+        throw new ForbiddenError('Invalid or expired OAuth state. Start signing in again.');
+      }
+
+      // Consume synchronously before exchanging the code so concurrent callbacks cannot reuse it.
+      this.#pendingStates.delete(state);
 
       // Keep provider response details out of errors sent back to the browser.
       const self = await this.#oauthClient.getAccessToken(req.body.code)

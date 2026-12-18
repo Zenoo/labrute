@@ -42,6 +42,10 @@ mock.module('../lib/context.js', {
 mock.module('@eternaltwin/oauth-client-http/rfc-oauth-client', {
   namedExports: {
     RfcOauthClient: class {
+      getAuthorizationUri(_scope, state) {
+        return `https://example.test/oauth/authorize?state=${state}`;
+      }
+
       async getAccessToken() {
         exchanges++;
 
@@ -108,9 +112,52 @@ const { Users } = await import('../lib/controllers/Users.js');
 const { findUserForAuthentication } = await import('../lib/utils/identifierSanctions.js');
 const { issueFingerprintEvent } = await import('../lib/utils/fingerprintEvent.js');
 
+const startLogin = (controller, cookies = {}) => {
+  const res = {
+    set(name, value) {
+      assert.equal(name, 'Cache-Control');
+      assert.equal(value, 'no-store');
+    },
+    cookie(name, value, options) {
+      this.browserCookie = {
+        name,
+        value,
+        options,
+      };
+    },
+    send({ url }) {
+      this.state = new URL(url).searchParams.get('state');
+    },
+  };
+
+  controller.redirect({ cookies }, res);
+
+  return res;
+};
+
+const response = () => ({
+  header() {},
+  cookie(name, value, options) {
+    this.sessionCookie = {
+      name,
+      value,
+      options,
+    };
+  },
+  status(code) {
+    this.statusCode = code;
+
+    return this;
+  },
+  send(body) {
+    this.body = body;
+  },
+});
+
 const run = async ({
   bannedAt = null, validHeaders = true, mismatchedEvent = false, expired = false,
   newFingerprint = false, newAccount = false, database, headers = {}, remoteAddress = '192.0.2.1',
+  invalidState, replay = false, secondAttempt = false,
 } = {}) => {
   const observations = [];
   const writes = [];
@@ -208,11 +255,30 @@ const run = async ({
     fingerprint, browserId, 'full-payload', Date.now() - (expired ? 16 * 60000 : 0),
   );
 
+  const expiredIssuedAt = Date.now() - 16 * 60000;
+
+  const expiredClock = invalidState === 'expired'
+    ? mock.method(Date, 'now', () => expiredIssuedAt) : undefined;
+
+  let login;
+
+  try {
+    login = startLogin(controller);
+  } finally {
+    expiredClock?.mock.restore();
+  }
+
+  const cookies = { [login.browserCookie.name]: login.browserCookie.value };
+  const laterLogin = secondAttempt ? startLogin(controller, cookies) : undefined;
+
   const req = {
     body: {
       code: 'test-code',
       eventId,
+      state: invalidState === 'missing' ? undefined : login.state,
     },
+    cookies: invalidState === 'wrong-browser'
+      ? { [login.browserCookie.name]: 'z'.repeat(43) } : cookies,
     headers: validHeaders ? {
       [CSRF_HEADER]: 'csrf',
       ...getPredictableHeaders('csrf'),
@@ -227,26 +293,17 @@ const run = async ({
     socket: { remoteAddress },
   };
 
-  const res = {
-    header() {},
-    cookie(name, value, options) {
-      this.sessionCookie = {
-        name,
-        value,
-        options,
-      };
-    },
-    status(code) {
-      this.statusCode = code;
+  const res = response();
+  const replayResponse = response();
 
-      return this;
-    },
-    send(body) {
-      this.body = body;
-    },
-  };
-
-  await controller.token(req, res);
+  if (replay) {
+    await Promise.all([
+      controller.token(req, res),
+      controller.token(req, replayResponse),
+    ]);
+  } else {
+    await controller.token(req, res);
+  }
 
   return {
     observations,
@@ -255,9 +312,46 @@ const run = async ({
     securityReads,
     accountReads,
     session,
+    login,
+    laterLogin,
+    replayResponse,
     exchanges: exchanges - previousExchanges,
   };
 };
+
+test('OAuth rejects missing, expired, or differently bound state before the exchange', async () => {
+  for (const invalidState of ['missing', 'expired', 'wrong-browser']) {
+    const result = await run({ invalidState });
+
+    assert.equal(result.res.statusCode, 403, invalidState);
+    assert.equal(result.exchanges, 0, invalidState);
+    assert.deepEqual(result.writes, [], invalidState);
+    assert.match(result.res.body, /OAuth state/);
+  }
+});
+
+test('OAuth state is single-use and starting a second tab preserves the first attempt', async () => {
+  const result = await run({
+    replay: true,
+    secondAttempt: true,
+  });
+
+  assert.equal(result.exchanges, 1);
+  assert.equal(result.res.body.user.id, id);
+  assert.equal(result.replayResponse.statusCode, 403);
+  assert.match(result.login.state, /^[A-Za-z0-9_-]{43}$/);
+  assert.notEqual(result.login.state, result.laterLogin.state);
+  assert.deepEqual(result.login.browserCookie, result.laterLogin.browserCookie);
+  assert.equal(result.login.browserCookie.name, '__Host-labrute-oauth');
+  assert.notEqual(result.login.state, result.login.browserCookie.value);
+  assert.deepEqual(result.login.browserCookie.options, {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'lax',
+    path: '/',
+    maxAge: 15 * 60 * 1000,
+  });
+});
 
 test('OAuth records one observation after validated login', async () => {
   const previousLogs = info.mock.callCount();

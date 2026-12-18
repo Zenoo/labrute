@@ -709,6 +709,7 @@ export type UsersAdminUpdateRequest = {
 };
 export type OAuthTokenRequest = {
   code: string;
+  state: string;
   eventId: string;
 };
 export type UsersAuthenticateRequest = {

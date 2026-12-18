@@ -73,23 +73,43 @@ export const HomeView = () => {
   // On login success
   useEffect(() => {
     const cleanUrl = new URL(window.location.href);
-    const code = cleanUrl.searchParams.get('code');
 
-    // Prepare new URL without code/state
-    if (cleanUrl.pathname === '/oauth/callback') {
-      cleanUrl.searchParams.delete('code');
-      cleanUrl.searchParams.delete('state');
-    }
-
-    const cleanUrlSearch = cleanUrl.searchParams.toString() ? `?${cleanUrl.searchParams.toString()}` : '';
-
-    if (!code || authing || user || !fingerprint.eventId) {
+    if (cleanUrl.pathname !== '/oauth/callback') {
       return;
     }
 
+    const code = cleanUrl.searchParams.get('code');
+    const state = cleanUrl.searchParams.get('state');
+
+    if (!code) {
+      return;
+    }
+
+    cleanUrl.searchParams.delete('code');
+    cleanUrl.searchParams.delete('state');
+
+    if (!state) {
+      Alert.open('error', t('loginError'));
+      navigate({
+        pathname: '/',
+        search: cleanUrl.search,
+      }, { replace: true });
+
+      return;
+    }
+
+    if (authing || user || !fingerprint.eventId) {
+      return;
+    }
+
+    const cleanUrlSearch = cleanUrl.search;
+
+    // Keep callback credentials out of the address bar once the exchange starts.
+    window.history.replaceState(window.history.state, '', cleanUrl);
     setAuthing(true);
     Server.OAuth.token({
       code,
+      state,
       eventId: fingerprint.eventId,
     }).then((response) => {
       setModifiers(response.modifiers);
