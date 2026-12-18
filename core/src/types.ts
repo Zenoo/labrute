@@ -531,14 +531,14 @@ export type ServerHookBrute = Brute & {
   clan: Pick<Clan, 'id' | 'name'> | null;
   user: Pick<User, 'id' | 'name' | 'lastSeen'> | null;
   tournaments: Tournament[];
-  clanRole: Pick<ClanRole, 'permissions'> | null;
+  clanRole: Pick<ClanRole, 'clanId' | 'permissions'> | null;
 };
 export type HookBrute = CalculatedBrute & {
   master: Pick<Brute, 'id' | 'name'> | null;
   clan: Pick<Clan, 'id' | 'name'> | null;
   user: Pick<User, 'id' | 'name' | 'lastSeen'> | null;
   tournaments: Tournament[];
-  clanRole: Pick<ClanRole, 'permissions'> | null;
+  clanRole: Pick<ClanRole, 'clanId' | 'permissions'> | null;
 };
 export type BruteGetForAdminRequest = {
   identifier: string;

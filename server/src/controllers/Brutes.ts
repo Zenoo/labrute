@@ -255,6 +255,7 @@ export const Brutes = {
           },
           clanRole: {
             select: {
+              clanId: true,
               permissions: true,
             },
           },

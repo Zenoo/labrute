@@ -263,6 +263,7 @@ export const resetBrute = async ({
       },
       clanRole: {
         select: {
+          clanId: true,
           permissions: true,
         },
       },

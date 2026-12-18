@@ -7,7 +7,7 @@ import {
  */
 export const hasPermission = (
   brute: (Pick<Brute, 'id' | 'clanId'> & {
-    clanRole: Pick<ClanRole, 'permissions'> | null;
+    clanRole: Pick<ClanRole, 'clanId' | 'permissions'> | null;
   }) | null,
   clan: Pick<Clan, 'id' | 'masterId'>,
   permissions: ClanPermission | ClanPermission[],
@@ -22,6 +22,11 @@ export const hasPermission = (
 
   if (clan.masterId === brute.id) {
     return true;
+  }
+
+  // Check for invalid role
+  if (brute.clanRole && brute.clanRole.clanId !== clan.id) {
+    return false;
   }
 
   const permissionsArray = Array.isArray(permissions) ? permissions : [permissions];

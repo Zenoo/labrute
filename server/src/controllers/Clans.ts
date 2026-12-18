@@ -550,6 +550,7 @@ export const Clans = {
               id: true,
               name: true,
               permissions: true,
+              clanId: true,
             },
           },
         },
@@ -660,6 +661,7 @@ export const Clans = {
                   id: true,
                   name: true,
                   permissions: true,
+                  clanId: true,
                 },
               },
             },
@@ -742,6 +744,7 @@ export const Clans = {
                   id: true,
                   name: true,
                   permissions: true,
+                  clanId: true,
                 },
               },
             },
@@ -1701,7 +1704,10 @@ export const Clans = {
           id: true,
           clanId: true,
           clanRole: {
-            select: { permissions: true },
+            select: {
+              clanId: true,
+              permissions: true,
+            },
           },
         },
       }));
@@ -1782,7 +1788,10 @@ export const Clans = {
           id: true,
           clanId: true,
           clanRole: {
-            select: { permissions: true },
+            select: {
+              clanId: true,
+              permissions: true,
+            },
           },
         },
       }));
@@ -1863,7 +1872,10 @@ export const Clans = {
           id: true,
           clanId: true,
           clanRole: {
-            select: { permissions: true },
+            select: {
+              clanId: true,
+              permissions: true,
+            },
           },
         },
       }));
@@ -2231,7 +2243,10 @@ export const Clans = {
               id: true,
               clanId: true,
               clanRole: {
-                select: { permissions: true },
+                select: {
+                  clanId: true,
+                  permissions: true,
+                },
               },
             },
           },
@@ -2308,7 +2323,10 @@ export const Clans = {
               id: true,
               clanId: true,
               clanRole: {
-                select: { permissions: true },
+                select: {
+                  clanId: true,
+                  permissions: true,
+                },
               },
             },
           },
@@ -2453,7 +2471,10 @@ export const Clans = {
               id: true,
               clanId: true,
               clanRole: {
-                select: { permissions: true },
+                select: {
+                  clanId: true,
+                  permissions: true,
+                },
               },
             },
           },
@@ -2549,7 +2570,10 @@ export const Clans = {
               id: true,
               clanId: true,
               clanRole: {
-                select: { permissions: true },
+                select: {
+                  clanId: true,
+                  permissions: true,
+                },
               },
             },
           },

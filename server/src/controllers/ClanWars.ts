@@ -157,7 +157,10 @@ export const ClanWars = {
               id: true,
               clanId: true,
               clanRole: {
-                select: { permissions: true },
+                select: {
+                  clanId: true,
+                  permissions: true,
+                },
               },
             },
           },
@@ -333,7 +336,10 @@ export const ClanWars = {
               id: true,
               clanId: true,
               clanRole: {
-                select: { permissions: true },
+                select: {
+                  clanId: true,
+                  permissions: true,
+                },
               },
             },
           },
