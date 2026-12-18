@@ -1,14 +1,15 @@
 import { AchievementsStore, TournamentAchievements } from '@labrute/core';
 import {
-  AchievementName, Prisma, PrismaClient,
+  AchievementName, Prisma,
 } from '@labrute/prisma';
 import { traced } from '../trace.js';
 import { DISCORD, LOGGER } from '../../context.js';
 
 export const updateAchievements = async (
-  prisma: PrismaClient,
+  prisma: Pick<Prisma.TransactionClient, '$executeRaw'>,
   store: AchievementsStore,
   isTournamentFight: boolean,
+  transactional = false,
 ) => {
   const bruteAchievements: [string, string, AchievementName, number][] = [];
   const bruteAchievementsTournamentRelated: [string, AchievementName, number][] = [];
@@ -41,7 +42,7 @@ export const updateAchievements = async (
       `);
     }
   } catch (error) {
-    if (!(error instanceof Error)) {
+    if (transactional || !(error instanceof Error)) {
       throw error;
     }
 
@@ -65,7 +66,7 @@ export const updateAchievements = async (
       `);
     }
   } catch (error) {
-    if (!(error instanceof Error)) {
+    if (transactional || !(error instanceof Error)) {
       throw error;
     }
 

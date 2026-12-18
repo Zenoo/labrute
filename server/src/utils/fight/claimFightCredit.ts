@@ -2,7 +2,7 @@ import {
   CalculatedBrute, canLevelUp, getMaxFightsPerDay, getXPNeeded, LimitError, NotFoundError,
 } from '@labrute/core';
 import type {
-  Brute, PrismaClient, User,
+  Brute, Prisma, User,
 } from '@labrute/prisma';
 import dayjs from 'dayjs';
 import { traced } from '../trace.js';
@@ -15,7 +15,7 @@ type ClaimFightCreditOptions = {
 } & ({ kind: 'arena' } | { kind: 'clanBoss'; clanId: string });
 
 export const claimFightCredit = async (
-  prisma: PrismaClient,
+  prisma: Pick<Prisma.TransactionClient, 'brute'>,
   options: ClaimFightCreditOptions,
   now = new Date(),
 ) => {

@@ -13,11 +13,11 @@ import {
 } from '@labrute/prisma';
 import dayjs from 'dayjs';
 import type { Request, Response } from 'express';
-import { DISCORD, LOGGER } from '../context.js';
 import { auth } from '../utils/auth.js';
 import { getOpponents } from '../utils/brute/getOpponents.js';
 import { claimFightCredit } from '../utils/fight/claimFightCredit.js';
-import { generateFight } from '../utils/fight/generateFight.js';
+import { generateFightWithRetry } from '../utils/fight/generateFight.js';
+import { updateAchievements } from '../utils/fight/updateAchievements.js';
 import { sendError } from '../utils/sendError.js';
 import { ServerState } from '../utils/ServerState.js';
 import { translate } from '../utils/translate.js';
@@ -128,63 +128,26 @@ export const Fights = {
       // Check if this is an arena fight
       const arenaFight = brute1.opponents.some((opponent) => opponent.name === brute2.name);
 
-      if (!arenaFight && canLevelUp(brute1)) {
+      if (arenaFight && getFightsLeft(brute1) <= 0) {
+        throw new LimitError(translate('noFightsLeft', user));
+      }
+
+      if (canLevelUp(brute1)) {
         throw new LimitError(translate('cantFightBeforeLevelingUp', user));
       }
 
-      const remainingCredits = arenaFight ? await claimFightCredit(prisma, {
-        brute: baseBrute1,
-        skills: brute1.skills,
-        user,
-        kind: 'arena',
-      }) : undefined;
+      // Simulation collects the achievement result without writing it.
+      const { data: generatedFight, deferredAchievements } = await generateFightWithRetry({
+        prisma,
+        team1: { brutes: [brute1] },
+        team2: { brutes: [brute2] },
+        modifiers,
+        backups: !brute1.eventId,
+        achievements: arenaFight ? 'deferred' : false,
+      }, `${brute1.name} and ${brute2.name}`);
 
-      // Generate fight (retry if failed)
-      let generatedFight: Prisma.FightCreateInput | null = null;
-      let expectedError: ExpectedError | null = null;
-      let retry = 0;
-
-      while (!generatedFight && !expectedError && retry < 10) {
-        try {
-          retry += 1;
-
-          const newGeneratedFight = await generateFight({
-            prisma,
-            team1: { brutes: [brute1] },
-            team2: { brutes: [brute2] },
-            modifiers,
-            // No backups for event brutes
-            backups: !brute1.eventId,
-            achievements: arenaFight,
-          });
-
-          generatedFight = newGeneratedFight.data;
-        } catch (error) {
-          if (!(error instanceof Error)) {
-            throw error;
-          }
-
-          if (error instanceof ExpectedError) {
-            expectedError = error;
-          } else {
-            LOGGER.log(`Error while generating fight between ${brute1.name} and ${brute2.name}, retrying...`);
-            DISCORD().sendError(error);
-          }
-        }
-      }
-
-      if (expectedError || !generatedFight) {
-        throw expectedError;
-      }
-
-      // Save important fight data
-      const { id: fightId } = await traced('fights.create.createFight', () => prisma.fight.create({
-        data: generatedFight,
-        select: { id: true },
-      }));
-
-      // Get current event
-      const event = await ServerState.getCurrentEvent(prisma);
+      const event = arenaFight && brute1.eventId
+        ? await ServerState.getCurrentEvent(prisma) : null;
 
       // Get XP gained (0 for non arena fights)
       // (+1 level for a win as an event brute)
@@ -216,18 +179,72 @@ export const Fights = {
         }
       }
 
-      // Update brute XP, victories and losses if arena fight
-      if (arenaFight) {
-        await traced('fights.updateBrute.update', () => prisma.brute.update({
-          where: { id: brute1.id },
-          data: {
-            xp: { increment: xpGained },
-            victories: { increment: brute1Won ? 1 : 0 },
-            losses: { increment: brute1Won ? 0 : 1 },
-          },
+      // Sample outside the transaction so the credit row is held only during persistence.
+      const newOpponents = arenaFight ? await getOpponents(prisma, brute1) : [];
+
+      const saveFight = async (tx: Prisma.TransactionClient) => {
+        const remainingCredits = arenaFight ? await claimFightCredit(tx, {
+          brute: baseBrute1,
+          skills: brute1.skills,
+          user,
+          kind: 'arena',
+        }) : undefined;
+
+        const { id: fightId } = await traced('fights.create.createFight', () => tx.fight.create({
+          data: generatedFight,
           select: { id: true },
         }));
 
+        if (arenaFight) {
+          await traced('fights.updateBrute.update', () => tx.brute.update({
+            where: { id: brute1.id },
+            data: {
+              xp: { increment: xpGained },
+              victories: { increment: brute1Won ? 1 : 0 },
+              losses: { increment: brute1Won ? 0 : 1 },
+              opponents: {
+                set: newOpponents.map(({ id }) => ({ id })),
+              },
+              opponentsGeneratedAt: new Date(),
+            },
+            select: { id: true },
+          }));
+        }
+
+        await traced('fights.create.createLogs', () => tx.log.createMany({
+          data: [
+            {
+              currentBruteId: brute1.id,
+              type: brute1Won ? LogType.win : LogType.lose,
+              brute: brute2.name,
+              fightId,
+              xp: xpGained,
+              template: randomBetween(0, FightLogTemplateCount - 1).toString(),
+            },
+            {
+              currentBruteId: brute2.id,
+              type: isWinner(brute2, generatedFight) ? LogType.win : LogType.lose,
+              brute: brute1.name,
+              fightId,
+              template: randomBetween(0, FightLogTemplateCount - 1).toString(),
+            },
+          ],
+        }));
+
+        if (deferredAchievements) {
+          await updateAchievements(tx, deferredAchievements, false, true);
+        }
+
+        return {
+          fightId,
+          remainingCredits,
+        };
+      };
+
+      const { fightId, remainingCredits } = arenaFight
+        ? await prisma.$transaction(saveFight) : await saveFight(prisma);
+
+      if (arenaFight) {
         increaseStats({
           prisma,
           user,
@@ -242,54 +259,6 @@ export const Fights = {
             xpGained,
           },
         });
-      }
-
-      // Add fighter log
-      await traced('fights.create.createLog', () => prisma.log.create({
-        data: {
-          currentBrute: { connect: { id: brute1.id } },
-          type: brute1Won ? LogType.win : LogType.lose,
-          brute: brute2.name,
-          fight: { connect: { id: fightId } },
-          xp: xpGained,
-          template: randomBetween(0, FightLogTemplateCount - 1).toString(),
-        },
-        select: { id: true },
-      }));
-
-      // Add opponent log
-      await traced('fights.create.createOpponentLog', () => prisma.log.create({
-        data: {
-          currentBrute: { connect: { id: brute2.id } },
-          type: isWinner(brute2, generatedFight) ? LogType.win : LogType.lose,
-          brute: brute1.name,
-          fight: { connect: { id: fightId } },
-          template: randomBetween(0, FightLogTemplateCount - 1).toString(),
-        },
-        select: { id: true },
-      }));
-
-      // Update brute opponents if the opponent was in the arena
-      if (brute1.opponents.some((o) => o.name === brute2.name)) {
-        // Get new opponents
-        const newOpponents = await getOpponents(prisma, brute1);
-
-        // Save opponents
-        await traced('fights.updateBrute.updateOpponents', () => prisma.brute.update({
-          where: {
-            id: brute1.id,
-          },
-          data: {
-            opponents: {
-              set: newOpponents.map((o) => ({
-                id: o.id,
-              })),
-            },
-            // Update opponentsGeneratedAt
-            opponentsGeneratedAt: new Date(),
-          },
-          select: { id: true },
-        }));
       }
 
       // Send fight id to client

@@ -12,12 +12,10 @@ import {
   ClanGetThreadResponse,
   ClanGetThreadsResponse, ClanListResponse,
   ClanRemoveRoleResponse, ClanSort, ClanUpdateRoleResponse, ExpectedError,
-  FightLogTemplateCount,
   ForbiddenError,
   getCalculatedBrute,
   isUuid,
   LimitError, MissingElementError, NotFoundError,
-  randomBetween,
   ClanCreateRoleRequest,
   ClanUpdateRoleRequest,
   hasPermission,
@@ -26,14 +24,15 @@ import {
 } from '@labrute/core';
 import {
   BossName,
-  Clan, ClanPermission, ClanWarStatus, LogType, Prisma, PrismaClient, User,
+  Clan, ClanPermission, ClanWarStatus, Prisma, PrismaClient, User,
 } from '@labrute/prisma';
 import type { Request, Response } from 'express';
-import { DISCORD, LOGGER } from '../context.js';
 import { auth } from '../utils/auth.js';
 import { updateClanPoints } from '../utils/clan/updateClanPoints.js';
 import { claimFightCredit } from '../utils/fight/claimFightCredit.js';
-import { generateFight, GenerateFightResult } from '../utils/fight/generateFight.js';
+import { generateFightWithRetry } from '../utils/fight/generateFight.js';
+import { persistClanBossResult } from '../utils/fight/persistClanBossResult.js';
+import { increaseStats } from '../utils/stats/updateStats.js';
 import { ilike } from '../utils/ilike.js';
 import { sanitizeClanPost } from '../utils/sanitizeClanPost.js';
 import { sendError } from '../utils/sendError.js';
@@ -1651,113 +1650,92 @@ export const Clans = {
         throw new ForbiddenError(translate('notYourClan', user));
       }
 
-      const clan = await traced('clans.challengeBoss.findClan', () => prisma.clan.findFirst({
-        where: {
-          id,
-          deletedAt: null,
-        },
-        select: {
-          id: true,
-          boss: true,
-          damageOnBoss: true,
-        },
-      }));
+      const {
+        fightId, damage, gold, rewardedUserIds,
+      } = await prisma.$transaction(async (tx) => {
+        // Another clan member may be fighting the same boss. Simulate from the locked health.
+        await lockClan(tx, id);
 
-      if (!clan) {
-        throw new MissingElementError(translate('clanNotFound', user));
-      }
-
-      // Get boss
-      const boss = bosses.find((b) => b.name === clan.boss);
-
-      if (!boss) {
-        throw new NotFoundError('Boss not found');
-      }
-
-      await claimFightCredit(prisma, {
-        brute: baseBrute,
-        skills: brute.skills,
-        user,
-        kind: 'clanBoss',
-        clanId: clan.id,
-      });
-
-      // Generate fight (retry if failed)
-      let generatedFight: GenerateFightResult | null = null;
-      let expectedError: ExpectedError | null = null;
-      let retry = 0;
-      let bossXpGains = 0;
-      let bossGoldGains = 0;
-
-      while (!generatedFight && !expectedError && retry < 10) {
-        try {
-          retry += 1;
-
-          const newGeneratedFight = await generateFight({
-            prisma,
-            team1: { brutes: [brute] },
-            team2: {
-              bosses: [
-                {
-                  ...boss,
-                  startHP: boss.hp - Math.floor(clan.damageOnBoss / boss.count),
-                },
-              ],
-            },
-            modifiers,
-            backups: false,
-            achievements: false,
-            clanId: clan.id,
-          });
-
-          generatedFight = newGeneratedFight;
-
-          if (newGeneratedFight.boss?.defeated) {
-            bossXpGains = newGeneratedFight.boss.xp;
-            bossGoldGains = newGeneratedFight.boss.gold;
-          }
-        } catch (error: unknown) {
-          if (!(error instanceof Error)) {
-            throw error;
-          }
-
-          if (error instanceof ExpectedError) {
-            expectedError = error;
-          } else {
-            LOGGER.log(`Error while generating fight between ${brute.name} and ${clan.boss}, retrying...`);
-            DISCORD().sendError(error);
-          }
-        }
-      }
-
-      if (expectedError || !generatedFight) {
-        throw expectedError;
-      }
-
-      // Save important fight data
-      const { id: fightId } = await traced('clans.challengeBoss.createFight', () => prisma.fight.create({
-        data: generatedFight.data,
-        select: { id: true },
-      }));
-
-      if (generatedFight.boss && !generatedFight.boss.defeated) {
-        // Add boss fight log
-        await traced('clans.challengeBoss.createBossFightLog', () => prisma.log.create({
-          data: {
-            type: LogType.bossFight,
-            currentBruteId: brute.id,
-            brute: generatedFight.data.winner,
-            template: randomBetween(0, FightLogTemplateCount - 1).toString(),
-            fightId,
+        const clan = await traced('clans.challengeBoss.findClan', () => tx.clan.findFirst({
+          where: {
+            id,
+            deletedAt: null,
+          },
+          select: {
+            id: true,
+            boss: true,
+            damageOnBoss: true,
+            limit: true,
           },
         }));
+
+        if (!clan) {
+          throw new MissingElementError(translate('clanNotFound', user));
+        }
+
+        const boss = bosses.find((candidate) => candidate.name === clan.boss);
+
+        if (!boss) {
+          throw new NotFoundError('Boss not found');
+        }
+
+        await claimFightCredit(tx, {
+          brute: baseBrute,
+          skills: brute.skills,
+          user,
+          kind: 'clanBoss',
+          clanId: clan.id,
+        });
+
+        const fight = await generateFightWithRetry({
+          prisma: tx,
+          team1: { brutes: [brute] },
+          team2: {
+            bosses: [{
+              ...boss,
+              startHP: boss.hp - Math.floor(clan.damageOnBoss / boss.count),
+            }],
+          },
+          modifiers,
+          backups: false,
+          achievements: false,
+        }, `${brute.name} and ${clan.boss}`);
+
+        const saved = await traced('clans.challengeBoss.createFight', () => tx.fight.create({
+          data: fight.data,
+          select: { id: true },
+        }));
+
+        const rewards = await persistClanBossResult(tx, clan, boss, brute.id, saved.id, fight);
+
+        return {
+          fightId: saved.id,
+          ...rewards,
+        };
+      });
+
+      increaseStats({
+        prisma,
+        user,
+        brute,
+        stats: {
+          clanBossFights: 1,
+          clanBossDamage: damage,
+        },
+      });
+
+      for (const userId of rewardedUserIds) {
+        increaseStats({
+          prisma,
+          user: { id: userId },
+          stats: { goldWon: gold },
+        });
       }
 
-      // Send fight id to client
       res.status(200).send({
         id: fightId,
-        xp: bossXpGains,
-        gold: bossGoldGains,
+        xp: 0,
+        gold,
       });
     } catch (error) {
       sendError(res, error);

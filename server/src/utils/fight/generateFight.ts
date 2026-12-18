@@ -1,17 +1,16 @@
 import {
   AchievementsStore,
-  BOSS_GOLD_REWARD,
   Boss,
   BruteRanking,
-  CLAN_SIZE_LIMIT,
   CalculatedBrute,
+  ExpectedError,
   FightStep,
   FightWeapon,
   Fighter, ForbiddenError, Modifiers, Skill, SkillByName,
   SkillId,
   StepType, Tiered, WeaponByName,
   WeaponId,
-  bossBackground, bosses,
+  bossBackground,
   fightBackgrounds,
   getCalculatedBrute,
   randomItem,
@@ -19,12 +18,11 @@ import {
   weightedRandom,
 } from '@labrute/core';
 import {
-  Gender, InventoryItemType, LogType, Prisma, PrismaClient,
+  Gender, Prisma,
   SkillName,
-  UserLogType,
   WeaponName,
 } from '@labrute/prisma';
-import { createManyUserLogs } from '../createUserLog.js';
+import { DISCORD, LOGGER } from '../../context.js';
 import { applySpy } from './applySpy.js';
 import { createFightRewind, FightRewind } from './fightRewind.js';
 import {
@@ -37,7 +35,6 @@ import { getFighters } from './getFighters.js';
 import { handleStats } from './handleStats.js';
 import { updateAchievements } from './updateAchievements.js';
 import { traced } from '../trace.js';
-import { increaseStats } from '../stats/updateStats.js';
 
 
 export type DetailedFighter = {
@@ -151,9 +148,9 @@ export type GenerateFightResult = {
   data: Prisma.FightCreateInput;
   boss?: {
     defeated: boolean;
-    xp: number;
-    gold: number;
-  }
+    damage: number;
+  };
+  deferredAchievements?: AchievementsStore;
 };
 
 type Team = {
@@ -163,15 +160,19 @@ type Team = {
   })[];
 };
 
+const expandBosses = (teamBosses: NonNullable<Team['bosses']>) => [
+  ...teamBosses,
+  ...teamBosses.flatMap((boss) => Array.from({ length: boss.count - 1 }, () => ({ ...boss }))),
+];
+
 type GenerateFightParams = {
-  prisma: PrismaClient;
+  prisma: Pick<Prisma.TransactionClient, 'brute' | '$executeRaw'>;
   team1: Team;
   team2: Team;
   modifiers: Modifiers;
   backups: boolean;
-  achievements: boolean;
+  achievements: boolean | 'deferred';
   tournament?: 'fight' | 'finals';
-  clanId?: string;
   clanWar?: boolean;
 };
 
@@ -183,7 +184,6 @@ export const generateFight = async ({
   backups,
   achievements,
   tournament,
-  clanId,
   clanWar,
 }: GenerateFightParams): Promise<GenerateFightResult> => {
   if (team1.brutes?.some((brute) => team2.brutes?.some((b) => b.id === brute.id))) {
@@ -260,27 +260,17 @@ export const generateFight = async ({
     }
   }
 
-  if (team1.bosses?.length || team2.bosses?.length) {
-    // Handle bosses coming as multiple instances
-    team1.bosses?.forEach((boss) => {
-      team1.bosses?.push(...Array(boss.count - 1).fill({ ...boss }) as typeof boss[]);
-    });
-    team2.bosses?.forEach((boss) => {
-      team2.bosses?.push(...Array(boss.count - 1).fill({ ...boss }) as typeof boss[]);
-    });
-  }
-
   // Global fight data
   const fightDataFighters = getFighters({
     team1: {
       brutes: team1.brutes ?? [],
       backups: team1Backups,
-      bosses: team1.bosses ?? [],
+      bosses: team1.bosses?.length ? expandBosses(team1.bosses) : [],
     },
     team2: {
       brutes: team2.brutes ?? [],
       backups: team2Backups,
-      bosses: team2.bosses ?? [],
+      bosses: team2.bosses?.length ? expandBosses(team2.bosses) : [],
     },
     modifiers,
     clanFight: clanWar,
@@ -464,9 +454,6 @@ export const generateFight = async ({
   }
 
   if (team1.bosses?.length || team2.bosses?.length) {
-    // Update clan limit and boss if boss slain
-    const bossFighter = fightData.fighters.find((fighter) => fighter.type === 'boss');
-
     const anyBossStillAlive = fightData.fighters
       .some((fighter) => fighter.type === 'boss' && fighter.hp > 0);
 
@@ -478,196 +465,36 @@ export const generateFight = async ({
       .filter((fighter) => fighter.type === 'boss')
       .reduce((sum, boss) => (boss.hp > 0 ? sum + boss.hp : sum), 0);
 
-    const damage = initialBossesHp - finalBossesHp;
-
-    if (bossFighter && !anyBossStillAlive) {
-      const boss = bosses.find((b) => b.name === bossFighter.name);
-
-      const clan = await traced('generateFight.findClan', () => prisma.clan.findUnique({
-        where: { id: clanId },
-        select: {
-          limit: true,
-          brutes: {
-            select: {
-              id: true,
-              userId: true,
-            },
-          },
-          bossDamages: {
-            select: {
-              brute: {
-                select: {
-                  id: true,
-                  userId: true,
-                },
-              },
-            },
-          },
-        },
-      }));
-
-      if (!boss) {
-        throw new Error('Boss not found');
-      }
-
-      if (!clan) {
-        throw new Error('Clan not found');
-      }
-
-      // Combine all bruteIds
-      const bruteIds = new Set(clan.brutes.map((brute) => brute.id));
-
-      clan.bossDamages.forEach((d) => {
-        if (d.brute) {
-          bruteIds.add(d.brute.id);
-        }
-      });
-
-      // Get brutes that already have a BossTicket
-      const brutesWithTicket = await traced('generateFight.findBrutesWithTicket', () => prisma.inventoryItem.findMany({
-        where: {
-          bruteId: { in: Array.from(bruteIds) },
-          type: InventoryItemType.bossTicket,
-        },
-        select: {
-          bruteId: true,
-        },
-      }));
-
-      // Add 1x BossTicket to those brutes
-      await traced('generateFight.updateBrutesWithTicket', () => prisma.inventoryItem.updateMany({
-        where: {
-          bruteId: { in: brutesWithTicket.map((brute) => brute.bruteId ?? '') },
-          type: InventoryItemType.bossTicket,
-        },
-        data: {
-          count: { increment: 1 },
-        },
-      }));
-
-      // Get brutes that don't have a BossTicket
-      const brutesWithoutTicket = Array.from(bruteIds)
-        .filter((bruteId) => !brutesWithTicket.find((brute) => brute.bruteId === bruteId));
-
-      // Add 1x BossTicket to those brutes
-      await traced('generateFight.createBrutesWithoutTicket', () => prisma.inventoryItem.createMany({
-        data: brutesWithoutTicket.map((bruteId) => ({
-          bruteId,
-          type: InventoryItemType.bossTicket,
-          count: 1,
-        })),
-      }));
-
-      // Update clan
-      await traced('generateFight.updateClan', () => prisma.clan.update({
-        where: { id: clanId },
-        data: {
-          // Set new boss
-          boss: weightedRandom(bosses).name,
-          damageOnBoss: 0,
-          // Increase clan limit
-          limit: Math.min(CLAN_SIZE_LIMIT, clan.limit + 5),
-          // +1000 points
-          points: { increment: 1000 },
-          // Reset boss damages
-          bossDamages: {
-            deleteMany: {},
-          },
-        },
-      }));
-
-      // Give gold to users
-      const userIds = new Set(clan.brutes.map((brute) => brute.userId || ''));
-
-      clan.bossDamages.forEach((d) => {
-        userIds.add(d.brute?.userId || '');
-      });
-
-      // Filter out empty userIds
-      userIds.delete('');
-
-      const goldGains = Math.floor((boss.reward * BOSS_GOLD_REWARD) / userIds.size);
-
-      await traced('generateFight.updateUsersGold', () => prisma.user.updateMany({
-        where: { id: { in: Array.from(userIds) } },
-        data: {
-          gold: { increment: goldGains },
-        },
-      }));
-
-      // Add log
-      await traced('generateFight.createBossDefeatLogs', () => prisma.log.createMany({
-        data: Array.from(bruteIds).map((bruteId) => ({
-          type: LogType.bossDefeat,
-          gold: goldGains,
-          currentBruteId: bruteId,
-        })),
-      }));
-
-      createManyUserLogs(prisma, Array.from(userIds).map((userId) => ({
-        type: UserLogType.GOLD_WIN,
-        userId,
-        gold: goldGains,
-      })));
-
-      result.boss = {
-        defeated: true,
-        xp: 0,
-        gold: goldGains,
-      };
-    } else {
-      result.boss = {
-        defeated: false,
-        xp: 0,
-        gold: 0,
-      };
-
-      if (!clanId) {
-        throw new Error('Clan ID not found');
-      }
-
-      // Update damage on boss + store it
-      await traced('generateFight.updateClanDamage', () => prisma.clan.update({
-        where: { id: clanId },
-        data: {
-          damageOnBoss: { increment: damage },
-          bossDamages: {
-            upsert: {
-              where: {
-                bruteId_clanId: {
-                  bruteId: winner.type === 'brute' ? winner.id : loser.id,
-                  clanId,
-                },
-              },
-              update: { damage: { increment: damage } },
-              create: {
-                damage,
-                bruteId: winner.type === 'brute' ? winner.id : loser.id,
-              },
-            },
-          },
-        },
-      }));
-    }
-
-    increaseStats({
-      prisma,
-      user: { id: brute1.userId },
-      brute: brute1,
-      stats: {
-        clanBossFights: 1,
-        clanBossDamage: damage,
-      },
-    });
+    result.boss = {
+      defeated: !anyBossStillAlive,
+      damage: initialBossesHp - finalBossesHp,
+    };
   }
 
   // Add achievements from stats
   handleStats(fightData, stats, achievementsStore, tournament);
 
   // Update achievements
-  if (achievements) {
+  if (achievements === 'deferred') {
+    result.deferredAchievements = achievementsStore;
+  } else if (achievements) {
     await updateAchievements(prisma, achievementsStore, !!tournament);
   }
 
   return result;
+};
+
+export const generateFightWithRetry = async (params: GenerateFightParams, participants: string) => {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await generateFight(params);
+    } catch (error) {
+      if (!(error instanceof Error) || error instanceof ExpectedError || attempt === 10) {
+        throw error;
+      }
+
+      LOGGER.log(`Error while generating fight between ${participants}, retrying...`);
+      DISCORD().sendError(error);
+    }
+  }
 };
