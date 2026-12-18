@@ -567,117 +567,121 @@ export const Clans = {
 
       const { id } = req.params;
 
-      const clan = await traced('clans.accept.findClan', () => prisma.clan.findFirst({
-        where: {
-          id,
-          deletedAt: null,
-        },
-        select: {
-          id: true,
-          limit: true,
-          masterId: true,
-          joinRequests: { select: { id: true } },
-          brutes: {
-            where: { deletedAt: null },
-            select: {
-              id: true,
+      await prisma.$transaction(async (tx) => {
+        await lockClan(tx, id);
+
+        const clan = await traced('clans.accept.findClan', () => tx.clan.findFirst({
+          where: {
+            id,
+            deletedAt: null,
+          },
+          select: {
+            id: true,
+            limit: true,
+            masterId: true,
+            joinRequests: { select: { id: true } },
+            brutes: {
+              where: { deletedAt: null },
+              select: {
+                id: true,
+              },
             },
           },
-        },
-      }));
+        }));
 
-      const userClanBrutes = await traced('clans.accept.findUserClanBrutes', () => prisma.brute.findMany({
-        where: {
-          userId: user.id,
-          deletedAt: null,
-          clanId: id,
-        },
-        select: {
-          id: true,
-          clanId: true,
-          clanRole: {
-            select: {
-              id: true,
-              name: true,
-              permissions: true,
-              clanId: true,
+        const userClanBrutes = await traced('clans.accept.findUserClanBrutes', () => tx.brute.findMany({
+          where: {
+            userId: user.id,
+            deletedAt: null,
+            clanId: id,
+          },
+          select: {
+            id: true,
+            clanId: true,
+            clanRole: {
+              select: {
+                id: true,
+                name: true,
+                permissions: true,
+                clanId: true,
+              },
             },
           },
-        },
-      }));
+        }));
 
-      if (!clan) {
-        throw new NotFoundError(translate('clanNotFound', user));
-      }
+        if (!clan) {
+          throw new NotFoundError(translate('clanNotFound', user));
+        }
 
-      if (userClanBrutes.length === 0) {
-        throw new ForbiddenError(translate('unauthorized', user));
-      }
+        if (userClanBrutes.length === 0) {
+          throw new ForbiddenError(translate('unauthorized', user));
+        }
 
-      // Check if brute has permission to accept join requests
-      const hasPerm = userClanBrutes.some(
-        (b) => hasPermission(b, clan, ClanPermission.canAcceptJoinRequests),
-      );
+        // Check if brute has permission to accept join requests
+        const hasPerm = userClanBrutes.some(
+          (b) => hasPermission(b, clan, ClanPermission.canAcceptJoinRequests),
+        );
 
-      if (!hasPerm) {
-        throw new ForbiddenError(translate('unauthorized', user));
-      }
+        if (!hasPerm) {
+          throw new ForbiddenError(translate('unauthorized', user));
+        }
 
-      const brute = await traced('clans.accept.findBrute', () => prisma.brute.findFirst({
-        where: {
-          nameLower: req.params.brute?.toLowerCase(),
-          deletedAt: null,
-        },
-        select: {
-          id: true,
-          clanId: true,
-          level: true,
-          ranking: true,
-          ascensions: true,
-        },
-      }));
+        const brute = await traced('clans.accept.findBrute', () => tx.brute.findFirst({
+          where: {
+            nameLower: req.params.brute?.toLowerCase(),
+            deletedAt: null,
+          },
+          select: {
+            id: true,
+            clanId: true,
+            level: true,
+            ranking: true,
+            ascensions: true,
+          },
+        }));
 
-      if (!brute) {
-        throw new NotFoundError(translate('bruteNotFound', user));
-      }
+        if (!brute) {
+          throw new NotFoundError(translate('bruteNotFound', user));
+        }
 
-      // Check if brute is already in clan
-      if (brute.clanId) {
-        throw new ForbiddenError(translate('alreadyInClan', user));
-      }
+        // Check if brute is already in clan
+        if (brute.clanId) {
+          throw new ForbiddenError(translate('alreadyInClan', user));
+        }
 
-      // Check if clan is full
-      if (clan.brutes.length >= clan.limit) {
-        throw new LimitError(translate('clanFull', user));
-      }
+        // Check if clan is full
+        if (clan.brutes.length >= clan.limit) {
+          throw new LimitError(translate('clanFull', user));
+        }
 
-      // Check if brute sent a request
-      const request = clan.joinRequests.find((r) => r.id === brute.id);
+        // Check if brute sent a request
+        const request = clan.joinRequests.find((r) => r.id === brute.id);
 
-      if (!request) {
-        throw new NotFoundError(translate('noRequestFound', user));
-      }
+        if (!request) {
+          throw new NotFoundError(translate('noRequestFound', user));
+        }
 
-      // Update clan
-      await traced('clans.accept.updateClan', () => prisma.clan.update({
-        where: { id },
-        data: {
-          brutes: { connect: { id: brute.id } },
-          joinRequests: { disconnect: { id: brute.id } },
-        },
-        select: { id: true },
-      }));
+        // Update clan
+        await traced('clans.accept.updateClan', () => tx.clan.update({
+          where: { id },
+          data: {
+            brutes: { connect: { id: brute.id } },
+            joinRequests: { disconnect: { id: brute.id } },
+          },
+          select: { id: true },
+        }));
 
-      // Clear old brute role if any
-      await traced('clans.accept.clearOldBruteRole', () => prisma.brute.update({
-        where: {
-          id: brute.id,
-        },
-        data: { clanRoleId: null },
-      }));
+        // Clear old brute role if any
+        await traced('clans.accept.clearOldBruteRole', () => tx.brute.update({
+          where: {
+            id: brute.id,
+          },
+          data: { clanRoleId: null },
+        }));
 
-      // Update clan points
-      await updateClanPoints(prisma, clan.id, 'add', brute);
+        // Update clan points
+        await updateClanPoints(tx, clan.id, 'add', brute);
+      });
 
       res.status(200).send({ message: 'ok' });
     } catch (error) {
