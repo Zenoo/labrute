@@ -478,6 +478,10 @@ export const ClanWars = {
         throw new InvalidAPIUseError(user, translate('missingParameters', user));
       }
 
+      if (!isUuid(req.body.brute) || !isUuid(req.body.clan) || !isUuid(req.body.opponent)) {
+        throw new ExpectedError(translate('invalidParameters', user));
+      }
+
       // Check clan and opponent equality
       if (req.body.clan === req.body.opponent) {
         throw new ForbiddenError(translate('cantFightOwnClan', user));
@@ -577,6 +581,10 @@ export const ClanWars = {
         throw new InvalidAPIUseError(user, translate('missingParameters', user));
       }
 
+      if (!isUuid(req.body.brute) || !isUuid(req.body.clan) || !isUuid(req.body.war)) {
+        throw new ExpectedError(translate('invalidParameters', user));
+      }
+
       // Check if the user owns the brute
       const brute = await traced('clanWars.cancel.findBrute', () => prisma.brute.findFirst({
         where: {
@@ -640,6 +648,10 @@ export const ClanWars = {
 
       if (!req.body.brute || !req.body.clan || !req.body.war) {
         throw new InvalidAPIUseError(user, translate('missingParameters', user));
+      }
+
+      if (!isUuid(req.body.brute) || !isUuid(req.body.clan) || !isUuid(req.body.war)) {
+        throw new ExpectedError(translate('invalidParameters', user));
       }
 
       // Check if the user owns the brute
