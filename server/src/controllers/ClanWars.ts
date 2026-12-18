@@ -11,10 +11,13 @@ import {
   NotFoundError,
 } from '@labrute/core';
 import {
-  ClanPermission, ClanWarStatus, ClanWarType, PrismaClient,
+  ClanPermission, ClanWarStatus, ClanWarType, Prisma, PrismaClient,
 } from '@labrute/prisma';
 import type { Request, Response } from 'express';
 import { auth } from '../utils/auth.js';
+import { eligibleWarFighters } from '../utils/clan/eligibleWarFighters.js';
+import { lock } from '../utils/lock.js';
+import { selectLockedRows } from '../utils/selectLockedRows.js';
 import { sendError } from '../utils/sendError.js';
 import { translate } from '../utils/translate.js';
 import { traced } from '../utils/trace.js';
@@ -205,26 +208,7 @@ export const ClanWars = {
       }
 
       const brutes = await traced('clanWars.getAvailableFighters.findBrutes', () => prisma.brute.findMany({
-        where: {
-          clanId: clan.id,
-          deletedAt: null,
-          inClanWarAttackerFighters: {
-            none: {
-              AND: [
-                { clanWarId: war.id },
-                { day: { lt: war.fights.length + 1 } },
-              ],
-            },
-          },
-          inClanWarDefenderFighters: {
-            none: {
-              AND: [
-                { clanWarId: war.id },
-                { day: { lt: war.fights.length + 1 } },
-              ],
-            },
-          },
-        },
+        where: eligibleWarFighters(clan.id, war.id, war.fights.length + 1),
         select: {
           id: true,
           name: true,
@@ -320,168 +304,170 @@ export const ClanWars = {
     }
   },
   toggleFighter: (prisma: PrismaClient) => async (
-    req: Request<never, unknown, { clan: string; war: string; fighter: string; add: string }>,
+    req: Request<never, unknown, {
+      clan: string;
+      war: string;
+      fighter: string;
+      add: string;
+      day?: number;
+    }>,
     res: Response,
   ) => {
     try {
       const user = await auth(prisma, req);
 
-      if (!req.body.clan
-        || !req.body.war
-        || !req.body.fighter
-        || !req.body.add
-        || !isUuid(req.body.clan)
-        || !isUuid(req.body.war)
-        || !isUuid(req.body.fighter)) {
+      const {
+        clan: clanId, war: warId, fighter, add, day: requestedDay,
+      } = req.body;
+
+      const validDay = requestedDay === undefined
+        || (Number.isSafeInteger(requestedDay) && requestedDay >= 1);
+
+      if (typeof clanId !== 'string' || !isUuid(clanId)
+        || typeof warId !== 'string' || !isUuid(warId)
+        || typeof fighter !== 'string' || !isUuid(fighter)
+        || (add !== 'true' && add !== 'false')
+        || !validDay) {
         throw new InvalidAPIUseError(user, translate('invalidParameters', user));
       }
 
-      const clan = await traced('clanWars.toggleFighter.findClan', () => prisma.clan.findFirst({
-        where: {
-          id: req.body.clan,
-          deletedAt: null,
-        },
-        select: {
-          id: true,
-          masterId: true,
-          brutes: {
-            where: {
-              userId: user.id,
-              deletedAt: null,
-            },
-            select: {
-              id: true,
-              clanId: true,
-              clanRole: {
-                select: {
-                  clanId: true,
-                  permissions: true,
+      await prisma.$transaction(async (tx) => {
+        await lock.ClanWar(tx, warId);
+
+        const clan = await traced('clanWars.toggleFighter.findClan', () => tx.clan.findFirst({
+          where: {
+            id: clanId,
+            deletedAt: null,
+          },
+          select: {
+            id: true,
+            masterId: true,
+            brutes: {
+              where: {
+                userId: user.id,
+                deletedAt: null,
+              },
+              select: {
+                id: true,
+                clanId: true,
+                clanRole: {
+                  select: {
+                    clanId: true,
+                    permissions: true,
+                  },
                 },
               },
             },
           },
-        },
-      }));
+        }));
 
-      if (!clan) {
-        throw new NotFoundError(translate('clanNotFound', user));
-      }
+        if (!clan) {
+          throw new NotFoundError(translate('clanNotFound', user));
+        }
 
-      // Check if one of the user's brutes has permission to select war fighters
-      const hasWarPermission = clan.brutes.some((b) => hasPermission(
-        b,
-        clan,
-        ClanPermission.canSelectWarFighters,
-      ));
+        // Check if one of the user's brutes has permission to select war fighters
+        const hasWarPermission = clan.brutes.some((b) => hasPermission(
+          b,
+          clan,
+          ClanPermission.canSelectWarFighters,
+        ));
 
-      if (!hasWarPermission) {
-        throw new ForbiddenError(translate('unauthorized', user));
-      }
+        if (!hasWarPermission) {
+          throw new ForbiddenError(translate('unauthorized', user));
+        }
 
-      const war = await traced('clanWars.toggleFighter.findWar', () => prisma.clanWar.findFirst({
-        where: {
-          id: req.body.war,
-          OR: [
-            { attackerId: clan.id },
-            { defenderId: clan.id },
-          ],
-        },
-        select: {
-          id: true,
-          attackerId: true,
-          defenderId: true,
-          fights: { select: { id: true } },
-        },
-      }));
-
-      if (!war) {
-        throw new NotFoundError(translate('warNotFound', user));
-      }
-
-      // Check if there are already max fighters
-      if (req.body.add === 'true') {
-        const fighters = await traced('clanWars.toggleFighter.findFighters', () => prisma.clanWarFighters.findUnique({
+        const war = await traced('clanWars.toggleFighter.findWar', () => tx.clanWar.findFirst({
           where: {
-            clanWarId_day: {
-              clanWarId: war.id,
-              day: war.fights.length + 1,
-            },
+            id: warId,
+            status: ClanWarStatus.ongoing,
+            OR: [{ attackerId: clan.id }, { defenderId: clan.id }],
           },
           select: {
             id: true,
-            attackers: { select: { id: true } },
-            defenders: { select: { id: true } },
+            attackerId: true,
+            duration: true,
+            _count: { select: { fights: true } },
           },
         }));
 
-        if (fighters) {
-          if (war.attackerId === clan.id
-            && fighters.attackers.length >= ClanWarMaxParticipants) {
-            throw new LimitError(translate('maxFightersReached', user));
-          }
-
-          if (war.defenderId === clan.id
-            && fighters.defenders.length >= ClanWarMaxParticipants) {
-            throw new LimitError(translate('maxFightersReached', user));
-          }
+        if (!war) {
+          throw new NotFoundError(translate('warNotFound', user));
         }
-      }
 
-      const brute = await traced('clanWars.toggleFighter.findBrute', () => prisma.brute.findFirst({
-        where: {
-          id: req.body.fighter,
-          clanId: clan.id,
-          deletedAt: null,
-          inClanWarAttackerFighters: {
-            none: {
-              AND: [
-                { clanWarId: war.id },
-                { day: { lt: war.fights.length + 1 } },
-              ],
+        const day = war._count.fights + 1;
+
+        if (day > war.duration || (requestedDay !== undefined && requestedDay !== day)) {
+          throw new LimitError(translate('slowDown', user));
+        }
+
+        const eligible = eligibleWarFighters(clan.id, war.id, day);
+
+        await selectLockedRows(tx, 'Brute', [], Prisma.sql`id = ${fighter}::uuid`);
+
+        const brute = await traced('clanWars.toggleFighter.findBrute', () => tx.brute.findFirst({
+          where: {
+            ...eligible,
+            id: fighter,
+          },
+          select: { id: true },
+        }));
+
+        if (!brute) {
+          throw new NotFoundError(translate('bruteNotFound', user));
+        }
+
+        const side = war.attackerId === clan.id ? 'attackers' : 'defenders';
+
+        const key = {
+          clanWarId: war.id,
+          day,
+        };
+
+        const roster = await traced('clanWars.toggleFighter.findRoster', () => tx.clanWarFighters.findUnique({
+          where: { clanWarId_day: key },
+          select: {
+            attackers: side === 'attackers' ? {
+              where: eligible,
+              select: { id: true },
+            } : false,
+            defenders: side === 'defenders' ? {
+              where: eligible,
+              select: { id: true },
+            } : false,
+          },
+        }));
+
+        const selected = roster?.[side] ?? [];
+        const alreadySelected = selected.some(({ id }) => id === brute.id);
+
+        if (add === 'true') {
+          if (alreadySelected) {
+            return;
+          }
+
+          if (selected.length >= ClanWarMaxParticipants) {
+            throw new LimitError(translate('maxFightersReached', user));
+          }
+
+          const connect = { connect: { id: brute.id } };
+
+          await traced('clanWars.toggleFighter.addFighter', () => tx.clanWarFighters.upsert({
+            where: { clanWarId_day: key },
+            create: {
+              ...key,
+              [side]: connect,
             },
-          },
-          inClanWarDefenderFighters: {
-            none: {
-              AND: [
-                { clanWarId: war.id },
-                { day: { lt: war.fights.length + 1 } },
-              ],
-            },
-          },
-        },
-        select: { id: true },
-      }));
-
-      if (!brute) {
-        throw new NotFoundError(translate('bruteNotFound', user));
-      }
-
-      const rosterChange = req.body.add === 'true'
-        ? { connect: { id: brute.id } }
-        : { disconnect: { id: brute.id } };
-
-      await traced('clanWars.toggleFighter.upsertFighters', () => prisma.clanWarFighters.upsert({
-        where: {
-          clanWarId_day: {
-            clanWarId: war.id,
-            day: war.fights.length + 1,
-          },
-        },
-        create: {
-          clanWar: { connect: { id: war.id } },
-          day: war.fights.length + 1,
-          attackers: war.attackerId === clan.id && req.body.add === 'true'
-            ? { connect: { id: brute.id } }
-            : undefined,
-          defenders: war.defenderId === clan.id && req.body.add === 'true'
-            ? { connect: { id: brute.id } }
-            : undefined,
-        },
-        update: {
-          attackers: war.attackerId === clan.id ? rosterChange : undefined,
-          defenders: war.defenderId === clan.id ? rosterChange : undefined,
-        },
-      }));
+            update: { [side]: connect },
+            select: { id: true },
+          }));
+        } else if (alreadySelected) {
+          await traced('clanWars.toggleFighter.removeFighter', () => tx.clanWarFighters.update({
+            where: { clanWarId_day: key },
+            data: { [side]: { disconnect: { id: brute.id } } },
+            select: { id: true },
+          }));
+        }
+      });
 
       res.status(200).send({
         success: true,

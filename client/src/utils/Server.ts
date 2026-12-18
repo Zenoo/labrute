@@ -345,11 +345,13 @@ export const Server = {
       war: string,
       fighter: string,
       add: boolean,
+      day: number,
     ) => Fetch<never>('/api/clan/war/fighters/toggle', {
       clan,
       war,
       fighter,
       add: add ? 'true' : 'false',
+      day,
     }, 'PATCH'),
     cancel: (brute: string, clan: string, war: string) => Fetch<never>('/api/clan/war', {
       brute,

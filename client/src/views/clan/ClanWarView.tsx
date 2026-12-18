@@ -47,11 +47,11 @@ export const ClanWarView = () => {
       .then((data) => {
         setWar(data);
 
-        const fighters = data.attackerId === id
-          ? data.fighters?.[0]?.attackers ?? []
-          : data.fighters?.[0]?.defenders ?? [];
+        const day = (data.fights?.length ?? 0) + 1;
+        const lineup = data.fighters?.find((roster) => roster.day === day);
+        const fighters = data.attackerId === id ? lineup?.attackers : lineup?.defenders;
 
-        setSelectedFighters(fighters.map((fighter) => fighter.id));
+        setSelectedFighters(fighters?.map((fighter) => fighter.id) ?? []);
       })
       .catch(catchError(Alert));
   }, [Alert, Server.ClanWar, id, warId]);
@@ -90,15 +90,17 @@ export const ClanWarView = () => {
 
   // Toggle fighter
   const toggleFighter = (fighterId: string) => () => {
-    if (!id || !warId) {
+    if (!id || !warId || !war) {
       return;
     }
 
     const add = !selectedFighters.includes(fighterId);
 
-    Server.ClanWar.toggleFighter(id, warId, fighterId, add).then(() => {
+    const day = (war.fights?.length ?? 0) + 1;
+
+    Server.ClanWar.toggleFighter(id, warId, fighterId, add, day).then(() => {
       if (add) {
-        setSelectedFighters((prev) => [...prev, fighterId]);
+        setSelectedFighters((prev) => (prev.includes(fighterId) ? prev : [...prev, fighterId]));
       } else {
         setSelectedFighters((prev) => prev.filter((fid) => fid !== fighterId));
       }

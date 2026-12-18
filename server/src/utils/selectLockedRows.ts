@@ -1,11 +1,12 @@
 import {
-  type Brute, type Clan, DestinyChoiceSide, type Fight, Prisma, type User,
+  type Brute, type Clan, type ClanWar, DestinyChoiceSide, type Fight, Prisma, type User,
 } from '@labrute/prisma';
 import { traced } from './trace.js';
 
 export type LockedModels = {
   Brute: Brute;
   Clan: Clan;
+  ClanWar: ClanWar;
   Fight: Fight;
   User: User;
 };

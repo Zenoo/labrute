@@ -1,6 +1,5 @@
 import {
   BruteDeletionReason,
-  ClanWarMaxParticipants,
   ClanWarPointReward,
   DailyModifierCountOdds,
   DailyModifierOdds,
@@ -38,6 +37,7 @@ import { cacheAllTop15Rankings } from './controllers/Brutes.js';
 import { ServerState } from './utils/ServerState.js';
 import { resetBrute } from './utils/brute/resetBrute.js';
 import { updateClanPoints } from './utils/clan/updateClanPoints.js';
+import { processClanWarFight } from './utils/clan/processClanWarFight.js';
 import { generateFight } from './utils/fight/generateFight.js';
 import { logMemory } from './utils/memory.js';
 import { shuffle } from './utils/shuffle.js';
@@ -1680,273 +1680,29 @@ const handleClanWars = async (
   const clanWars = await prisma.clanWar.findMany({
     where: {
       status: ClanWarStatus.ongoing,
-      date: {
-        not: today.toDate(),
-      },
-      fights: {
-        none: {
-          date: today.toDate(),
-        },
-      },
+      date: { lt: today.toDate() },
+      fights: { none: { date: today.toDate() } },
     },
-    include: {
-      fights: {
-        select: {
-          id: true,
-          date: true,
-        },
-      },
-    },
+    select: { id: true },
   });
 
   triggerGC();
 
-  let skipped = 0;
   let processed = 0;
 
-  for (const clanWar of clanWars) {
-    // TODO: get day from wins, not fights
-    const day = clanWar.fights.length + 1;
+  for (const { id } of clanWars) {
+    if (await processClanWarFight(prisma, id, today.toDate(), modifiers)) {
+      processed++;
 
-    // Check if a fight was already generated for the day
-    if (clanWar.fights.some((fight) => dayjs.utc(fight.date).isSame(today, 'day'))) {
-      skipped++;
-      continue;
-    }
-
-    // Get fighters planned for the day
-    const attackers = await prisma.brute.findMany({
-      where: {
-        clanId: clanWar.attackerId,
-        inClanWarAttackerFighters: {
-          some: {
-            clanWarId: clanWar.id,
-            day,
-          },
-        },
-      },
-    });
-
-    // Randomize attackers if none selected
-    if (!attackers.length) {
-      const attackerBrutes = await prisma.brute.findMany({
-        where: {
-          clanId: clanWar.attackerId,
-          deletedAt: null,
-          inClanWarAttackerFighters: {
-            none: {
-              clanWarId: clanWar.id,
-            },
-          },
-        },
-      });
-
-      // End war if no attackers left
-      if (!attackerBrutes.length) {
-        await prisma.clanWar.update({
-          where: { id: clanWar.id },
-          data: {
-            status: ClanWarStatus.waitingForRewards,
-            winnerId: clanWar.defenderId,
-          },
-        });
-
-        continue;
+      if (processed % 10 === 0) {
+        triggerGC();
       }
-
-      attackers.push(...shuffle(attackerBrutes).slice(0, ClanWarMaxParticipants));
-
-      // Register attackers for the day
-      await prisma.clanWarFighters.upsert({
-        where: {
-          clanWarId_day: {
-            clanWarId: clanWar.id,
-            day,
-          },
-        },
-        create: {
-          clanWar: { connect: { id: clanWar.id } },
-          day,
-          attackers: {
-            connect: attackers.map((brute) => ({ id: brute.id })),
-          },
-        },
-        update: {
-          attackers: {
-            connect: attackers.map((brute) => ({ id: brute.id })),
-          },
-        },
-      });
-    }
-
-    const defenders = await prisma.brute.findMany({
-      where: {
-        clanId: clanWar.defenderId,
-        inClanWarDefenderFighters: {
-          some: {
-            clanWarId: clanWar.id,
-            day,
-          },
-        },
-      },
-    });
-
-    // Randomize defenders if none selected
-    if (!defenders.length) {
-      const defenderBrutes = await prisma.brute.findMany({
-        where: {
-          clanId: clanWar.defenderId,
-          deletedAt: null,
-          inClanWarDefenderFighters: {
-            none: {
-              clanWarId: clanWar.id,
-            },
-          },
-        },
-      });
-
-      // End war if no defenders left
-      if (!defenderBrutes.length) {
-        await prisma.clanWar.update({
-          where: { id: clanWar.id },
-          data: {
-            status: ClanWarStatus.waitingForRewards,
-            winnerId: clanWar.attackerId,
-          },
-        });
-
-        continue;
-      }
-
-      defenders.push(...shuffle(defenderBrutes).slice(0, ClanWarMaxParticipants));
-
-      // Register attackers for the day
-      await prisma.clanWarFighters.upsert({
-        where: {
-          clanWarId_day: {
-            clanWarId: clanWar.id,
-            day,
-          },
-        },
-        create: {
-          clanWar: { connect: { id: clanWar.id } },
-          day,
-          defenders: {
-            connect: defenders.map((brute) => ({ id: brute.id })),
-          },
-        },
-        update: {
-          defenders: {
-            connect: defenders.map((brute) => ({ id: brute.id })),
-          },
-        },
-      });
-    }
-
-    // Generate fight (retry if failed)
-    let generatedFight: Prisma.FightCreateInput | null = null;
-    let retries = 0;
-
-    while (!generatedFight) {
-      // Stop at 10 retries
-      if (retries > 10) {
-        throw new Error('Too many retries');
-      }
-
-      try {
-        const newGeneratedFight = await generateFight({
-          prisma,
-          team1: { brutes: attackers.map((brute) => getCalculatedBrute(brute, modifiers)) },
-          team2: { brutes: defenders.map((brute) => getCalculatedBrute(brute, modifiers)) },
-          modifiers,
-          backups: false,
-          achievements: true,
-          clanWar: true,
-        });
-
-        generatedFight = newGeneratedFight.data;
-      } catch (error: unknown) {
-        if (!(error instanceof Error)) {
-          throw error;
-        }
-
-        LOGGER.log(`Error while generating a clan war fight between ${clanWar.attackerId} and ${clanWar.defenderId}, retrying...`);
-        DISCORD().sendError(error);
-      }
-
-      retries++;
-    }
-
-    // Create fight
-    await prisma.fight.create({
-      data: {
-        ...generatedFight,
-        clanWar: { connect: { id: clanWar.id } },
-      },
-      select: { id: true },
-    });
-
-    for (const brute of [...attackers, ...defenders]) {
-      increaseStats({
-        prisma,
-        user: { id: brute.userId },
-        brute,
-        stats: ['clanWarFights'],
-      });
-    }
-
-    const winner = attackers.some((brute) => generatedFight && isWinner(brute, generatedFight))
-      ? 'attacker'
-      : 'defender';
-
-    if (winner === 'attacker') {
-      clanWar.attackerWins++;
-    } else {
-      clanWar.defenderWins++;
-    }
-
-    const shouldEnd = (clanWar.defenderWins > (clanWar.duration / 2))
-      || (clanWar.attackerWins > (clanWar.duration / 2))
-      || day >= clanWar.duration;
-
-    // Update clan war
-    let winnerId: string | null = null;
-
-    if (shouldEnd) {
-      winnerId = clanWar.attackerWins > clanWar.defenderWins
-        ? clanWar.attackerId : clanWar.defenderId;
-    }
-
-    await prisma.clanWar.update({
-      where: { id: clanWar.id },
-      data: {
-        status: shouldEnd
-          ? ClanWarStatus.waitingForRewards
-          : ClanWarStatus.ongoing,
-        attackerWins: clanWar.attackerWins,
-        defenderWins: clanWar.defenderWins,
-        winnerId: winnerId,
-      },
-    });
-
-    // Clear fight reference
-    generatedFight = null;
-
-    processed++;
-
-    // Trigger GC every 10 clan war fights
-    if (processed % 10 === 0) {
-      triggerGC();
     }
   }
 
-  // Final GC after all clan wars processed
   if (processed > 0) {
     triggerGC();
-  }
-
-  if (clanWars.length - skipped) {
-    LOGGER.log(`${clanWars.length - skipped} clan wars handled`);
+    LOGGER.log(`Generated fights for ${processed} clan wars`);
   }
 
   // Get clans participating in clan wars
