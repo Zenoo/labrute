@@ -700,7 +700,10 @@ export const ClanWars = {
           id: req.body.war,
           defenderId: req.body.clan,
           status: ClanWarStatus.pending,
-          defender: { masterId: brute.id },
+          defender: {
+            masterId: brute.id,
+            deletedAt: null,
+          },
         },
         select: {
           id: true,
