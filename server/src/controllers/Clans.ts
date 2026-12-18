@@ -1211,9 +1211,17 @@ export const Clans = {
         throw new InvalidAPIUseError(user, translate('missingClanId', user));
       }
 
+      if (!req.params.threadId || !isUuid(req.params.threadId)) {
+        throw new InvalidAPIUseError(user, translate('missingParameters', user));
+      }
+
+      if (typeof req.body.title !== 'string' || typeof req.body.content !== 'string' || typeof req.body.postId !== 'string') {
+        throw new InvalidAPIUseError(user, translate('missingParameters', user));
+      }
+
       const message = typeof req.body.content === 'string' ? sanitizeClanPost(req.body.content) : '';
 
-      if (!req.body.title || !message.trim() || !req.body.postId) {
+      if (!req.body.title || !message.trim() || !req.body.postId || !isUuid(req.body.postId)) {
         throw new InvalidAPIUseError(user, translate('missingParameters', user));
       }
 
@@ -1235,13 +1243,18 @@ export const Clans = {
         throw new NotFoundError(translate('bruteNotFound', user));
       }
 
+      const clanId = brute.clanId;
+
       // Check if the brute is in the clan
-      if (brute.clanId !== id) {
+      if (clanId !== id) {
         throw new ForbiddenError(translate('notYourClan', user));
       }
 
       const thread = await traced('clans.updateThread.findThread', () => prisma.clanThread.findFirst({
-        where: { id: threadId },
+        where: {
+          id: threadId,
+          clanId,
+        },
         select: {
           id: true,
           creatorId: true,
@@ -1266,7 +1279,11 @@ export const Clans = {
       }));
 
       await traced('clans.updateThread.updatePost', () => prisma.clanPost.update({
-        where: { id: req.body.postId },
+        where: {
+          id: req.body.postId,
+          threadId,
+          authorId: brute.id,
+        },
         data: {
           message,
         },
