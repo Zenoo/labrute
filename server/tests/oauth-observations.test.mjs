@@ -394,7 +394,7 @@ test('OAuth keeps provider error details out of the browser response', async () 
     const { res, writes } = await run();
 
     assert.equal(res.statusCode, 500);
-    assert.equal(res.body, 'Eternaltwin OAuth exchange failed');
+    assert.equal(res.body, 'Internal Server Error');
     assert.equal(res.sessionCookie, undefined);
     assert.deepEqual(writes, []);
   } finally {

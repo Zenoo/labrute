@@ -1,6 +1,6 @@
 import {
-  ExpectedError, FightCreateResponse, FightGetResponse, FightLogTemplateCount,
-  GLOBAL_TOURNAMENT_START_HOUR, InvalidAPIUseError, LimitError, MissingElementError, NotFoundError,
+  FightCreateResponse, FightGetResponse, FightLogTemplateCount,
+  GLOBAL_TOURNAMENT_START_HOUR, InvalidAPIUseError, LimitError, NotFoundError,
   canLevelUp, getCalculatedBrute, getFightsLeft,
   getXPNeeded,
   isUuid,
@@ -21,6 +21,7 @@ import { generateFightWithRetry } from '../utils/fight/generateFight.js';
 import { updateAchievements } from '../utils/fight/updateAchievements.js';
 import { lock } from '../utils/lock.js';
 import { sendError } from '../utils/sendError.js';
+import { BadRequestError } from '../utils/requestValidation.js';
 import { ServerState } from '../utils/ServerState.js';
 import { translate } from '../utils/translate.js';
 import { traced } from '../utils/trace.js';
@@ -32,12 +33,8 @@ export const Fights = {
     res: Response<FightGetResponse>,
   ) => {
     try {
-      if (!req.params.id) {
-        throw new MissingElementError(translate('missingParameters'));
-      }
-
       if (!isUuid(req.params.id)) {
-        throw new ExpectedError(translate('invalidParameters'));
+        throw new BadRequestError(translate('invalidParameters'));
       }
 
       // Get fight
@@ -282,12 +279,8 @@ export const Fights = {
     try {
       const user = await auth(prisma, req);
 
-      if (!req.params.id) {
-        throw new InvalidAPIUseError(user, translate('missingParameters', user));
-      }
-
       if (!isUuid(req.params.id)) {
-        throw new NotFoundError(translate('fightNotFound', user));
+        throw new InvalidAPIUseError(user, translate('invalidParameters', user));
       }
 
       await prisma.$transaction(async (tx) => {

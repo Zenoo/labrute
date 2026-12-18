@@ -2,15 +2,41 @@
 import {
   keys, Modifiers, pad, Release,
 } from '@labrute/core';
-import { Brute } from '@labrute/prisma';
+import { Brute, Prisma } from '@labrute/prisma';
 import { EmbedBuilder, WebhookClient } from 'discord.js';
 import type { Response } from 'express';
 import { Logger } from '../logger/index.js';
+import { createAlertLimiter } from './alertLimiter.js';
+import { requestLabel } from './requestLabel.js';
+import { getActiveSpan } from './trace.js';
 import { translate } from './translate.js';
+
+const NO_MENTIONS = { parse: [] };
+const RELEASE_ROLE = '1086045548177530920';
+
+const errorCategory = (error: Error) => {
+  if (error instanceof Prisma.PrismaClientKnownRequestError && /^P\d{4}$/.test(error.code)) {
+    return `Database error ${error.code}`;
+  }
+
+  if (error instanceof Prisma.PrismaClientInitializationError) {
+    return 'Database initialization error';
+  }
+
+  if (error instanceof Prisma.PrismaClientUnknownRequestError
+    || error instanceof Prisma.PrismaClientRustPanicError) {
+    return 'Database request error';
+  }
+
+  return 'Unexpected error';
+};
+
+const alertTitle = (res?: Response) => (res ? requestLabel(res.req) : 'Background operation');
 
 const DEFAULT_TIMEOUT = 5000;
 // Maximum accepted length for the embed title
 const MAX_EMBED_TITLE_LENGTH = 256;
+const MAX_EMBED_DESCRIPTION_LENGTH = 4096;
 
 // Maximum accepted length for the main message content
 export const MAX_CONTENT_LENGTH = 2000;
@@ -24,6 +50,18 @@ const SEND_MESSAGE_SUFFIX_TRUNCATED = `\n${ELLIPSIS}\n\`\`\``;
 export const SEND_MESSAGE_SAFE_LENGTH = MAX_CONTENT_LENGTH
   - SEND_MESSAGE_PREFIX.length
   - SEND_MESSAGE_SUFFIX.length;
+
+const formatCodeBlock = (message: string, limit: number) => {
+  const escaped = message.replace(/`/g, '\\u0060');
+
+  if (escaped.length + SEND_MESSAGE_PREFIX.length + SEND_MESSAGE_SUFFIX.length <= limit) {
+    return SEND_MESSAGE_PREFIX + escaped + SEND_MESSAGE_SUFFIX;
+  }
+
+  const available = limit - SEND_MESSAGE_PREFIX.length - SEND_MESSAGE_SUFFIX_TRUNCATED.length;
+
+  return SEND_MESSAGE_PREFIX + escaped.slice(0, available) + SEND_MESSAGE_SUFFIX_TRUNCATED;
+};
 
 /**
  * Format the provided string as an embed title.
@@ -49,12 +87,20 @@ export type DiscordClient = {
   sendMessage(message: string): Promise<void>;
   updateKnownIssues(issues: string[]): Promise<void>;
   logObject(obj: unknown, message?: string): Promise<void>;
-  invalidAPIUse(res: Response, userId?: string): void;
 }
 
+const sampleConsoleError = createAlertLimiter(120, 40);
+
 export const NOOP_DISCORD_CLIENT: DiscordClient = {
-  sendError(error) {
-    console.error(error);
+  sendError(error, res) {
+    const title = alertTitle(res);
+    const category = errorCategory(error);
+    const release = sampleConsoleError(`${title}:${category}:${error.message.slice(0, 256)}`);
+
+    if (release) {
+      console.error(title, error);
+      release();
+    }
   },
   sendRankUpNotification(brute) {
     // eslint-disable-next-line no-console
@@ -89,10 +135,7 @@ export const NOOP_DISCORD_CLIENT: DiscordClient = {
 
     return Promise.resolve();
   },
-  invalidAPIUse(res: Response, userId?: string) {
-    // eslint-disable-next-line no-console
-    console.log(`User (${userId ?? 'unknown'}) made an invalid API call`, res.req.method, res.req.url);
-  },
+
 };
 
 export type NetworkDiscordClientOptions = {
@@ -215,71 +258,57 @@ export class NetworkDiscordClient implements DiscordClient {
     this.#server = options.server;
   }
 
-  public sendError(error: Error, res?: Response) {
+  readonly #sampleError = createAlertLimiter(12, 4);
+
+  public async sendError(error: Error, res?: Response) {
+    const title = alertTitle(res);
+    const category = errorCategory(error);
+    const release = this.#sampleError(`${title}:${category}:${error.message.slice(0, 256)}`);
+
+    if (!release) {
+      return;
+    }
+
     if (!this.#logClient) {
-      console.error(error);
+      this.#logger.error({
+        route: title,
+        error,
+      });
+      release();
 
       return;
     }
 
+    const traceId = getActiveSpan()?.spanContext().traceId;
+    const details = error.stack || error.message || category;
+
     const embed = new EmbedBuilder()
       .setColor(0xff0000)
-      .setTitle(formatEmbedTitle(res ? res.req.url : error.message))
+      .setTitle(title)
+      .setDescription(formatCodeBlock(details, MAX_EMBED_DESCRIPTION_LENGTH))
       .setAuthor({
         name: 'LaBrute',
-        iconURL: `${this.#server}favicon.png`,
+        iconURL: new URL('favicon.png', this.#server).href,
       })
-      .setDescription(`\`\`\`
-${error.stack}
-\`\`\``)
       .setTimestamp();
 
-    if (res) {
-      embed.addFields(
-        // Request method
-        {
-          name: 'Method',
-          value: res.req.method,
-          inline: true,
-        },
-        // Response status code
-        {
-          name: 'Status code',
-          value: (res.statusCode || 0).toString(),
-          inline: true,
-        },
-        // Response status message
-        {
-          name: 'Status',
-          value: res.statusMessage || '',
-          inline: true,
-        },
-      );
-
-      // Request params
-      if (Object.keys(res.req.params as object).length) {
-        embed.addFields({
-          name: 'Params',
-          value: `\`\`\`json
-  ${JSON.stringify(res.req.params).substring(0, 1000)}
-  \`\`\``,
-        });
-      }
-
-      // Request body
-      if (Object.keys(res.req.body as object).length) {
-        embed.addFields({
-          name: 'Body',
-          value: `\`\`\`json
-  ${JSON.stringify(res.req.body).substring(0, 1000)}
-  \`\`\``,
-        });
-      }
+    if (traceId && /^[a-f0-9]{32}$/.test(traceId)) {
+      embed.addFields({
+        name: 'Trace ID',
+        value: traceId,
+      });
     }
 
-    this.#logClient.send({ embeds: [embed] }).catch((err) => {
-      this.#logger.error(`Error trying to send a message: ${err}`);
-    });
+    try {
+      await this.#logClient.send({
+        embeds: [embed],
+        allowedMentions: NO_MENTIONS,
+      });
+    } catch {
+      this.#logger.error('Discord webhook delivery failed');
+    } finally {
+      release();
+    }
   }
 
   public sendRankUpNotification(brute: Pick<Brute, 'name' | 'level' | 'ranking'>) {
@@ -299,8 +328,11 @@ ${error.stack}
       .setThumbnail(`${this.#server}/images/rankings/lvl_${brute.ranking}.webp`)
       .setTimestamp();
 
-    this.#rankUpClient.send({ embeds: [embed] }).catch((err) => {
-      this.#logger.error(`Error trying to send a message: ${err}`);
+    this.#rankUpClient.send({
+      embeds: [embed],
+      allowedMentions: NO_MENTIONS,
+    }).catch(() => {
+      this.#logger.error('Discord webhook delivery failed');
     });
   }
 
@@ -321,8 +353,11 @@ ${error.stack}
       .setThumbnail(`${this.#server}/images/ear.gif`)
       .setTimestamp();
 
-    this.#rankUpClient.send({ embeds: [embed] }).catch((err) => {
-      this.#logger.error(`Error trying to send a message: ${err}`);
+    this.#rankUpClient.send({
+      embeds: [embed],
+      allowedMentions: NO_MENTIONS,
+    }).catch(() => {
+      this.#logger.error('Discord webhook delivery failed');
     });
   }
 
@@ -350,8 +385,11 @@ ${error.stack}
       )
       .setTimestamp();
 
-    this.#notificationClient.send({ embeds: [embed] }).catch((err) => {
-      this.#logger.error(`Error trying to send a message: ${err}`);
+    this.#notificationClient.send({
+      embeds: [embed],
+      allowedMentions: NO_MENTIONS,
+    }).catch(() => {
+      this.#logger.error('Discord webhook delivery failed');
     });
   }
 
@@ -360,7 +398,7 @@ ${error.stack}
       return;
     }
 
-    const content = `<@&1086045548177530920>
+    const content = `<@&${RELEASE_ROLE}>
 :flag_gb: **MyBrute v${release.version}**
 ${release.features.length ? `**Features:**
 ${release.features.map((feature) => `- ${feature}`).join('\n')}
@@ -400,6 +438,10 @@ ${release.fixes.map((fix) => `- ${fix}`).join('\n')}
       await this.#releaseClient.send({
         content: messages[i],
         files,
+        allowedMentions: i === 0 ? {
+          parse: [],
+          roles: [RELEASE_ROLE],
+        } : NO_MENTIONS,
       });
     }
   }
@@ -409,19 +451,10 @@ ${release.fixes.map((fix) => `- ${fix}`).join('\n')}
       return;
     }
 
-    let content = SEND_MESSAGE_PREFIX + message + SEND_MESSAGE_SUFFIX;
-
-    if (content.length > MAX_CONTENT_LENGTH) {
-      const shortLen = MAX_CONTENT_LENGTH
-        - SEND_MESSAGE_PREFIX.length
-        - SEND_MESSAGE_SUFFIX_TRUNCATED.length;
-
-      const short = message.substring(0, shortLen);
-
-      content = SEND_MESSAGE_PREFIX + short + SEND_MESSAGE_SUFFIX_TRUNCATED;
-    }
-
-    await this.#logClient.send({ content });
+    await this.#logClient.send({
+      content: formatCodeBlock(message, MAX_CONTENT_LENGTH),
+      allowedMentions: NO_MENTIONS,
+    });
   }
 
   /**
@@ -432,27 +465,9 @@ ${release.fixes.map((fix) => `- ${fix}`).join('\n')}
       return;
     }
 
-    let content = '';
+    const title = message ? `${message}\n` : '';
 
-    if (message) {
-      content += `${message}\n`;
-    }
-
-    content += JSON.stringify(obj, null, 2);
-    // Wrap in code block for readability
-    content = SEND_MESSAGE_PREFIX + content + SEND_MESSAGE_SUFFIX;
-
-    if (content.length > MAX_CONTENT_LENGTH) {
-      const shortLen = MAX_CONTENT_LENGTH
-        - SEND_MESSAGE_PREFIX.length
-        - SEND_MESSAGE_SUFFIX_TRUNCATED.length;
-
-      const short = (message ? `${message}\n` : '') + JSON.stringify(obj, null, 2).substring(0, shortLen);
-
-      content = SEND_MESSAGE_PREFIX + short + SEND_MESSAGE_SUFFIX_TRUNCATED;
-    }
-
-    await this.#logClient.send({ content });
+    await this.sendMessage(`${title}${JSON.stringify(obj, null, 2)}`);
   }
 
   public async updateKnownIssues(issues: string[]) {
@@ -471,58 +486,16 @@ ${release.fixes.map((fix) => `- ${fix}`).join('\n')}
       const message = await this.#knownIssuesClient.fetchMessage(this.#knownIssuesMessageId);
 
       // Update existing message
-      await this.#knownIssuesClient.editMessage(message.id, { embeds: [embed] });
+      await this.#knownIssuesClient.editMessage(message.id, {
+        embeds: [embed],
+        allowedMentions: NO_MENTIONS,
+      });
     } catch (_error) {
       // No message exists, create new one
-      await this.#knownIssuesClient.send({ embeds: [embed] });
-    }
-  }
-
-  public async invalidAPIUse(res: Response, userId: string) {
-    if (!this.#logClient) {
-      return;
-    }
-
-    const embed = new EmbedBuilder()
-      .setColor(0xff0000)
-      .setTitle('Invalid API use')
-      .setDescription(`User (${userId}) made an invalid API call`)
-      .setTimestamp();
-
-    // Request method and URL
-    embed.addFields(
-      {
-        name: 'Method',
-        value: res.req.method,
-        inline: true,
-      },
-      {
-        name: 'URL',
-        value: res.req.url,
-        inline: true,
-      },
-    );
-
-    // Request params
-    if (Object.keys(res.req.params as object).length) {
-      embed.addFields({
-        name: 'Params',
-        value: `\`\`\`json
-${JSON.stringify(res.req.params).substring(0, 1000)}
-\`\`\``,
+      await this.#knownIssuesClient.send({
+        embeds: [embed],
+        allowedMentions: NO_MENTIONS,
       });
     }
-
-    // Request body
-    if (Object.keys(res.req.body as object).length) {
-      embed.addFields({
-        name: 'Body',
-        value: `\`\`\`json
-${JSON.stringify(res.req.body).substring(0, 1000)}
-\`\`\``,
-      });
-    }
-
-    await this.#logClient.send({ embeds: [embed] });
   }
 }

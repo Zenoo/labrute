@@ -57,6 +57,7 @@ import { recordAccountObservation } from '../utils/accountObservations.js';
 import { editSharedBrowserExemptions, setIdentifierRestriction } from '../utils/identifierSanctions.js';
 import { ilike } from '../utils/ilike.js';
 import { sendError } from '../utils/sendError.js';
+import { BadRequestError } from '../utils/requestValidation.js';
 import { ALL_TIME_STATS_DATE } from '../utils/stats/computeDailyStats.js';
 import { traced } from '../utils/trace.js';
 import { translate } from '../utils/translate.js';
@@ -790,8 +791,8 @@ export const Users = {
     res: Response<boolean>,
   ) => {
     try {
-      if (!req.params.userId) {
-        throw new MissingElementError('No user ID provided');
+      if (!isUuid(req.params.userId)) {
+        throw new BadRequestError('Invalid user ID');
       }
 
       const brutes = await traced('users.isDoneForToday.getBrutes', () => prisma.brute.findMany({
@@ -851,7 +852,7 @@ export const Users = {
       const dinoRpgResponse = await fetch(`${GLOBAL.config.dinoRpgUrl}/api/v1/eternaltwin/${authed.id}`);
       const data = await dinoRpgResponse.text();
 
-      if (data !== 'true' && data !== 'false') {
+      if (!dinoRpgResponse.ok || (data !== 'true' && data !== 'false')) {
         if (data.includes('doesn\'t exist.')) {
           throw new NotFoundError(translate('noDinoRpgAccount', authed));
         }
@@ -860,7 +861,7 @@ export const Users = {
           throw new NotFoundError(translate('dinoRpgServerDown', authed));
         }
 
-        throw new ExpectedError(data);
+        throw new ExpectedError(translate('dinoRpgServerDown', authed));
       }
 
       if (data !== 'true') {

@@ -5,6 +5,7 @@ import { LogType, PrismaClient } from '@labrute/prisma';
 import type { Request, Response } from 'express';
 import { auth } from '../utils/auth.js';
 import { sendError } from '../utils/sendError.js';
+import { pageOffset } from '../utils/requestValidation.js';
 import { translate } from '../utils/translate.js';
 import { traced } from '../utils/trace.js';
 
@@ -64,7 +65,9 @@ export const Logs = {
     try {
       const user = await auth(prisma, req);
 
-      if (!req.params.page) {
+      const offset = pageOffset(req.params.page, 20, 0);
+
+      if (offset === undefined) {
         throw new InvalidAPIUseError(user, translate('invalidParameters', user));
       }
 
@@ -110,7 +113,7 @@ export const Logs = {
         },
         orderBy: { date: 'desc' },
         take: 20,
-        skip: +req.params.page * 20,
+        skip: offset,
         include: {
           currentBrute: {
             select: { name: true },

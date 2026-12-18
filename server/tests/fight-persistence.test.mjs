@@ -144,7 +144,7 @@ test('arena rollback restores the credit and all writes when achievement persist
   const failed = await invoke(Fights.create(failingDb), request);
 
   assert.equal(failed.statusCode, 500);
-  assert.equal(failed.body, 'test achievement write failure');
+  assert.equal(failed.body, 'Internal Server Error');
   const unchanged = await db.brute.findUniqueOrThrow({ where: { id: brute.id } });
 
   assert.equal(unchanged.fightsLeft, 1);
@@ -315,7 +315,7 @@ test('boss simulation and reward failures roll back the debit, damage, fight and
 
   const failed = await invoke(Clans.challengeBoss(failingDb), request);
 
-  assert.equal(failed.body, 'test boss gold log failure');
+  assert.equal(failed.body, 'Internal Server Error');
   assert.equal((await db.brute.findUniqueOrThrow({ where: { id: brute.id } })).fightsLeft, 1);
   assert.equal((await db.clan.findUniqueOrThrow({ where: { id: clan.id } })).damageOnBoss, 10);
   assert.equal((await db.user.findUniqueOrThrow({ where: { id: user.id } })).gold, 0);

@@ -1,10 +1,10 @@
-import assert from 'node:assert/strict';
+﻿import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { setImmediate } from 'node:timers/promises';
 import { mock, test } from 'node:test';
-import { PREDICTABLE_HEADERS_PREFIX } from '@labrute/core';
 
 let send;
+let clock = 0;
 
 mock.module('../lib/context.js', {
   namedExports: {
@@ -15,24 +15,22 @@ const { logSecurityRejection } = await import('../lib/utils/securityRejectionLog
 
 const request = {
   method: 'GET',
-  path: '/api/' + 'p'.repeat(500),
+  route: { path: '/api/brute/:name' },
   url: '/private-query',
-  headers: {
-    authorization: 'private-token',
-    ...Object.fromEntries(Array.from({ length: 20 }, (_, i) => [
-      `${PREDICTABLE_HEADERS_PREFIX}${i}`, 'x'.repeat(10000),
-    ])),
-  },
-  security: { fingerprint: `v2:${'a'.repeat(32)}:none` },
+  headers: { authorization: 'private-token' },
+  security: { fingerprint: 'private-fingerprint' },
 };
 
-test('repeated rejections are sampled before serialization and sensitive/large fields are excluded', async (t) => {
-  let now = 1000000;
+const nextWindow = (t) => {
+  clock += 60000;
+  t.mock.method(Date, 'now', () => clock);
+};
 
-  t.mock.method(Date, 'now', () => now);
+test('repeated rejections are sampled and only the route pattern is sent', async (t) => {
+  nextWindow(t);
   const messages = [];
 
-  send = async (details) => {
+  send = async (...details) => {
     messages.push(details);
   };
 
@@ -42,41 +40,37 @@ test('repeated rejections are sampled before serialization and sensitive/large f
     logSecurityRejection(id, 'headers-tampering', request);
   }
 
+  let inspected = 0;
+
   logSecurityRejection(id, 'headers-tampering', {
-    // eslint-disable-next-line getter-return
-    get path() {
-      assert.fail('sampled request serialized');
+    get route() {
+      inspected++;
+
+      return request.route;
     },
   });
-  assert.equal(messages.length, 1);
-  assert.equal(Object.keys(messages[0].headers).length, 8);
-  assert.ok(Object.values(messages[0].headers).every((value) => value.length === 128));
-  assert.equal(messages[0].endpoint.length, 256);
-  assert.doesNotMatch(JSON.stringify(messages), /private-token|private-query/);
+  assert.equal(inspected, 0);
+  assert.deepEqual(messages, [[{ endpoint: 'GET /api/brute/:name' }, 'Headers tampering detected']]);
   await setImmediate();
-  now += 60000;
+  clock += 60000;
   logSecurityRejection(id, 'headers-tampering', request);
   assert.equal(messages.length, 2);
   await setImmediate();
 });
 
-test('slow or failing log transport cannot accumulate more than twenty pending messages', async () => {
+test('slow or failing log transport has bounded pending work', async (t) => {
+  nextWindow(t);
   const failures = [];
-  let sent = 0;
 
-  send = () => {
-    sent++;
-
-    return new Promise((_resolve, reject) => {
-      failures.push(reject);
-    });
-  };
+  send = () => new Promise((_resolve, reject) => {
+    failures.push(reject);
+  });
 
   for (let i = 0; i < 100; i++) {
     logSecurityRejection(randomUUID(), 'unrecognized-fingerprint', request);
   }
 
-  assert.equal(sent, 20);
+  assert.equal(failures.length, 4);
 
   for (const reject of failures) {
     reject(new Error('transport unavailable'));
@@ -84,47 +78,36 @@ test('slow or failing log transport cannot accumulate more than twenty pending m
 
   await setImmediate();
 
-  send = async () => {
-    sent++;
-  };
+  let sent = 0;
 
-  logSecurityRejection(randomUUID(), 'unrecognized-fingerprint', request);
-  assert.equal(sent, 21);
-  await setImmediate();
-});
-
-test('synchronous transport failures are contained and release capacity', () => {
   send = () => {
+    sent++;
     throw new Error('transport setup failed');
   };
 
-  for (let i = 0; i < 30; i++) {
-    assert.doesNotThrow(() => logSecurityRejection(
-      randomUUID(), 'unrecognized-fingerprint', request,
-    ));
+  for (let i = 0; i < 10; i++) {
+    assert.doesNotThrow(() => logSecurityRejection(randomUUID(), 'unrecognized-fingerprint', request));
   }
+
+  assert.equal(sent, 10);
 });
 
-test('sampling state is bounded under many distinct accounts', async () => {
+test('distinct accounts still share the per-minute security alert budget', async (t) => {
+  nextWindow(t);
   let count = 0;
 
   send = async () => {
     count++;
   };
 
-  const first = randomUUID();
-
-  logSecurityRejection(first, 'unrecognized-fingerprint', request);
-  await setImmediate();
-
-  for (let i = 0; i < 10000; i++) {
+  for (let i = 0; i < 30; i++) {
     logSecurityRejection(randomUUID(), 'unrecognized-fingerprint', request);
     await setImmediate();
   }
 
-  const before = count;
-
-  logSecurityRejection(first, 'unrecognized-fingerprint', request);
-  assert.equal(count, before + 1, 'evicted entries can be sampled again');
+  assert.equal(count, 20);
+  clock += 60000;
+  logSecurityRejection(randomUUID(), 'unrecognized-fingerprint', request);
+  assert.equal(count, 21);
   await setImmediate();
 });

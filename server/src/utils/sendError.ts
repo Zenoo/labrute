@@ -1,9 +1,11 @@
+﻿import { STATUS_CODES } from 'node:http';
 import {
   ExpectedError, ForbiddenError, InvalidAPIUseError, LimitError, MissingElementError, NotFoundError,
 } from '@labrute/core';
 import { Prisma } from '@labrute/prisma';
-import type { Response } from 'express';
+import type { ErrorRequestHandler, Response } from 'express';
 import { DISCORD } from '../context.js';
+import { BadRequestError } from './requestValidation.js';
 
 export enum ErrorCodeStatus {
   UnexpectedServerError = 500,
@@ -14,130 +16,108 @@ export enum ErrorCodeStatus {
   HeaderRangeNotSatisfiable = 416,
   NotImplemented = 501,
   WrongHeaderAccept = 406,
-  AccessDenied = 401,
+  AccessDenied = 401
 }
 
 const expectedStatuses = [
+  [BadRequestError, ErrorCodeStatus.BadRequest],
+  [InvalidAPIUseError, ErrorCodeStatus.BadRequest],
   [ExpectedError, ErrorCodeStatus.UnexpectedServerError],
-  [InvalidAPIUseError, ErrorCodeStatus.UnexpectedServerError],
   [ForbiddenError, ErrorCodeStatus.Forbidden],
   [MissingElementError, ErrorCodeStatus.NotImplemented],
   [LimitError, ErrorCodeStatus.Conflict],
   [NotFoundError, ErrorCodeStatus.NotFound],
 ] as const;
 
+const invalidDataCodes = new Set([
+  'P2000', 'P2003', 'P2004', 'P2005', 'P2006', 'P2011', 'P2012', 'P2013',
+  'P2014', 'P2016', 'P2019', 'P2020', 'P2023',
+]);
+
+const missingRecordCodes = new Set(['P2001', 'P2015', 'P2018', 'P2025']);
+
+const databaseStatus = (error: unknown) => {
+  if (error instanceof Prisma.PrismaClientValidationError) {
+    return ErrorCodeStatus.BadRequest;
+  }
+
+  if (!(error instanceof Prisma.PrismaClientKnownRequestError)) {
+    return undefined;
+  }
+
+  if (error.code === 'P2010' && error.meta?.code === '22P02') {
+    return ErrorCodeStatus.BadRequest;
+  }
+
+  if (invalidDataCodes.has(error.code)) {
+    return ErrorCodeStatus.BadRequest;
+  }
+
+  if (missingRecordCodes.has(error.code)) {
+    return ErrorCodeStatus.NotFound;
+  }
+
+  if (error.code === 'P2002' || error.code === 'P2034') {
+    return ErrorCodeStatus.Conflict;
+  }
+
+  return undefined;
+};
+
+const respond = (res: Response, status: number, message?: string) => {
+  if (res.headersSent || res.destroyed) {
+    return;
+  }
+
+  res.type?.('text/plain');
+  res.status(status).send(message || STATUS_CODES[status]);
+};
+
 export const sendError = (res: Response, error: unknown) => {
-  if (!(error instanceof Error)) {
-    throw error;
+  if (error instanceof Error) {
+    const expected = expectedStatuses.find(([ErrorType]) => error instanceof ErrorType);
+
+    if (expected) {
+      respond(res, expected[1], error.message);
+
+      return;
+    }
   }
 
-  const expectedStatus = expectedStatuses.find(([ErrorType]) => error instanceof ErrorType)?.[1];
+  const status = databaseStatus(error);
 
-  if (error instanceof Prisma.PrismaClientKnownRequestError) {
-    switch (error.code) {
-      case 'P2000':
-        res.status(ErrorCodeStatus.BadRequest).send(error.message);
-        break;
-      case 'P2001':
-        res.status(ErrorCodeStatus.NotFound).send(error.message);
-        break;
-      case 'P2002':
-        res.status(ErrorCodeStatus.Conflict).send(error.message);
-        break;
-      case 'P2003':
-        res.status(ErrorCodeStatus.BadRequest).send(error.message);
-        break;
-      case 'P2004':
-        res.status(ErrorCodeStatus.BadRequest).send(error.message);
-        break;
-      case 'P2005':
-        res.status(ErrorCodeStatus.BadRequest).send(error.message);
-        break;
-      case 'P2006':
-        res.status(ErrorCodeStatus.BadRequest).send(error.message);
-        break;
-      case 'P2007':
-        res.status(ErrorCodeStatus.UnexpectedServerError).send(error.message);
-        break;
-      case 'P2008':
-        res.status(ErrorCodeStatus.BadRequest).send(error.message);
-        break;
-      case 'P2009':
-        res.status(ErrorCodeStatus.BadRequest).send(error.message);
-        break;
-      case 'P2010':
-        res.status(ErrorCodeStatus.UnexpectedServerError).send(error.message);
-        break;
-      case 'P2011':
-        res.status(ErrorCodeStatus.BadRequest).send(error.message);
-        break;
-      case 'P2012':
-        res.status(ErrorCodeStatus.BadRequest).send(error.message);
-        break;
-      case 'P2013':
-        res.status(ErrorCodeStatus.BadRequest).send(error.message);
-        break;
-      case 'P2014':
-        res.status(ErrorCodeStatus.BadRequest).send(error.message);
-        break;
-      case 'P2015':
-        res.status(ErrorCodeStatus.NotFound).send(error.message);
-        break;
-      case 'P2016':
-        res.status(ErrorCodeStatus.BadRequest).send(error.message);
-        break;
-      case 'P2017':
-        res.status(ErrorCodeStatus.UnexpectedServerError).send(error.message);
-        break;
-      case 'P2018':
-        res.status(ErrorCodeStatus.NotFound).send(error.message);
-        break;
-      case 'P2019':
-        res.status(ErrorCodeStatus.BadRequest).send(error.message);
-        break;
-      case 'P2020':
-        res.status(ErrorCodeStatus.UnexpectedServerError).send(error.message);
-        break;
-      case 'P2021':
-        res.status(ErrorCodeStatus.UnexpectedServerError).send(error.message);
-        break;
-      case 'P2022':
-        res.status(ErrorCodeStatus.BadRequest).send(error.message);
-        break;
-      case 'P2023':
-        res.status(ErrorCodeStatus.BadRequest).send(error.message);
-        break;
-      case 'P2025':
-        res.status(ErrorCodeStatus.NotFound).send(error.message);
-        break;
+  if (status !== undefined) {
+    respond(res, status);
 
-      default: {
-        res.send(`Wrong data format: ${error.code}`);
-        break;
-      }
-    }
-  } else if (error instanceof Prisma.PrismaClientUnknownRequestError) {
-    res.status(ErrorCodeStatus.UnexpectedServerError).send(error.message);
-  } else if (error instanceof Prisma.PrismaClientInitializationError) {
-    res.status(ErrorCodeStatus.UnexpectedServerError).send(error.message);
-  } else if (error instanceof Prisma.PrismaClientValidationError) {
-    res.status(ErrorCodeStatus.UnexpectedServerError).send(error.message);
-  } else if (error instanceof Error) {
-    res.status(expectedStatus ?? ErrorCodeStatus.UnexpectedServerError).send(error.message);
+    return;
+  }
+
+  respond(res, ErrorCodeStatus.UnexpectedServerError);
+  const failure = error instanceof Error ? error : new Error('Non-error exception');
+
+  try {
+    DISCORD().sendError(failure, res);
+  } catch {
+    console.error('Could not report API failure');
+  }
+};
+
+// Express also dispatches parser and middleware errors outside controller catch blocks.
+export const handleRequestError: ErrorRequestHandler = (error: unknown, _req, res, next) => {
+  if (res.headersSent) {
+    next(new Error('Internal Server Error'));
+
+    return;
+  }
+
+  const status = error instanceof Error && 'status' in error ? error.status : undefined;
+
+  if (error instanceof URIError) {
+    respond(res, ErrorCodeStatus.BadRequest);
+  } else if (typeof status === 'number' && status >= 400 && status < 500 && STATUS_CODES[status]) {
+    respond(res, status);
   } else {
-    res.status(ErrorCodeStatus.NotImplemented).send(error);
-  }
-
-  if (error instanceof InvalidAPIUseError) {
-    DISCORD().invalidAPIUse(res, error.userId);
-  }
-
-  if (expectedStatus === undefined) {
-    try {
-      DISCORD().sendError(error, res);
-    } catch (discordError) {
-      console.error(discordError);
-    }
+    sendError(res, error);
   }
 };
 
@@ -145,8 +125,8 @@ export const sendWorkerError = (error: Error) => {
   if (!(error instanceof ExpectedError)) {
     try {
       DISCORD().sendError(error);
-    } catch (discordError) {
-      console.error(discordError);
+    } catch {
+      console.error('Could not report worker failure');
     }
   }
 };

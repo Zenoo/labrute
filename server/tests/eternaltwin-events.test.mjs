@@ -254,7 +254,12 @@ test('Eternaltwin webhooks authenticate and sync names and bans using current up
   assert.equal(await deliver(anotherDisable), 204);
   assert.ok(account.bannedAt instanceof Date);
   assert.equal(upstreamReads, nameLookups + 4);
-  assert.equal(errors.length, 2);
+  assert.deepEqual(errors.map(({ eventId }) => eventId), [updatedEvent.id, anotherDisable.id]);
+  assert.match(errors[0].error.stack, /Eternaltwin user lookup returned HTTP 500/);
+  assert.ok(errors[1].error instanceof Error);
+  const expectedTypes = [updatedEvent.event, anotherDisable.event];
+
+  assert.deepEqual(errors.map(({ eventType }) => eventType), expectedTypes);
 });
 
 test('Eternaltwin bans delete brutes and re-enabling restores them with the regular name-conflict handling', {

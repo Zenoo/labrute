@@ -115,7 +115,7 @@ test('non-admins cannot delete clans and invalid clan IDs never reach the databa
 
     await Clans.adminDelete({})(req, res);
 
-    assert.equal(res.code, req.admin ? 500 : 403);
+    assert.equal(res.code, req.admin ? 400 : 403);
   }
 });
 

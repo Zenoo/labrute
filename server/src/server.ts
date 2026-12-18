@@ -16,6 +16,7 @@ import { securityCheck } from './utils/middlewares/securityCheck.js';
 import { initEternaltwinEvents } from './controllers/EternaltwinEvents.js';
 import { clearLegacySessionCookies } from './utils/session.js';
 import { browserApiCors } from './utils/middlewares/browserApiCors.js';
+import { handleRequestError } from './utils/sendError.js';
 
 export function main(cx: ServerContext) {
   cx.logger.info(`Server started (v${Version})`);
@@ -107,6 +108,7 @@ export function main(cx: ServerContext) {
   });
 
   initRoutes(app, cx.config, cx.prisma);
+  app.use(handleRequestError);
 }
 
 /**

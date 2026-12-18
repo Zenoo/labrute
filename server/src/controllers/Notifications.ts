@@ -1,9 +1,12 @@
-import { NotificationListResponse } from '@labrute/core';
+import {
+  InvalidAPIUseError, isUuid, NotificationListResponse,
+} from '@labrute/core';
 import { PrismaClient } from '@labrute/prisma';
 import type { Request, Response } from 'express';
 import { auth } from '../utils/auth.js';
 import { sendError } from '../utils/sendError.js';
 import { traced } from '../utils/trace.js';
+import { translate } from '../utils/translate.js';
 
 export const Notifications = {
   list: (prisma: PrismaClient) => async (
@@ -33,6 +36,10 @@ export const Notifications = {
   ) => {
     try {
       const user = await auth(prisma, req);
+
+      if (!isUuid(req.params.id)) {
+        throw new InvalidAPIUseError(user, translate('invalidParameters', user));
+      }
 
       await traced('notifications.setRead.updateNotification', () => prisma.notification.update({
         where: {

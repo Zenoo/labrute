@@ -37,6 +37,7 @@ import { ilike } from '../utils/ilike.js';
 import { sanitizeClanPost } from '../utils/sanitizeClanPost.js';
 import { lock } from '../utils/lock.js';
 import { sendError } from '../utils/sendError.js';
+import { BadRequestError, pageOffset } from '../utils/requestValidation.js';
 import { ServerState } from '../utils/ServerState.js';
 import { translate } from '../utils/translate.js';
 import { traced } from '../utils/trace.js';
@@ -84,20 +85,16 @@ export const Clans = {
     res: Response<ClanListResponse>,
   ) => {
     try {
-      if (!req.query.page) {
-        throw new MissingElementError('Missing page number');
-      }
+      const offset = pageOffset(req.query.page, 15);
 
-      const page = +req.query.page;
-
-      if (page < 1) {
-        throw new MissingElementError('Page number must be greater than 0');
+      if (offset === undefined) {
+        throw new BadRequestError(translate('invalidParameters'));
       }
 
       const { search } = req.query;
 
       if (search && typeof search !== 'string') {
-        throw new ExpectedError('Invalid search parameter');
+        throw new BadRequestError(translate('invalidParameters'));
       }
 
       const sort = req.query.sort ? +req.query.sort as ClanSort : ClanSort.points;
@@ -116,7 +113,7 @@ export const Clans = {
           WHERE c."deletedAt" IS NULL AND c.name ILIKE ${`%${search}%`}
           GROUP BY c.id, m.name
           ORDER BY ${Prisma.sql([sort === ClanSort.points ? 'points' : 'elo'])} DESC, c.name ASC
-          OFFSET ${(page - 1) * 15}
+          OFFSET ${offset}
           LIMIT 15;
         `);
       } else {
@@ -128,7 +125,7 @@ export const Clans = {
           WHERE c."deletedAt" IS NULL
           GROUP BY c.id, m.name
           ORDER BY ${Prisma.sql([sort === ClanSort.points ? 'points' : 'elo'])} DESC, c.name ASC
-          OFFSET ${(page - 1) * 15}
+          OFFSET ${offset}
           LIMIT 15;
         `);
       }
@@ -1482,14 +1479,13 @@ export const Clans = {
     try {
       const user = await auth(prisma, req);
 
-      if (!req.params.id
-        || !isUuid(req.params.id)
-        || !req.params.threadId
-        || !isUuid(req.params.id)) {
+      if (!isUuid(req.params.id) || !isUuid(req.params.threadId)) {
         throw new InvalidAPIUseError(user, translate('missingId', user));
       }
 
-      if (!req.query.page || +req.query.page < 1) {
+      const offset = pageOffset(req.query.page, 10);
+
+      if (offset === undefined) {
         throw new InvalidAPIUseError(user, translate('invalidParameters', user));
       }
 
@@ -1524,7 +1520,7 @@ export const Clans = {
         include: {
           posts: {
             take: 10,
-            skip: (+req.query.page - 1) * 10,
+            skip: offset,
             orderBy: { date: 'asc' },
             include: {
               author: true,

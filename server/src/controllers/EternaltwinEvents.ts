@@ -44,8 +44,10 @@ export const initEternaltwinEvents = (
       logger.error({
         message: 'Eternaltwin event could not be applied',
         eventId: event.id,
+        eventType: event.event.description,
         error,
       });
+
       res.sendStatus(503);
     }
   });

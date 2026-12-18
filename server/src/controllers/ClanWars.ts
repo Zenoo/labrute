@@ -19,6 +19,7 @@ import { eligibleWarFighters } from '../utils/clan/eligibleWarFighters.js';
 import { lock } from '../utils/lock.js';
 import { selectLockedRows } from '../utils/selectLockedRows.js';
 import { sendError } from '../utils/sendError.js';
+import { BadRequestError } from '../utils/requestValidation.js';
 import { translate } from '../utils/translate.js';
 import { traced } from '../utils/trace.js';
 
@@ -32,7 +33,7 @@ export const ClanWars = {
         || !req.params.war
         || !isUuid(req.params.clan)
         || !isUuid(req.params.war)) {
-        throw new ExpectedError(translate('invalidParameters'));
+        throw new BadRequestError(translate('invalidParameters'));
       }
 
       const war = await traced('clanWars.get.findWar', () => prisma.clanWar.findFirst({
@@ -107,7 +108,7 @@ export const ClanWars = {
   ) => {
     try {
       if (!req.params.clan || !isUuid(req.params.clan)) {
-        throw new ExpectedError(translate('invalidParameters'));
+        throw new BadRequestError(translate('invalidParameters'));
       }
 
       const wars = await traced('clanWars.getHistory.findWars', () => prisma.clanWar.findMany({
@@ -235,7 +236,7 @@ export const ClanWars = {
   ) => {
     try {
       if (!req.body.clan || !req.body.war || !isUuid(req.body.clan) || !isUuid(req.body.war)) {
-        throw new ExpectedError(translate('invalidParameters'));
+        throw new BadRequestError(translate('invalidParameters'));
       }
 
       const war = await traced('clanWars.getUsedFighters.findWar', () => prisma.clanWar.findFirst({
@@ -752,7 +753,7 @@ export const ClanWars = {
       }
 
       if (!isUuid(req.params.warId) || !isUuid(req.params.fightId)) {
-        throw new ExpectedError(translate('invalidParameters'));
+        throw new BadRequestError(translate('invalidParameters'));
       }
 
       // Get fight
