@@ -777,6 +777,7 @@ export const Clans = {
           ranking: true,
           ascensions: true,
           clanId: true,
+          clanRoleId: true,
         },
       }));
 
@@ -787,6 +788,14 @@ export const Clans = {
       // Check if brute is in clan
       if (brute.clanId !== clan.id) {
         throw new NotFoundError(translate('unauthorized', user));
+      }
+
+      // Remove brute clan role
+      if (brute.clanRoleId) {
+        await traced('clans.remove.removeClanRole', () => prisma.brute.update({
+          where: { id: brute.id },
+          data: { clanRoleId: null },
+        }));
       }
 
       // Update clan
