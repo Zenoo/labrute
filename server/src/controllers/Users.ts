@@ -609,6 +609,18 @@ export const Users = {
         throw new ExpectedError(translate('invalidParameters'));
       }
 
+      if (bruteId && !isUuid(bruteId)) {
+        throw new ExpectedError(translate('invalidParameters'));
+      }
+
+      if (month && typeof month !== 'number') {
+        throw new ExpectedError(translate('invalidParameters'));
+      }
+
+      if (year && typeof year !== 'number') {
+        throw new ExpectedError(translate('invalidParameters'));
+      }
+
       const user = await traced('users.getStats.getUser', () => prisma.user.findFirst({
         where: {
           id: userId,

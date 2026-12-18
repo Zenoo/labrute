@@ -4,6 +4,7 @@ import {
   AchievementsGetResponse,
   BaseTitleRequirements,
   ExpectedError,
+  isUuid,
   MissingElementError, RaretyOrder,
 } from '@labrute/core';
 import { AchievementName, PrismaClient } from '@labrute/prisma';
@@ -188,7 +189,11 @@ export const Achievements = {
   ) => {
     try {
       if (!req.body.userId) {
-        throw new MissingElementError('Missing user id');
+        throw new MissingElementError(translate('missingParameters'));
+      }
+
+      if (!isUuid(req.body.userId)) {
+        throw new ExpectedError(translate('invalidParameters'));
       }
 
       // Get achievements
