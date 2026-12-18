@@ -2,7 +2,7 @@ import {
   ARENA_OPPONENTS_COUNT, ARENA_OPPONENTS_MAX_GAP, BrutesGetOpponentsResponse,
 } from '@labrute/core';
 import {
-  Brute, Prisma, PrismaClient,
+  Brute, Prisma,
 } from '@labrute/prisma';
 import { randomUUID } from 'node:crypto';
 import { traced } from '../trace.js';
@@ -83,7 +83,7 @@ const sampleOpponentIds = (
 };
 
 export const getOpponents = async (
-  prisma: PrismaClient,
+  prisma: Prisma.TransactionClient,
   brute: Pick<Brute, 'name' | 'level'>,
 ): Promise<BrutesGetOpponentsResponse> => {
   const ids = sampleOpponentIds(brute.level, brute.level, [brute.name], ARENA_OPPONENTS_COUNT);
@@ -124,7 +124,7 @@ export const getOpponents = async (
 };
 
 export const getReplacementOpponentId = async (
-  prisma: PrismaClient,
+  prisma: Prisma.TransactionClient,
   currentBrute: Pick<Brute, 'name' | 'level'> & { opponents: Pick<Brute, 'name'>[] },
   fallbackLevel: number,
 ) => {

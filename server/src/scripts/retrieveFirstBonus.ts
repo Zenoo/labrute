@@ -61,14 +61,14 @@ async function main(cx: ServerContext) {
 
     if (unregisteredSkill) {
       // Store first bonus
-      await cx.prisma.destinyChoice.create({
+      await cx.prisma.destinyChoice.createMany({
         data: {
           type: DestinyChoiceType.skill,
           skill: unregisteredSkill,
           bruteId: brute.id,
           path: [],
         },
-        select: { id: true },
+        skipDuplicates: true,
       });
 
       cx.logger.log(`First bonus ${unregisteredSkill} found for brute ${brute.name}`);
@@ -81,14 +81,14 @@ async function main(cx: ServerContext) {
 
     if (unregisteredWeapon) {
       // Store first bonus
-      await cx.prisma.destinyChoice.create({
+      await cx.prisma.destinyChoice.createMany({
         data: {
           type: DestinyChoiceType.weapon,
           weapon: unregisteredWeapon,
           bruteId: brute.id,
           path: [],
         },
-        select: { id: true },
+        skipDuplicates: true,
       });
 
       cx.logger.log(`First bonus ${unregisteredWeapon} found for brute ${brute.name}`);
@@ -101,14 +101,14 @@ async function main(cx: ServerContext) {
 
     if (unregisteredPet) {
       // Store first bonus
-      await cx.prisma.destinyChoice.create({
+      await cx.prisma.destinyChoice.createMany({
         data: {
           type: DestinyChoiceType.pet,
           pet: unregisteredPet,
           bruteId: brute.id,
           path: [],
         },
-        select: { id: true },
+        skipDuplicates: true,
       });
 
       cx.logger.log(`First bonus ${unregisteredPet} found for brute ${brute.name}`);
@@ -131,7 +131,7 @@ async function main(cx: ServerContext) {
     }
 
     // Store first bonus
-    await cx.prisma.destinyChoice.create({
+    await cx.prisma.destinyChoice.createMany({
       data: {
         type: firstBonus.type,
         pet: firstBonus.type === DestinyChoiceType.pet
@@ -143,7 +143,7 @@ async function main(cx: ServerContext) {
         bruteId: brute.id,
         path: [],
       },
-      select: { id: true },
+      skipDuplicates: true,
     });
   }
 }

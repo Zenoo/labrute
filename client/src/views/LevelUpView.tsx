@@ -90,7 +90,7 @@ export const LevelUpView = () => {
   }, [Alert, Server.Brute, brute, bruteName, navigate, user]);
 
   // Trigger level up
-  const levelUp = useCallback((choice: DestinyChoiceSide) => async () => {
+  const levelUp = useCallback((choiceId: string) => async () => {
     if (!brute || !choices) {
       return;
     }
@@ -100,7 +100,7 @@ export const LevelUpView = () => {
     try {
       const newBrute = await Server.Brute.levelUp(
         brute.name,
-        choice,
+        choiceId,
       );
 
       if (!newBrute) {
@@ -446,9 +446,7 @@ export const LevelUpView = () => {
                       imageHover={loading ? '/images/level-up/button.png' : '/images/level-up/button-hover.png'}
                       shadow={false}
                       contrast={false}
-                      onClick={!loading ? levelUp(
-                        i === 0 ? DestinyChoiceSide.LEFT : DestinyChoiceSide.RIGHT,
-                      ) : undefined}
+                      onClick={!loading ? levelUp(destinyChoice.id) : undefined}
                     >
                       {loading ? <Loader color="success" size="16px" /> : (
                         <Text bold smallCaps color="success">{t('validate')}</Text>

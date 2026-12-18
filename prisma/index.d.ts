@@ -62062,6 +62062,7 @@ export namespace Prisma {
 
   export type DestinyChoiceWhereUniqueInput = Prisma.AtLeast<{
     id?: string
+    bruteId_path?: DestinyChoiceBruteIdPathCompoundUniqueInput
     AND?: DestinyChoiceWhereInput | DestinyChoiceWhereInput[]
     OR?: DestinyChoiceWhereInput[]
     NOT?: DestinyChoiceWhereInput | DestinyChoiceWhereInput[]
@@ -62080,7 +62081,7 @@ export namespace Prisma {
     stat2Value?: IntNullableFilter<"DestinyChoice"> | number | null
     brute?: XOR<BruteScalarRelationFilter, BruteWhereInput>
     logs?: LogListRelationFilter
-  }, "id" | "id">
+  }, "id" | "id" | "bruteId_path">
 
   export type DestinyChoiceOrderByWithAggregationInput = {
     id?: SortOrder
@@ -69692,6 +69693,11 @@ export namespace Prisma {
     in?: $Enums.BruteStat[] | ListEnumBruteStatFieldRefInput<$PrismaModel> | null
     notIn?: $Enums.BruteStat[] | ListEnumBruteStatFieldRefInput<$PrismaModel> | null
     not?: NestedEnumBruteStatNullableFilter<$PrismaModel> | $Enums.BruteStat | null
+  }
+
+  export type DestinyChoiceBruteIdPathCompoundUniqueInput = {
+    bruteId: string
+    path: $Enums.DestinyChoiceSide[]
   }
 
   export type DestinyChoiceCountOrderByAggregateInput = {

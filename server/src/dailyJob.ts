@@ -2282,47 +2282,50 @@ const handleEventTournament = async (
 
     LOGGER.log(`Marked ${brutesToDelete.length} brutes for deletion from event ${lastEvent.id}`);
 
-    // Make winner an official brute
-    const winnerBrute = await prisma.brute.update({
-      where: { id: winner },
-      data: {
-        eventId: null,
-      },
-      select: {
-        id: true,
-        userId: true,
-        destinyPath: true,
-        level: true,
-        ranking: true,
-        eventId: true,
-        xp: true,
-        ascensions: true,
-        ascendedWeapons: true,
-        ascendedSkills: true,
-        ascendedPets: true,
-      },
+    await prisma.$transaction(async (tx) => {
+      // Make winner an official brute
+      const winnerBrute = await tx.brute.update({
+        where: { id: winner },
+        data: {
+          eventId: null,
+        },
+        select: {
+          id: true,
+          userId: true,
+          destinyPath: true,
+          level: true,
+          ranking: true,
+          eventId: true,
+          xp: true,
+          ascensions: true,
+          ascendedWeapons: true,
+          ascendedSkills: true,
+          ascendedPets: true,
+        },
+      });
+
+      // Reset brute
+      await resetBrute({
+        prisma: tx,
+        brute: winnerBrute,
+        free: true,
+      });
+
+      if (!winnerBrute.userId) {
+        throw new Error('Winner user not found');
+      }
+
+      // Add achievement
+      await increaseAchievement(
+        tx,
+        winnerBrute.userId,
+        winnerBrute.id,
+        AchievementName.battleRoyaleWin,
+      );
+
     });
 
-    // Reset brute
-    await resetBrute({
-      prisma,
-      brute: winnerBrute,
-      free: true,
-    });
-
-    if (!winnerBrute.userId) {
-      throw new Error('Winner user not found');
-    }
-
-    // Add achievement
-    await increaseAchievement(
-      prisma,
-      winnerBrute.userId,
-      winnerBrute.id,
-      AchievementName.battleRoyaleWin,
-    );
-
-    LOGGER.log(`Event ${lastEvent.id} finished with winner ${winnerBrute.id}`);
+    LOGGER.log(`Event ${lastEvent.id} finished with winner ${winner}`);
   }
 
   // Update event sorted brutes and tournament rounds

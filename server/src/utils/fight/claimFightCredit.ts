@@ -24,7 +24,14 @@ export const claimFightCredit = async (
   } = options;
 
   const today = dayjs.utc(now).startOf('day').toDate();
-  const foughtToday = brute.lastFight?.getTime() === today.getTime();
+  const tomorrow = dayjs.utc(today).add(1, 'day').toDate();
+
+  const todayRange = {
+    gte: today,
+    lt: tomorrow,
+  };
+
+  const foughtToday = brute.lastFight && brute.lastFight >= today && brute.lastFight < tomorrow;
   const arena = options.kind === 'arena';
 
   if (foughtToday && brute.fightsLeft <= 0) {
@@ -76,7 +83,7 @@ export const claimFightCredit = async (
   const [claim] = await traced('fightCredit.claim', () => prisma.brute.updateManyAndReturn({
     where: {
       ...eligibility,
-      lastFight: today,
+      lastFight: todayRange,
       fightsLeft: { gt: 0 },
     },
     data: { fightsLeft: { decrement: 1 } },
@@ -101,7 +108,9 @@ export const claimFightCredit = async (
     throw new NotFoundError(translate('bruteNotFound', user));
   }
 
-  if (current.lastFight?.getTime() === today.getTime() && current.fightsLeft <= 0) {
+  const { lastFight } = current;
+
+  if (lastFight && lastFight >= today && lastFight < tomorrow && current.fightsLeft <= 0) {
     throw new LimitError(translate('noFightsLeft', user));
   }
 

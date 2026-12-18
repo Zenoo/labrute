@@ -1,5 +1,6 @@
 import {
   RESET_PRICE,
+  LimitError,
   ServerHookBrute,
   applySkillModifiers,
   createRandomBruteStats,
@@ -18,13 +19,12 @@ import {
   Brute,
   DestinyChoiceType,
   PetName,
-  PrismaClient, SkillName, TournamentType,
+  Prisma, SkillName, TournamentType,
   User,
   UserLogType,
   WeaponName,
 } from '@labrute/prisma';
 import dayjs from 'dayjs';
-import { createUserLog } from '../createUserLog.js';
 import { translate } from '../translate.js';
 import { checkLevelUpAchievements } from './checkLevelUpAchievements.js';
 import { getOpponents, getReplacementOpponentId } from './getOpponents.js';
@@ -32,7 +32,7 @@ import { removeChoiceFromDestiny } from './removeChoiceFromDestiny.js';
 import { traced } from '../trace.js';
 
 type Props = {
-  prisma: PrismaClient,
+  prisma: Prisma.TransactionClient,
   user?: Pick<User, 'id' | 'lang'>
   brute: Pick<Brute, 'id' | 'destinyPath' | 'ranking' | 'level' | 'eventId' | 'xp' | 'ascensions' | 'ascendedSkills' | 'ascendedWeapons' | 'ascendedPets'>,
   free: boolean,
@@ -56,9 +56,9 @@ export const resetBrute = async ({
     weapon, skill, pet,
   } = ascended || {};
 
-  const ascendedWeapons = brute.ascendedWeapons || [];
-  const ascendedSkills = brute.ascendedSkills || [];
-  const ascendedPets = brute.ascendedPets || [];
+  const ascendedWeapons = [...brute.ascendedWeapons];
+  const ascendedSkills = [...brute.ascendedSkills];
+  const ascendedPets = [...brute.ascendedPets];
 
   // Add new ascent to the corresponding ascended list
   let { ascensions } = brute;
@@ -97,19 +97,28 @@ export const resetBrute = async ({
 
   // Remove gold from user
   if (user && !free) {
-    await traced('resetBrute.updateUserGold', () => prisma.user.update({
-      where: { id: user.id },
+    const { count } = await traced('resetBrute.updateUserGold', () => prisma.user.updateMany({
+      where: {
+        id: user.id,
+        gold: { gte: RESET_PRICE },
+      },
       data: {
         gold: { decrement: RESET_PRICE },
       },
-      select: { id: true },
     }));
 
-    createUserLog(prisma, {
-      type: UserLogType.GOLD_LOSS,
-      userId: user.id,
-      gold: RESET_PRICE,
-    });
+    if (!count) {
+      throw new LimitError(translate('notEnoughGold', user));
+    }
+
+    await traced('resetBrute.logGoldLoss', () => prisma.userLog.create({
+      data: {
+        type: UserLogType.GOLD_LOSS,
+        userId: user.id,
+        gold: RESET_PRICE,
+      },
+      select: { id: true },
+    }));
   }
 
   // Get base stats
@@ -179,7 +188,7 @@ export const resetBrute = async ({
   // Take into account the HP malus from ascended pets
   const tieredAscendedPets: Partial<Record<PetName, number>> = {};
 
-  for (const petName of brute.ascendedPets) {
+  for (const petName of ascendedPets) {
     tieredAscendedPets[petName] = stats.pets[petName];
   }
 
@@ -193,7 +202,7 @@ export const resetBrute = async ({
   // Apply ascended skill modifiers
   const tieredAscendedSkills: Partial<Record<SkillName, number>> = {};
 
-  for (const skillName of brute.ascendedSkills) {
+  for (const skillName of ascendedSkills) {
     tieredAscendedSkills[skillName] = stats.skills[skillName];
   }
 
@@ -320,36 +329,18 @@ export const resetBrute = async ({
   for (const currentBrute of opponentOf) {
     const newOpponentId = await getReplacementOpponentId(prisma, currentBrute, brute.level);
 
-    if (newOpponentId) {
-      // Replace the brute with the new opponent
-      await traced('resetBrute.updateBruteWithNewOpponent', () => prisma.brute.update({
-        where: { id: currentBrute.id },
-        data: {
-          opponents: {
-            set: [
-              ...currentBrute.opponents
-                .filter((o) => o.id !== brute?.id)
-                .map((o) => ({ id: o.id })),
-              { id: newOpponentId },
-            ],
-          },
+    await traced('resetBrute.replaceOpponent', () => prisma.brute.update({
+      where: {
+        id: currentBrute.id,
+      },
+      data: {
+        opponents: {
+          disconnect: { id: brute.id },
+          connect: newOpponentId ? { id: newOpponentId } : undefined,
         },
-        select: { id: true },
-      }));
-    } else {
-      // Remove the brute from the opponents if no opponent found
-      await traced('resetBrute.removeBruteFromOpponents', () => prisma.brute.update({
-        where: { id: currentBrute.id },
-        data: {
-          opponents: {
-            set: currentBrute.opponents
-              .filter((o) => o.id !== brute?.id)
-              .map((o) => ({ id: o.id })),
-          },
-        },
-        select: { id: true },
-      }));
-    }
+      },
+      select: { id: true },
+    }));
   }
 
   return updatedBrute;

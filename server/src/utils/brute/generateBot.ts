@@ -3,21 +3,20 @@ import {
   getBruteToSave, getLevelUpChoices, getRandomBody, getRandomColors,
 } from '@labrute/core';
 import {
-  Gender, Prisma, PrismaClient,
+  Gender, Prisma,
 } from '@labrute/prisma';
 import dayjs from 'dayjs';
 import {
   adjectives, animals, colors, languages, names, starWars, uniqueNamesGenerator,
 } from 'unique-names-generator';
 import { traced } from '../trace.js';
-import { isBruteNameCollision } from './isBruteNameCollision.js';
 import { updateBruteData } from './updateBruteData.js';
 
 
 export const generateBot = (
   level: number,
   name: string,
-): Prisma.BruteCreateInput => {
+): Prisma.BruteCreateManyInput => {
   if (level < 1) {
     throw new Error('Level must be at least 1');
   }
@@ -70,8 +69,8 @@ export const generateBot = (
   return bruteData;
 };
 
-export const createBot = async (prisma: PrismaClient, level: number) => {
-  for (let attempt = 0; ; attempt++) {
+export const createBot = async (prisma: Prisma.TransactionClient, level: number) => {
+  for (let attempt = 0; attempt < 10; attempt++) {
     const name = uniqueNamesGenerator({
       dictionaries: [colors, adjectives, animals, names, languages, starWars],
       style: 'capital',
@@ -79,17 +78,15 @@ export const createBot = async (prisma: PrismaClient, level: number) => {
       length: 2,
     }).replace(/\s/g, '').substring(0, 16);
 
-    try {
-      await traced('brutes.createBot', () => prisma.brute.create({
-        data: generateBot(level, name),
-        select: { id: true },
-      }));
+    const { count } = await traced('brutes.createBot', () => prisma.brute.createMany({
+      data: generateBot(level, name),
+      skipDuplicates: true,
+    }));
 
+    if (count) {
       return;
-    } catch (error) {
-      if (!isBruteNameCollision(error) || attempt >= 9) {
-        throw error;
-      }
     }
   }
+
+  throw new Error('Could not generate an available bot name');
 };

@@ -19,7 +19,6 @@ import {
   MAX_FAVORITE_BRUTES,
   MissingElementError,
   NotFoundError,
-  RESET_PRICE,
   ServerHookBrute,
   canLevelUp,
   createRandomBruteStats,
@@ -72,9 +71,11 @@ import { checkColors } from '../utils/brute/checkColors.js';
 import { checkLevelUpAchievements } from '../utils/brute/checkLevelUpAchievements.js';
 import { getOpponents } from '../utils/brute/getOpponents.js';
 import { isBruteNameCollision } from '../utils/brute/isBruteNameCollision.js';
+import { lockOwnedBrute } from '../utils/brute/lockOwnedBrute.js';
 import { resetBrute } from '../utils/brute/resetBrute.js';
 import { updateBruteData } from '../utils/brute/updateBruteData.js';
 import { updateClanPoints } from '../utils/clan/updateClanPoints.js';
+import { consumeInventoryItem } from '../utils/consumeInventoryItem.js';
 import { sendError } from '../utils/sendError.js';
 import { ServerState } from '../utils/ServerState.js';
 import { translate } from '../utils/translate.js';
@@ -620,299 +621,304 @@ export const Brutes = {
     try {
       const authed = await auth(prisma, req);
 
-      // Get brute
-      const brute = await traced('brutes.getLevelUpChoices.findBrute', () => prisma.brute.findFirst({
-        where: {
-          nameLower: req.params.name?.toLowerCase(),
-          deletedAt: null,
-          userId: authed.id,
-        },
-        select: {
-          id: true,
-          level: true,
-          xp: true,
-          destinyPath: true,
-          pets: true,
-          skills: true,
-          weapons: true,
-        },
-      }));
+      const result = await prisma.$transaction<BrutesGetLevelUpChoicesResponse['choices']>(async (tx) => {
+        const id = await lockOwnedBrute(tx, authed.id, req.params.name);
 
-      if (!brute) {
-        throw new NotFoundError(translate('bruteNotFound', authed));
-      }
-
-      if (!canLevelUp(brute)) {
-        throw new LimitError(translate('bruteCannotLevelUp', authed));
-      }
-
-      const firstChoicePath = [...brute.destinyPath, DestinyChoiceSide.LEFT];
-      const secondChoicePath = [...brute.destinyPath, DestinyChoiceSide.RIGHT];
-
-      // Get destiny choices
-      let firstDestinyChoice = await traced('brutes.getLevelUpChoices.findFirstDestinyChoice', () => prisma.destinyChoice.findFirst({
-        where: {
-          bruteId: brute.id,
-          path: { equals: firstChoicePath },
-        },
-      }));
-
-      let secondDestinyChoice = await traced('brutes.getLevelUpChoices.findSecondDestinyChoice', () => prisma.destinyChoice.findFirst({
-        where: {
-          bruteId: brute.id,
-          path: { equals: secondChoicePath },
-        },
-      }));
-
-      if (!firstDestinyChoice || !secondDestinyChoice) {
-        const newChoices = getLevelUpChoices(brute);
-
-        // Create destiny choices
-        const newFirstDestinyChoice = await traced('brutes.getLevelUpChoices.createFirstDestinyChoice', () => prisma.destinyChoice.create({
-          data: {
-            ...newChoices[0],
-            path: firstChoicePath,
-            brute: { connect: { id: brute.id } },
+        const brute = id ? await traced('brutes.getLevelUpChoices.findBrute', () => tx.brute.findUnique({
+          where: { id },
+          select: {
+            id: true,
+            level: true,
+            xp: true,
+            destinyPath: true,
+            pets: true,
+            skills: true,
+            weapons: true,
           },
-        }));
+        })) : null;
 
-        firstDestinyChoice = newFirstDestinyChoice;
+        if (!brute) {
+          throw new NotFoundError(translate('bruteNotFound', authed));
+        }
 
-        const newSecondDestinyChoice = await traced('brutes.getLevelUpChoices.createSecondDestinyChoice', () => prisma.destinyChoice.create({
-          data: {
-            ...newChoices[1],
-            path: secondChoicePath,
-            brute: { connect: { id: brute.id } },
-          },
-        }));
+        if (!canLevelUp(brute)) {
+          throw new LimitError(translate('bruteCannotLevelUp', authed));
+        }
 
-        secondDestinyChoice = newSecondDestinyChoice;
-      }
+        const sides = [DestinyChoiceSide.LEFT, DestinyChoiceSide.RIGHT];
+        const paths = sides.map((side) => [...brute.destinyPath, side]);
 
-      res.send({
-        choices: [firstDestinyChoice, secondDestinyChoice],
+        const where = {
+          bruteId: brute.id,
+          OR: paths.map((path) => ({ path: { equals: path } })),
+        };
+
+        let choices = await tx.destinyChoice.findMany({ where });
+
+        if (choices.length < sides.length) {
+          const generated = getLevelUpChoices(brute);
+
+          const missing = sides.flatMap((side) => (
+            choices.some((choice) => choice.path.at(-1) === side) ? [] : [{
+              ...generated[side === DestinyChoiceSide.LEFT ? 0 : 1],
+              bruteId: brute.id,
+              path: [...brute.destinyPath, side],
+            }]
+          ));
+
+          if (missing.length) {
+            await tx.destinyChoice.createMany({
+              data: missing,
+              skipDuplicates: true,
+            });
+            choices = await tx.destinyChoice.findMany({ where });
+          }
+        }
+
+        const left = choices.find((choice) => choice.path.at(-1) === DestinyChoiceSide.LEFT);
+        const right = choices.find((choice) => choice.path.at(-1) === DestinyChoiceSide.RIGHT);
+
+        if (!left || !right) {
+          throw new NotFoundError(translate('destinyChoiceNotFound', authed));
+        }
+
+        return [left, right];
       });
+
+      res.send({ choices: result });
     } catch (error) {
       sendError(res, error);
     }
   },
   levelUp: (prisma: PrismaClient) => async (
-    req: Request<{ name: string }, unknown, { choice: DestinyChoiceSide }>,
+    req: Request<{ name: string }, unknown, { choiceId: string }>,
     res: Response<Brute>,
   ) => {
     try {
       const authed = await auth(prisma, req);
 
-      // Get brute
-      const brute = await traced('brutes.levelUp.findBrute', () => prisma.brute.findFirst({
+      if (!req.body.choiceId || !isUuid(req.body.choiceId) || !req.params.name || typeof req.params.name !== 'string') {
+        throw new InvalidAPIUseError(authed, translate('invalidParameters', authed));
+      }
+
+      const requested = await traced('brutes.levelUp.findRequestedLevel', () => prisma.brute.findFirst({
         where: {
-          nameLower: req.params.name?.toLowerCase(),
+          nameLower: req.params.name.toLowerCase(),
           deletedAt: null,
           userId: authed.id,
         },
         select: {
           id: true,
           level: true,
-          xp: true,
-          destinyPath: true,
-          skills: true,
-          hpStat: true,
-          strengthStat: true,
-          agilityStat: true,
-          speedStat: true,
-          hpModifier: true,
-          strengthModifier: true,
-          agilityModifier: true,
-          speedModifier: true,
-          hpValue: true,
-          strengthValue: true,
-          agilityValue: true,
-          speedValue: true,
-          pets: true,
-          weapons: true,
-          clanId: true,
-          ranking: true,
-          ascensions: true,
-          lastFight: true,
-          fightsLeft: true,
-          eventId: true,
+          resets: true,
         },
       }));
 
-      if (!brute) {
+      if (!requested) {
         throw new NotFoundError(translate('bruteNotFound', authed));
       }
 
-      // Check event max level
-      const { eventId } = brute;
+      const result = await prisma.$transaction(async (tx) => {
+        const id = await lockOwnedBrute(tx, authed.id, req.params.name);
 
-      if (eventId) {
-        const event = await traced('brutes.levelUp.findEvent', () => prisma.event.findFirst({
-          where: { id: eventId },
-          select: { maxLevel: true },
+        const brute = id ? await traced('brutes.levelUp.findBrute', () => tx.brute.findUnique({
+          where: { id },
+          select: {
+            id: true,
+            level: true,
+            resets: true,
+            xp: true,
+            destinyPath: true,
+            skills: true,
+            hpStat: true,
+            strengthStat: true,
+            agilityStat: true,
+            speedStat: true,
+            hpModifier: true,
+            strengthModifier: true,
+            agilityModifier: true,
+            speedModifier: true,
+            hpValue: true,
+            strengthValue: true,
+            agilityValue: true,
+            speedValue: true,
+            pets: true,
+            weapons: true,
+            clanId: true,
+            ranking: true,
+            ascensions: true,
+            lastFight: true,
+            fightsLeft: true,
+            eventId: true,
+          },
+        })) : null;
+
+        if (!brute) {
+          throw new NotFoundError(translate('bruteNotFound', authed));
+        }
+
+        if (brute.id !== requested.id || brute.level !== requested.level
+          || brute.resets !== requested.resets) {
+          throw new LimitError(translate('slowDown', authed));
+        }
+
+        // Check event max level
+        const { eventId } = brute;
+
+        if (eventId) {
+          const event = await traced('brutes.levelUp.findEvent', () => tx.event.findFirst({
+            where: { id: eventId },
+            select: { maxLevel: true },
+          }));
+
+          if (!event) {
+            throw new NotFoundError(translate('eventNotFound', authed));
+          }
+
+          if (brute.level >= event.maxLevel) {
+            throw new LimitError(translate('eventMaxLevelReached', authed));
+          }
+        }
+
+        const xpNeeded = getXPNeeded(brute.level + 1);
+
+        // Check if brute has enough XP
+        if (brute.xp < xpNeeded) {
+          throw new LimitError(translate('notEnoughXP', authed));
+        }
+
+        // Get destiny choice
+        const destinyChoices = await traced('brutes.levelUp.findDestinyChoice', () => tx.destinyChoice.findMany({
+          where: {
+            bruteId: brute.id,
+            OR: [
+              { path: { equals: [...brute.destinyPath, DestinyChoiceSide.LEFT] } },
+              { path: { equals: [...brute.destinyPath, DestinyChoiceSide.RIGHT] } },
+            ],
+          },
         }));
 
-        if (!event) {
-          throw new NotFoundError(translate('eventNotFound', authed));
+        const { choiceId } = req.body;
+
+        const destinyChoice =  destinyChoices.find((dc) => dc.id === choiceId);
+        const side = destinyChoice?.path.at(-1);
+
+        if (!destinyChoice || !side) {
+          throw new NotFoundError(translate('destinyChoiceNotFound', authed));
         }
 
-        if (brute.level >= event.maxLevel) {
-          throw new LimitError(translate('eventMaxLevelReached', authed));
+        // Check if the destiny choice is maxed
+        const bruteSkills = getTieredSkills(brute, {});
+        const bruteWeapons = getTieredWeapons(brute, {});
+        const brutePets = getTieredPets(brute);
+
+        if ((destinyChoice.type === 'skill' && destinyChoice.skill && (bruteSkills[destinyChoice.skill] ?? 0) >= 3)
+          || (destinyChoice.type === 'weapon' && destinyChoice.weapon && (bruteWeapons[destinyChoice.weapon] ?? 0) >= 3)
+          || (destinyChoice.type === 'pet' && destinyChoice.pet && (brutePets[destinyChoice.pet] ?? 0) >= pets[destinyChoice.pet].hp.length)) {
+          throw new LimitError(translate('maxTierReached', authed));
         }
-      }
 
-      const xpNeeded = getXPNeeded(brute.level + 1);
+        // Update brute data
+        const { id: _id, ...updatedBruteData } = updateBruteData(brute, destinyChoice);
 
-      // Check if brute has enough XP
-      if (brute.xp < xpNeeded) {
-        throw new LimitError(translate('notEnoughXP', authed));
-      }
+        const oldBrute = {
+          ...brute,
+          destinyPath: [...brute.destinyPath],
+          pets: [...brute.pets],
+          skills: [...brute.skills],
+          weapons: [...brute.weapons],
+        };
 
-      // Get destiny choice
-      const destinyChoices = await traced('brutes.levelUp.findDestinyChoice', () => prisma.destinyChoice.findMany({
-        where: {
-          bruteId: brute.id,
-          OR: [
-            { path: { equals: [...brute.destinyPath, DestinyChoiceSide.LEFT] } },
-            { path: { equals: [...brute.destinyPath, DestinyChoiceSide.RIGHT] } },
-          ],
-        },
-      }));
+        // Update brute
+        const updatedBrute = await traced('brutes.levelUp.updateBrute', () => tx.brute.update({
+          where: { id: brute.id },
+          data: {
+            ...updatedBruteData,
+            destinyPath: { push: side },
+            xp: { decrement: xpNeeded },
+          },
+        }));
 
-      const destinyChoice = destinyChoices.find(
-        (dc) => dc.path[dc.path.length - 1] === req.body.choice,
-      );
+        await checkLevelUpAchievements(tx, updatedBrute, destinyChoice, oldBrute);
 
-      if (!destinyChoice) {
-        throw new NotFoundError(translate('destinyChoiceNotFound', authed));
-      }
+        // Get new opponents
+        let opponents = await getOpponents(tx, updatedBrute);
 
-      // Check if the destiny choice is maxed
-      const bruteSkills = getTieredSkills(brute, {});
-      const bruteWeapons = getTieredWeapons(brute, {});
-      const brutePets = getTieredPets(brute);
+        // Generate bots if no opponents found
+        if (opponents.length === 0) {
+          LOGGER.log(`No opponents found for brute ${updatedBrute.name} (level ${updatedBrute.level}). Generating bots...`);
 
-      if ((destinyChoice.type === 'skill' && destinyChoice.skill && (bruteSkills[destinyChoice.skill] ?? 0) >= 3)
-        || (destinyChoice.type === 'weapon' && destinyChoice.weapon && (bruteWeapons[destinyChoice.weapon] ?? 0) >= 3)
-        || (destinyChoice.type === 'pet' && destinyChoice.pet && (brutePets[destinyChoice.pet] ?? 0) >= pets[destinyChoice.pet].hp.length)) {
-        throw new LimitError(translate('maxTierReached', authed));
-      }
+          for (const levelOffset of [-2, -1, 0, 1, 2]) {
+            await createBot(tx, Math.max(1, updatedBrute.level + levelOffset));
+          }
 
-      // Update brute data
-      const updatedBruteData = updateBruteData(brute, destinyChoice);
+          opponents = await getOpponents(tx, updatedBrute);
+        }
 
-      const oldBrute = {
-        ...brute,
-        destinyPath: [...brute.destinyPath],
-        pets: [...brute.pets],
-        skills: [...brute.skills],
-        weapons: [...brute.weapons],
-      };
+        // Save opponents
+        await traced('brutes.levelUp.updateOpponents', () => tx.brute.update({
+          where: {
+            id: updatedBrute.id,
+          },
+          data: {
+            opponents: {
+              set: opponents.map((o) => ({
+                id: o.id,
+              })),
+            },
+            // Update opponentsGeneratedAt
+            opponentsGeneratedAt: new Date(),
+          },
+          select: { id: true },
+        }));
 
-      // Refetch brute XP
-      const freshBrute = await traced('brutes.levelUp.findFreshBrute', () => prisma.brute.findFirst({
-        where: {
-          id: brute.id,
-        },
-        select: { xp: true },
-      }));
+        // Add log
+        await traced('brutes.levelUp.createLog', () => tx.log.create({
+          data: {
+            currentBrute: { connect: { id: updatedBrute.id } },
+            type: LogType.up,
+            destinyChoice: { connect: { id: destinyChoice.id } },
+            level: updatedBrute.level,
+          },
+          select: { id: true },
+        }));
 
-      if (!freshBrute) {
-        throw new Error(translate('bruteNotFound', authed));
-      }
+        const { masterId } = updatedBrute;
 
-      if (freshBrute.xp !== brute.xp) {
-        throw new LimitError(translate('slowDown', authed));
-      }
+        if (masterId) {
+          // Add log to master
+          await traced('brutes.levelUp.createMasterLog', () => tx.log.create({
+            data: {
+              currentBrute: { connect: { id: masterId } },
+              type: LogType.childup,
+              brute: updatedBrute.name,
+            },
+            select: { id: true },
+          }));
+        }
 
-      // Update brute
-      const updatedBrute = await traced('brutes.levelUp.updateBrute', () => prisma.brute.update({
-        where: { id: brute.id },
-        data: {
-          ...updatedBruteData,
-          destinyPath: { push: req.body.choice },
-          xp: freshBrute.xp - xpNeeded,
-        },
-      }));
+        // Update clan points
+        if (brute.clanId) {
+          await updateClanPoints(tx, brute.clanId, 'add', updatedBrute, oldBrute);
+        }
+
+        return {
+          updatedBrute,
+          brute,
+          destinyChoices,
+          chosenId: destinyChoice.id,
+        };
+      });
 
       increaseLevelUpStats({
         prisma,
         user: authed,
-        brute,
-        choices: destinyChoices,
-        chosenId: destinyChoice.id,
+        brute: result.brute,
+        choices: result.destinyChoices,
+        chosenId: result.chosenId,
       });
 
-      try {
-        // Check level up achievements
-        await checkLevelUpAchievements(prisma, updatedBrute, destinyChoice, oldBrute);
-      } catch (error) {
-        LOGGER.log(`Error while checking level up achievements for brute ${updatedBrute.name} with destiny choice ${JSON.stringify(destinyChoice)}`);
-        LOGGER.error(error);
-      }
-
-      // Get new opponents
-      let opponents = await getOpponents(prisma, updatedBrute);
-
-      // Generate bots if no opponents found
-      if (opponents.length === 0) {
-        LOGGER.log(`No opponents found for brute ${updatedBrute.name} (level ${updatedBrute.level}). Generating bots...`);
-
-        for (const levelOffset of [-2, -1, 0, 1, 2]) {
-          await createBot(prisma, updatedBrute.level + levelOffset);
-        }
-
-        opponents = await getOpponents(prisma, updatedBrute);
-      }
-
-      // Save opponents
-      await traced('brutes.levelUp.updateOpponents', () => prisma.brute.update({
-        where: {
-          id: updatedBrute.id,
-        },
-        data: {
-          opponents: {
-            set: opponents.map((o) => ({
-              id: o.id,
-            })),
-          },
-          // Update opponentsGeneratedAt
-          opponentsGeneratedAt: new Date(),
-        },
-        select: { id: true },
-      }));
-
-      // Add log
-      await traced('brutes.levelUp.createLog', () => prisma.log.create({
-        data: {
-          currentBrute: { connect: { id: updatedBrute.id } },
-          type: LogType.up,
-          destinyChoice: { connect: { id: destinyChoice.id } },
-          level: updatedBrute.level,
-        },
-        select: { id: true },
-      }));
-
-      const { masterId } = updatedBrute;
-
-      if (masterId) {
-        // Add log to master
-        await traced('brutes.levelUp.createMasterLog', () => prisma.log.create({
-          data: {
-            currentBrute: { connect: { id: masterId } },
-            type: LogType.childup,
-            brute: updatedBrute.name,
-          },
-          select: { id: true },
-        }));
-      }
-
-      // Update clan points
-      if (brute.clanId) {
-        await updateClanPoints(prisma, brute.clanId, 'add', updatedBrute, oldBrute);
-      }
-
-      res.send(updatedBrute);
+      res.send(result.updatedBrute);
     } catch (error) {
       sendError(res, error);
     }
@@ -1395,89 +1401,94 @@ export const Brutes = {
         throw new Error(translate('missingName', authed));
       }
 
-      const userBrute = await traced('brutes.rankUp.findUserBrute', () => prisma.brute.findFirst({
-        where: {
-          nameLower: name?.toLowerCase(),
-          deletedAt: null,
-          userId: authed.id,
-        },
-        select: {
-          id: true,
-          ranking: true,
-          canRankUpSince: true,
-          destinyPath: true,
-          clanId: true,
-          level: true,
-          eventId: true,
-          xp: true,
-          ascensions: true,
-          ascendedWeapons: true,
-          ascendedSkills: true,
-          ascendedPets: true,
-        },
-      }));
+      const ranked = await prisma.$transaction(async (tx) => {
+        const id = await lockOwnedBrute(tx, authed.id, name);
 
-      if (!userBrute) {
-        throw new NotFoundError(translate('bruteNotFound', authed));
-      }
+        const userBrute = id ? await traced('brutes.rankUp.findUserBrute', () => tx.brute.findUnique({
+          where: { id },
+          select: {
+            id: true,
+            ranking: true,
+            canRankUpSince: true,
+            destinyPath: true,
+            clanId: true,
+            level: true,
+            eventId: true,
+            xp: true,
+            ascensions: true,
+            ascendedWeapons: true,
+            ascendedSkills: true,
+            ascendedPets: true,
+          },
+        })) : null;
 
-      if (!userBrute.canRankUpSince) {
-        throw new LimitError(translate('bruteCannotRankUp', authed));
-      }
+        if (!userBrute) {
+          throw new NotFoundError(translate('bruteNotFound', authed));
+        }
 
-      if (userBrute.ranking === 0) {
-        throw new LimitError(translate('bruteAlreadyMaxRank', authed));
-      }
+        if (!userBrute.canRankUpSince) {
+          throw new LimitError(translate('bruteCannotRankUp', authed));
+        }
 
-      const brute = await resetBrute({
-        prisma,
-        brute: userBrute,
-        free: true,
-        rankUp: true,
-      });
+        if (userBrute.ranking === 0) {
+          throw new LimitError(translate('bruteAlreadyMaxRank', authed));
+        }
 
-      // Achievement
-      await increaseAchievement(prisma, authed.id, brute.id, `rankUp${brute.ranking as 10 | 9 | 8 | 7 | 6 | 5 | 4 | 3 | 2 | 1 | 0}`);
+        const brute = await resetBrute({
+          prisma: tx,
+          brute: userBrute,
+          free: true,
+          rankUp: true,
+        });
 
-      // Add rank up log
-      await traced('brutes.rankUp.createLog', () => prisma.log.create({
-        data: {
-          currentBruteId: brute.id,
-          type: LogType.lvl,
-          level: brute.ranking,
-        },
-        select: { id: true },
-      }));
+        // Achievement
+        await increaseAchievement(tx, authed.id, brute.id, `rankUp${brute.ranking as 10 | 9 | 8 | 7 | 6 | 5 | 4 | 3 | 2 | 1 | 0}`);
 
-      // Update clan points
-      if (userBrute.clanId) {
-        await updateClanPoints(prisma, userBrute.clanId, 'add', brute, userBrute);
-      }
+        // Add rank up log
+        await traced('brutes.rankUp.createLog', () => tx.log.create({
+          data: {
+            currentBruteId: brute.id,
+            type: LogType.lvl,
+            level: brute.ranking,
+          },
+          select: { id: true },
+        }));
 
-      // Add 1x Customization token
-      await traced('brutes.rankUp.addCustomizationToken', () => prisma.inventoryItem.upsert({
-        where: {
-          type_bruteId: {
+        // Update clan points
+        if (userBrute.clanId) {
+          await updateClanPoints(tx, userBrute.clanId, 'add', brute, userBrute);
+        }
+
+        // Add 1x Customization token
+        await traced('brutes.rankUp.addCustomizationToken', () => tx.inventoryItem.upsert({
+          where: {
+            type_bruteId: {
+              bruteId: brute.id,
+              type: InventoryItemType.customizationToken,
+            },
+          },
+          create: {
             bruteId: brute.id,
             type: InventoryItemType.customizationToken,
+            count: 1,
           },
-        },
-        create: {
-          bruteId: brute.id,
-          type: InventoryItemType.customizationToken,
-          count: 1,
-        },
-        update: {
-          count: { increment: 1 },
-        },
-        select: { id: true },
-      }));
+          update: {
+            count: { increment: 1 },
+          },
+          select: { id: true },
+        }));
+
+        return {
+          brute,
+          previousLevel: userBrute.level,
+        };
+      });
 
       // Send notification
       DISCORD().sendRankUpNotification({
-        name: brute.name,
-        ranking: brute.ranking,
-        level: userBrute.level,
+        name: ranked.brute.name,
+        ranking: ranked.brute.ranking,
+        level: ranked.previousLevel,
       });
 
       res.send({
@@ -1532,103 +1543,105 @@ export const Brutes = {
         throw new Error('Wrong choice type');
       }
 
-      const userBrute = await traced('brutes.ascend.findUserBrute', () => prisma.brute.findFirst({
-        where: {
-          nameLower: name?.toLowerCase(),
-          deletedAt: null,
-          userId: authed.id,
-        },
-        select: {
-          id: true,
-          ranking: true,
-          canRankUpSince: true,
-          destinyPath: true,
-          clanId: true,
-          level: true,
-          eventId: true,
-          xp: true,
-          weapons: true,
-          skills: true,
-          pets: true,
-          ascensions: true,
-          ascendedWeapons: true,
-          ascendedSkills: true,
-          ascendedPets: true,
-          destinyChoices: true,
-        },
-      }));
+      const ascendedBrute = await prisma.$transaction(async (tx) => {
+        const id = await lockOwnedBrute(tx, authed.id, name);
 
-      if (!userBrute) {
-        throw new NotFoundError(translate('bruteNotFound', authed));
-      }
+        const userBrute = id ? await traced('brutes.ascend.findUserBrute', () => tx.brute.findUnique({
+          where: { id },
+          select: {
+            id: true,
+            ranking: true,
+            canRankUpSince: true,
+            destinyPath: true,
+            clanId: true,
+            level: true,
+            eventId: true,
+            xp: true,
+            weapons: true,
+            skills: true,
+            pets: true,
+            ascensions: true,
+            ascendedWeapons: true,
+            ascendedSkills: true,
+            ascendedPets: true,
+            destinyChoices: true,
+          },
+        })) : null;
 
-      if (!userBrute.canRankUpSince) {
-        throw new LimitError(translate('bruteCannotRankUp', authed));
-      }
-
-      if (userBrute.ranking !== 0) {
-        throw new LimitError(translate('bruteNotMaxRank', authed));
-      }
-
-      if (isWeapon) {
-        if (!userBrute.weapons.includes(weapon as WeaponName)) {
-          throw new MissingElementError(translate('bruteMissingWeapon', authed));
-        }
-      }
-
-      if (isSkill) {
-        if (!userBrute.skills.includes(skill as SkillName)) {
-          throw new MissingElementError(translate('bruteMissingSkill', authed));
-        }
-      }
-
-      if (isPet) {
-        if (!userBrute.pets.includes(pet as PetName)) {
-          throw new MissingElementError(translate('bruteMissingPet', authed));
+        if (!userBrute) {
+          throw new NotFoundError(translate('bruteNotFound', authed));
         }
 
-        if (pet === PetName.dog2 && !userBrute.ascendedPets.includes(PetName.dog1)) {
-          throw new MissingElementError(translate('bruteMissingPet', authed));
+        if (!userBrute.canRankUpSince) {
+          throw new LimitError(translate('bruteCannotRankUp', authed));
         }
 
-        if (pet === PetName.dog3 && !userBrute.ascendedPets.includes(PetName.dog2)) {
-          throw new MissingElementError(translate('bruteMissingPet', authed));
+        if (userBrute.ranking !== 0) {
+          throw new LimitError(translate('bruteNotMaxRank', authed));
         }
-      }
 
-      const brute = await resetBrute({
-        prisma,
-        brute: userBrute,
-        free: true,
-        ascended: {
-          weapon,
-          skill,
-          pet,
-        },
+        if (isWeapon) {
+          if (!userBrute.weapons.includes(weapon as WeaponName)) {
+            throw new MissingElementError(translate('bruteMissingWeapon', authed));
+          }
+        }
+
+        if (isSkill) {
+          if (!userBrute.skills.includes(skill as SkillName)) {
+            throw new MissingElementError(translate('bruteMissingSkill', authed));
+          }
+        }
+
+        if (isPet) {
+          if (!userBrute.pets.includes(pet as PetName)) {
+            throw new MissingElementError(translate('bruteMissingPet', authed));
+          }
+
+          if (pet === PetName.dog2 && !userBrute.ascendedPets.includes(PetName.dog1)) {
+            throw new MissingElementError(translate('bruteMissingPet', authed));
+          }
+
+          if (pet === PetName.dog3 && !userBrute.ascendedPets.includes(PetName.dog2)) {
+            throw new MissingElementError(translate('bruteMissingPet', authed));
+          }
+        }
+
+        const brute = await resetBrute({
+          prisma: tx,
+          brute: userBrute,
+          free: true,
+          ascended: {
+            weapon,
+            skill,
+            pet,
+          },
+        });
+
+        // Achievement
+        await increaseAchievement(tx, authed.id, brute.id, 'ascend');
+
+        // Add ascend log
+        await traced('brutes.ascend.createLog', () => tx.log.create({
+          data: {
+            currentBruteId: brute.id,
+            type: LogType.ascend,
+            level: brute.ascensions,
+          },
+          select: { id: true },
+        }));
+
+        // Update clan points
+        if (userBrute.clanId) {
+          await updateClanPoints(tx, userBrute.clanId, 'add', brute, userBrute);
+        }
+
+        return brute;
       });
-
-      // Achievement
-      await increaseAchievement(prisma, authed.id, brute.id, 'ascend');
-
-      // Add ascend log
-      await traced('brutes.ascend.createLog', () => prisma.log.create({
-        data: {
-          currentBruteId: brute.id,
-          type: LogType.ascend,
-          level: brute.ascensions,
-        },
-        select: { id: true },
-      }));
-
-      // Update clan points
-      if (userBrute.clanId) {
-        await updateClanPoints(prisma, userBrute.clanId, 'add', brute, userBrute);
-      }
 
       // Send notification
       DISCORD().sendAscendNotification({
-        name: brute.name,
-      }, brute.ascensions);
+        name: ascendedBrute.name,
+      }, ascendedBrute.ascensions);
 
       res.send({
         success: true,
@@ -2028,47 +2041,36 @@ export const Brutes = {
     try {
       const authed = await auth(prisma, req);
 
-      // Get brute
-      const brute = await traced('brutes.reset.findBrute', () => prisma.brute.findFirst({
-        where: {
-          nameLower: req.params.name?.toLowerCase(),
-          deletedAt: null,
-          userId: authed.id,
-        },
-        include: {
-          user: {
-            select: {
-              gold: true,
-            },
-          },
-        },
-      }));
+      const resetResult = await prisma.$transaction(async (tx) => {
+        await lockBruteSlots(tx, authed.id);
 
-      if (!brute) {
-        throw new NotFoundError(translate('bruteNotFound', authed));
-      }
+        const id = await lockOwnedBrute(tx, authed.id, req.params.name);
 
-      // Check if user has enough gold
-      if (!brute.user || (
-        (!brute.eventId || brute.resets >= EventFreeResets)
-        && brute.user.gold < RESET_PRICE
-      )) {
-        throw new LimitError(translate('notEnoughGold', authed));
-      }
+        // Get brute
+        const brute = id ? await traced('brutes.reset.findBrute', () => tx.brute.findUnique({
+          where: { id },
+        })) : null;
 
-      const updatedBrute = await resetBrute({
-        prisma,
-        brute,
-        user: authed,
-        free: !!brute.eventId && brute.resets < EventFreeResets,
+        if (!brute) {
+          throw new NotFoundError(translate('bruteNotFound', authed));
+        }
+
+        const updatedBrute = await resetBrute({
+          prisma: tx,
+          brute,
+          user: authed,
+          free: !!brute.eventId && brute.resets < EventFreeResets,
+        });
+
+        // Update clan points
+        if (brute.clanId) {
+          await updateClanPoints(tx, brute.clanId, 'add', updatedBrute, brute);
+        }
+
+        return updatedBrute;
       });
 
-      // Update clan points
-      if (brute.clanId) {
-        await updateClanPoints(prisma, brute.clanId, 'add', updatedBrute, brute);
-      }
-
-      res.send(updatedBrute);
+      res.send(resetResult);
     } catch (error) {
       sendError(res, error);
     }
@@ -2080,84 +2082,59 @@ export const Brutes = {
     try {
       const user = await auth(prisma, req);
 
-      // Check if user owns the brute
-      const brute = await traced('brutes.resetVisuals.findBrute', () => prisma.brute.findFirst({
-        where: {
-          nameLower: req.params.name?.toLowerCase(),
-          deletedAt: null,
-          userId: user.id,
-        },
-        select: {
-          id: true,
-          gender: true,
-          unlockedColors: {
-            select: {
-              bodyPart: true,
-              colors: true,
+      await prisma.$transaction(async (tx) => {
+        const id = await lockOwnedBrute(tx, user.id, req.params.name);
+
+        // Check if user owns the brute
+        const brute = id ? await traced('brutes.resetVisuals.findBrute', () => tx.brute.findUnique({
+          where: { id },
+          select: {
+            id: true,
+            gender: true,
+            unlockedColors: {
+              select: {
+                bodyPart: true,
+                colors: true,
+              },
             },
           },
-        },
-      }));
+        })) : null;
 
-      if (!brute) {
-        throw new Error(translate('bruteNotFound', user));
-      }
+        if (!brute) {
+          throw new Error(translate('bruteNotFound', user));
+        }
 
-      // Check if brute can change visuals
-      const inventory = await traced('brutes.resetVisuals.findInventory', () => prisma.inventoryItem.findUnique({
-        where: {
-          type_bruteId: {
-            bruteId: brute.id,
-            type: InventoryItemType.visualReset,
-          },
-        },
-      }));
+        const token = {
+          bruteId: brute.id,
+          type: InventoryItemType.visualReset,
+        };
 
-      if (!inventory) {
-        throw new ForbiddenError(translate('unauthorized', user));
-      }
+        if (!await consumeInventoryItem(tx, token)) {
+          throw new ForbiddenError(translate('unauthorized', user));
+        }
 
-      // Check colors validity
-      checkColors(user, brute, req.body.colors);
+        // Check colors validity
+        checkColors(user, brute, req.body.colors);
 
-      // Check body validity
-      checkBody(user, brute.gender, req.body.body);
+        // Check body validity
+        checkBody(user, brute.gender, req.body.body);
 
-      // Update the brute body and colors
-      await traced('brutes.resetVisuals.updateBrute', () => prisma.brute.update({
-        where: { id: brute.id },
-        data: {
-          body: req.body.body,
-          colors: req.body.colors,
-        },
-      }));
-
-      // Update the brute inventory
-      if (inventory.count === 1) {
-        await traced('brutes.resetVisuals.deleteInventoryItem', () => prisma.inventoryItem.delete({
-          where: {
-            type_bruteId: {
-              bruteId: brute.id,
-              type: InventoryItemType.visualReset,
-            },
-          },
-        }));
-      } else {
-        await traced('brutes.resetVisuals.updateInventoryItem', () => prisma.inventoryItem.update({
-          where: {
-            type_bruteId: {
-              bruteId: brute.id,
-              type: InventoryItemType.visualReset,
-            },
-          },
+        // Update the brute body and colors
+        await traced('brutes.resetVisuals.updateBrute', () => tx.brute.update({
+          where: { id: brute.id },
           data: {
-            count: {
-              decrement: 1,
-            },
+            body: req.body.body,
+            colors: req.body.colors,
           },
-          select: { id: true },
         }));
-      }
+
+        await tx.inventoryItem.deleteMany({
+          where: {
+            ...token,
+            count: 0,
+          },
+        });
+      });
 
       res.send({ success: true });
     } catch (error) {
@@ -2179,114 +2156,91 @@ export const Brutes = {
         throw new InvalidAPIUseError(user, translate('invalidParameters', user));
       }
 
-      // Check if user owns the brute
-      const brute = await traced('brutes.unlockColor.findBrute', () => prisma.brute.findFirst({
-        where: {
-          nameLower: req.params.name?.toLowerCase(),
-          deletedAt: null,
-          userId: user.id,
-        },
-        select: {
-          id: true,
-          gender: true,
-          colors: true,
-          unlockedColors: {
-            select: {
-              bodyPart: true,
-              colors: true,
+      const colors = await prisma.$transaction(async (tx) => {
+        const id = await lockOwnedBrute(tx, user.id, req.params.name);
+
+        // Check if user owns the brute
+        const brute = id ? await traced('brutes.unlockColor.findBrute', () => tx.brute.findUnique({
+          where: { id },
+          select: {
+            id: true,
+            gender: true,
+            colors: true,
+            unlockedColors: {
+              select: {
+                bodyPart: true,
+                colors: true,
+              },
             },
           },
-        },
-      }));
+        })) : null;
 
-      if (!brute) {
-        throw new ExpectedError(translate('bruteNotFound', user));
-      }
+        if (!brute) {
+          throw new ExpectedError(translate('bruteNotFound', user));
+        }
 
-      // Check if brute can unlock colors
-      const inventory = await traced('brutes.unlockColor.findInventory', () => prisma.inventoryItem.findUnique({
-        where: {
-          type_bruteId: {
-            bruteId: brute.id,
-            type: InventoryItemType.customizationToken,
+        const token = {
+          bruteId: brute.id,
+          type: InventoryItemType.customizationToken,
+        };
+
+        if (!await consumeInventoryItem(tx, token)) {
+          throw new ForbiddenError(translate('unauthorized', user));
+        }
+
+        // Check if color is already unlocked
+        const alreadyUnlocked = brute.unlockedColors.some((uc) => uc.bodyPart === req.body.bodyPart
+          && uc.colors.includes(req.body.color));
+
+        if (alreadyUnlocked) {
+          throw new ExpectedError(translate('colorAlreadyUnlocked', user));
+        }
+
+        // Unlock the color for the brute
+        await traced('brutes.unlockColor', () => tx.unlockedColors.upsert({
+          where: {
+            bruteId_bodyPart: {
+              bruteId: brute.id,
+              bodyPart: req.body.bodyPart,
+            },
           },
-        },
-      }));
-
-      if (!inventory?.count) {
-        throw new ForbiddenError(translate('unauthorized', user));
-      }
-
-      // Check if color is already unlocked
-      const alreadyUnlocked = brute.unlockedColors.some((uc) => uc.bodyPart === req.body.bodyPart
-        && uc.colors.includes(req.body.color));
-
-      if (alreadyUnlocked) {
-        throw new ExpectedError(translate('colorAlreadyUnlocked', user));
-      }
-
-      // Unlock the color for the brute
-      await traced('brutes.unlockColor', () => prisma.unlockedColors.upsert({
-        where: {
-          bruteId_bodyPart: {
+          update: {
+            colors: {
+              push: req.body.color,
+            },
+          },
+          create: {
             bruteId: brute.id,
             bodyPart: req.body.bodyPart,
+            colors: [req.body.color],
           },
-        },
-        update: {
-          colors: {
-            push: req.body.color,
-          },
-        },
-        create: {
-          bruteId: brute.id,
-          bodyPart: req.body.bodyPart,
-          colors: [req.body.color],
-        },
-        select: { colors: true },
-      }));
+          select: { colors: true },
+        }));
 
-      // Update the brute colors
-      const newColorString = generateColorString({
-        ...readColorString(brute.gender, brute.colors),
-        [req.body.bodyPart]: req.body.color,
+        // Update the brute colors
+        const newColorString = generateColorString({
+          ...readColorString(brute.gender, brute.colors),
+          [req.body.bodyPart]: req.body.color,
+        });
+
+        await traced('brutes.unlockColor.updateBrute', () => tx.brute.update({
+          where: { id: brute.id },
+          data: {
+            colors: newColorString,
+          },
+        }));
+
+        await tx.inventoryItem.deleteMany({
+          where: {
+            ...token,
+            count: 0,
+          },
+        });
+
+        return newColorString;
       });
 
-      await traced('brutes.unlockColor.updateBrute', () => prisma.brute.update({
-        where: { id: brute.id },
-        data: {
-          colors: newColorString,
-        },
-      }));
-
-      // Update the brute inventory
-      if (inventory.count === 1) {
-        await traced('brutes.unlockColor.deleteInventoryItem', () => prisma.inventoryItem.delete({
-          where: {
-            type_bruteId: {
-              bruteId: brute.id,
-              type: InventoryItemType.customizationToken,
-            },
-          },
-        }));
-      } else {
-        await traced('brutes.unlockColor.updateInventoryItem', () => prisma.inventoryItem.update({
-          where: {
-            type_bruteId: {
-              bruteId: brute.id,
-              type: InventoryItemType.customizationToken,
-            },
-          },
-          data: {
-            count: {
-              decrement: 1,
-            },
-          },
-          select: { id: true },
-        }));
-      }
-
-      res.send({ colors: newColorString });
+      res.send({ colors });
     } catch (error) {
       sendError(res, error);
     }

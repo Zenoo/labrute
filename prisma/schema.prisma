@@ -540,7 +540,7 @@ model DestinyChoice {
   stat2Value     Int?
   logs           Log[]
 
-  @@index([bruteId, path])
+  @@unique([bruteId, path])
 }
 
 // TOURNAMENTS

@@ -15,6 +15,7 @@ import dayjs from 'dayjs';
 import type { Request, Response } from 'express';
 import { auth } from '../utils/auth.js';
 import { getOpponents } from '../utils/brute/getOpponents.js';
+import { consumeInventoryItem } from '../utils/consumeInventoryItem.js';
 import { claimFightCredit } from '../utils/fight/claimFightCredit.js';
 import { generateFightWithRetry } from '../utils/fight/generateFight.js';
 import { updateAchievements } from '../utils/fight/updateAchievements.js';
@@ -284,107 +285,60 @@ export const Fights = {
         throw new InvalidAPIUseError(user, translate('missingParameters', user));
       }
 
-      // Get fight
-      const fight = await traced('fights.toggleFavorite.findFight', () => prisma.fight.findFirst({
-        where: {
-          id: req.params.id,
-        },
-        select: {
-          id: true,
-          favoritedBy: {
-            select: { id: true },
-          },
-        },
-      }));
-
-      if (!fight) {
+      if (!isUuid(req.params.id)) {
         throw new NotFoundError(translate('fightNotFound', user));
       }
 
-      // Toggle favorite
-      const isFavorited = fight.favoritedBy.some((f) => f.id === user.id);
+      await prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT id FROM "Fight" WHERE id = ${req.params.id}::uuid FOR NO KEY UPDATE`;
 
-      if (isFavorited) {
-        // Unfavorite
-        await traced('fights.toggleFavorite.unfavorite', () => prisma.fight.update({
-          where: { id: fight.id },
-          data: {
-            favoritedBy: {
-              disconnect: { id: user.id },
-            },
-            favoriteCount: {
-              decrement: 1,
-            },
-          },
-          select: { id: true },
-        }));
-
-        // Add 1x favorite fight item
-        await traced('fights.toggleFavorite.addFavoriteFightItem', () => prisma.inventoryItem.upsert({
-          where: {
-            type_userId: {
-              type: InventoryItemType.favoriteFight,
-              userId: user.id,
-            },
-          },
-          create: {
-            type: InventoryItemType.favoriteFight,
-            user: { connect: { id: user.id } },
-          },
-          update: {
-            count: {
-              increment: 1,
-            },
-          },
-          select: { id: true },
-        }));
-      } else {
-        // Check if user has enough favorite fight items
-        const favoriteFightItem = await traced('fights.toggleFavorite.findFavoriteFightItem', () => prisma.inventoryItem.findFirst({
-          where: {
-            type: InventoryItemType.favoriteFight,
-            userId: user.id,
-          },
+        const fight = await traced('fights.toggleFavorite.findFight', () => tx.fight.findUnique({
+          where: { id: req.params.id },
           select: {
             id: true,
-            count: true,
+            favoritedBy: {
+              where: { id: user.id },
+              select: { id: true },
+            },
+            _count: { select: { favoritedBy: true } },
           },
         }));
 
-        if (!favoriteFightItem || favoriteFightItem.count <= 0) {
+        if (!fight) {
+          throw new NotFoundError(translate('fightNotFound', user));
+        }
+
+        const item = {
+          type: InventoryItemType.favoriteFight,
+          userId: user.id,
+        };
+
+        const favorited = fight.favoritedBy.length > 0;
+        const member = { id: user.id };
+
+        if (favorited) {
+          await traced('fights.toggleFavorite.returnSlot', () => tx.inventoryItem.upsert({
+            where: { type_userId: item },
+            create: {
+              ...item,
+              count: 1,
+            },
+            update: { count: { increment: 1 } },
+            select: { id: true },
+          }));
+        } else if (!await consumeInventoryItem(tx, item)) {
           throw new LimitError(translate('favoriteLimit', user));
         }
 
-        // Favorite
-        await traced('fights.toggleFavorite.favorite', () => prisma.fight.update({
+        await traced('fights.toggleFavorite.updateFight', () => tx.fight.update({
           where: { id: fight.id },
           data: {
-            favoritedBy: {
-              connect: { id: user.id },
-            },
-            favoriteCount: {
-              increment: 1,
-            },
+            favoritedBy: favorited ? { disconnect: member } : { connect: member },
+            favoriteCount: fight._count.favoritedBy + (favorited ? -1 : 1),
           },
           select: { id: true },
         }));
-
-        // Remove 1x favorite fight item
-        await traced('fights.toggleFavorite.removeFavoriteFightItem', () => prisma.inventoryItem.update({
-          where: {
-            type_userId: {
-              type: InventoryItemType.favoriteFight,
-              userId: user.id,
-            },
-          },
-          data: {
-            count: {
-              decrement: 1,
-            },
-          },
-          select: { id: true },
-        }));
-      }
+      });
 
       res.send({ success: true });
     } catch (error) {

@@ -5,14 +5,14 @@ import {
   DestinyChoiceSide,
   DestinyChoiceType,
   PetName,
-  PrismaClient,
+  Prisma,
   SkillName,
   WeaponName,
 } from '@labrute/prisma';
 import { traced } from '../trace.js';
 
 export const removeChoiceFromDestiny = async (
-  prisma: PrismaClient,
+  prisma: Prisma.TransactionClient,
   brute: Pick<Brute, 'id' | 'destinyPath'>,
   ascended?: {
     weapon?: WeaponName,

@@ -52,7 +52,7 @@ import {
 } from '@labrute/core';
 import {
   Brute, BruteReportReason, BruteReportStatus, Clan,
-  DestinyChoiceSide, Gender, InventoryItemType, Lang, PetName, Prisma, SkillName, WeaponName,
+  Gender, InventoryItemType, Lang, PetName, Prisma, SkillName, WeaponName,
 } from '@labrute/prisma';
 import { Fetch } from './Fetch';
 import { GetResult } from '@fingerprintjs/fingerprintjs';
@@ -177,10 +177,7 @@ export const Server = {
       eventId,
     }, 'PUT'),
     getLevelUpChoices: (name: string) => Fetch<BrutesGetLevelUpChoicesResponse>(`/api/brute/${name}/level-up-choices`),
-    levelUp: (
-      name: string,
-      choice: DestinyChoiceSide,
-    ) => Fetch<Brute>(`/api/brute/${name}/level-up`, { choice }, 'PATCH'),
+    levelUp: (name: string, choiceId: string) => Fetch<Brute>(`/api/brute/${name}/level-up`, { choiceId }, 'PATCH'),
     getOpponents: (name: string, level: number) => Fetch<BrutesGetOpponentsResponse>(`/api/brute/${name}/get-opponents/${level}`),
     sacrifice: (name: string) => Fetch<{ gold: number }>(`/api/brute/${name}`, {}, 'DELETE'),
     getForRank: ({ name, rank }: BrutesGetForRankRequest) => Fetch<BrutesGetForRankResponse>(`/api/brute/${name}/ranking-data/${rank}`),

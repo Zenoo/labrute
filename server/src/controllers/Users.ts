@@ -31,11 +31,13 @@ import {
   UsersUnbanRequest,
   Version,
   getFightsLeft,
+  getMaxFightsPerDay,
   getTieredSkills,
   isUuid,
   parseAppealCode,
 } from '@labrute/core';
 import {
+  Brute,
   Achievement, UserLevelUpStat,
   Lang, PrismaClient,
   StatsGranularity, UserLogType,
@@ -847,12 +849,8 @@ export const Users = {
         throw new LimitError(translate('alreadyClaimed', authed));
       }
 
-      let dinoRpgDone = false;
-
       const dinoRpgResponse = await fetch(`${GLOBAL.config.dinoRpgUrl}/api/v1/eternaltwin/${authed.id}`);
       const data = await dinoRpgResponse.text();
-
-      dinoRpgDone = data === 'true';
 
       if (data !== 'true' && data !== 'false') {
         if (data.includes('doesn\'t exist.')) {
@@ -866,72 +864,59 @@ export const Users = {
         throw new ExpectedError(data);
       }
 
-      if (!dinoRpgDone) {
+      if (data !== 'true') {
         throw new ExpectedError(translate('needToUseEveryAction', authed));
       }
 
-      // Update brutes who already fought today (+1 fight left)
-      await traced('users.getDinoRpgRewards.updateUser', () => prisma.user.update({
-        where: { id: authed.id },
-        data: {
-          dinorpgDone: new Date(),
-          brutes: {
-            updateMany: {
-              where: {
-                deletedAt: null,
-                lastFight: {
-                  gte: new Date(),
-                },
-              },
-              data: {
-                fightsLeft: {
-                  increment: 1,
-                },
-              },
-            },
-          },
-        },
-      }));
-
-      // Get brutes who didn't fight today
-      const brutes = await traced('users.getDinoRpgRewards.getBrutes', () => prisma.brute.findMany({
-        where: {
-          userId: authed.id,
-          deletedAt: null,
-          OR: [
-            { lastFight: { lt: new Date() } },
-            { lastFight: null },
-          ],
-        },
-        select: {
-          id: true,
-          skills: true,
-          lastFight: true,
-          fightsLeft: true,
-          eventId: true,
-        },
-      }));
-
       const modifiers = await ServerState.getModifiers(prisma);
 
-      for (const brute of brutes) {
-        const fightsLeft = getFightsLeft(
-          {
+      await prisma.$transaction(async (tx) => {
+        const now = dayjs.utc();
+        const today = now.startOf('day').toDate();
+        const tomorrow = now.add(1, 'day').startOf('day').toDate();
+
+        const { count } = await traced('users.getDinoRpgRewards.claim', () => tx.user.updateMany({
+          where: {
+            id: authed.id,
+            OR: [{ dinorpgDone: null }, { dinorpgDone: { lt: today } }],
+          },
+          data: { dinorpgDone: now.toDate() },
+        }));
+
+        if (!count) {
+          throw new LimitError(translate('alreadyClaimed', authed));
+        }
+
+        // Lock in a consistent order and read current counters after concurrent fights settle.
+        const brutes = await traced('users.getDinoRpgRewards.lockBrutes', () => tx.$queryRaw<
+          Pick<Brute, 'id' | 'skills' | 'lastFight' | 'fightsLeft' | 'eventId'>[]
+        >`
+          SELECT id, skills::text[] AS skills, "lastFight", "fightsLeft", "eventId"
+          FROM "Brute"
+          WHERE "userId" = ${authed.id}::uuid AND "deletedAt" IS NULL
+          ORDER BY id
+          FOR NO KEY UPDATE
+        `);
+
+        for (const brute of brutes) {
+          const { lastFight } = brute;
+          const foughtToday = lastFight && lastFight >= today && lastFight < tomorrow;
+
+          const allowance = foughtToday ? brute.fightsLeft : getMaxFightsPerDay({
             ...brute,
             skills: getTieredSkills(brute, modifiers),
-          },
-        ) + 1;
+          });
 
-        await traced('users.getDinoRpgRewards.updateBrute', () => prisma.brute.update({
-          where: {
-            id: brute.id,
-          },
-          data: {
-            fightsLeft,
-            lastFight: new Date(),
-          },
-        }));
-      }
+          await traced('users.getDinoRpgRewards.updateBrute', () => tx.brute.update({
+            where: { id: brute.id },
+            data: {
+              fightsLeft: allowance + 1,
+              lastFight: today,
+            },
+            select: { id: true },
+          }));
+        }
+      });
 
       res.send({
         success: true,
