@@ -10,23 +10,23 @@
 },
 "beam-left.png":
 {
-	"frame": {"x":1,"y":409,"w":104,"h":211},
-	"rotated": true,
+	"frame": {"x":404,"y":414,"w":104,"h":211},
+	"rotated": false,
 	"trimmed": true,
 	"spriteSourceSize": {"x":55,"y":0,"w":104,"h":211},
 	"sourceSize": {"w":505,"h":295}
 },
 "beam-right.png":
 {
-	"frame": {"x":298,"y":298,"w":104,"h":208},
-	"rotated": true,
+	"frame": {"x":298,"y":442,"w":104,"h":208},
+	"rotated": false,
 	"trimmed": true,
 	"spriteSourceSize": {"x":340,"y":0,"w":104,"h":208},
 	"sourceSize": {"w":505,"h":295}
 },
 "temple-1.png":
 {
-	"frame": {"x":298,"y":404,"w":196,"h":83},
+	"frame": {"x":1,"y":553,"w":196,"h":83},
 	"rotated": false,
 	"trimmed": true,
 	"spriteSourceSize": {"x":309,"y":0,"w":196,"h":83},
@@ -34,15 +34,15 @@
 },
 "temple-2.png":
 {
-	"frame": {"x":214,"y":489,"w":215,"h":88},
+	"frame": {"x":1,"y":298,"w":349,"h":142},
 	"rotated": false,
 	"trimmed": true,
-	"spriteSourceSize": {"x":0,"y":0,"w":215,"h":88},
-	"sourceSize": {"w":505,"h":295}
+	"spriteSourceSize": {"x":0,"y":0,"w":349,"h":142},
+	"sourceSize": {"w":821,"h":480}
 },
 "temple-3.png":
 {
-	"frame": {"x":1,"y":515,"w":96,"h":77},
+	"frame": {"x":199,"y":553,"w":96,"h":77},
 	"rotated": false,
 	"trimmed": true,
 	"spriteSourceSize": {"x":274,"y":1,"w":96,"h":77},
@@ -50,15 +50,15 @@
 },
 "temple-4.png":
 {
-	"frame": {"x":99,"y":515,"w":107,"h":19},
+	"frame": {"x":352,"y":298,"w":141,"h":114},
 	"rotated": false,
 	"trimmed": true,
-	"spriteSourceSize": {"x":132,"y":23,"w":107,"h":19},
-	"sourceSize": {"w":505,"h":295}
+	"spriteSourceSize": {"x":285,"y":0,"w":141,"h":114},
+	"sourceSize": {"w":821,"h":480}
 },
 "tent.png":
 {
-	"frame": {"x":1,"y":298,"w":109,"h":295},
+	"frame": {"x":1,"y":442,"w":109,"h":295},
 	"rotated": true,
 	"trimmed": true,
 	"spriteSourceSize": {"x":0,"y":0,"w":109,"h":295},
@@ -72,8 +72,8 @@
 	"version": "1.1",
 	"image": "dojo.png",
 	"format": "RGBA8888",
-	"size": {"w":507,"h":593},
+	"size": {"w":509,"h":651},
 	"scale": "1",
-	"smartupdate": "$TexturePacker:SmartUpdate:10ce24a52093123b876e9f2dceb51a8f:123310ff3b68322f037ca668bddfa267:9d3173ac93dd98e15300512168fafc12$"
+	"smartupdate": "$TexturePacker:SmartUpdate:29a0d2babc7df8e3ebb778fa8627d8a5:665224b912969d598e5f730c6f273382:9d3173ac93dd98e15300512168fafc12$"
 }
 }
