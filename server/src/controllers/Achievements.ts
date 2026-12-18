@@ -20,7 +20,7 @@ let cachedRankingsByBrute: AchievementGetRankingsResponse | null = null;
 let cachedRankingsByUser: AchievementGetRankingsResponse | null = null;
 
 export const increaseAchievement = async (
-  prisma: PrismaClient,
+  prisma: Pick<PrismaClient, 'achievement'>,
   userId: string,
   bruteId: string | null,
   name: AchievementName,

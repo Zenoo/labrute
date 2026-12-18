@@ -1072,81 +1072,83 @@ export const Brutes = {
       // Add Gold to user
       const gold = getBruteGoldValue(brute);
 
-      await traced('brutes.sacrifice.addGold', () => prisma.user.update({
-        where: { id: authed.id },
-        data: {
-          gold: { increment: gold },
-        },
-        select: { id: true },
-      }));
-
-      createUserLog(prisma, {
-        type: UserLogType.GOLD_WIN,
-        userId: authed.id,
-        gold,
-      });
-
-      // Decrease master's pupils count
-      const { masterId } = brute;
-
-      if (masterId) {
-        await traced('brutes.sacrifice.decreasePupilsCount', () => prisma.brute.update({
-          where: { id: masterId },
+      await prisma.$transaction(async (tx) => {
+        await traced('brutes.sacrifice.addGold', () => tx.user.update({
+          where: { id: authed.id },
           data: {
-            pupilsCount: { decrement: 1 },
+            gold: { increment: gold },
           },
           select: { id: true },
         }));
-      }
 
-      // Remove pupils master
-      await traced('brutes.sacrifice.removePupilsMaster', () => prisma.brute.updateMany({
-        where: { masterId: brute.id },
-        data: {
-          masterId: null,
-        },
-      }));
+        createUserLog(tx, {
+          type: UserLogType.GOLD_WIN,
+          userId: authed.id,
+          gold,
+        });
 
-      // Set brute as deleted
-      await traced('brutes.sacrifice.deleteBrute', () => prisma.brute.update({
-        where: { id: brute.id },
-        data: {
-          deletedAt: new Date(),
-          clanId: null,
-          clanRoleId: null,
-          favorite: false,
-          // Delete join request
-          wantToJoinClanId: null,
-          // Remove from followed brutes
-          followers: {
-            set: [],
-          },
-          // Remove from clan war fighters
-          inClanWarDefenderFighters: {
-            set: [],
-          },
-          inClanWarAttackerFighters: {
-            set: [],
-          },
-        },
-        select: { id: true },
-      }));
+        // Decrease master's pupils count
+        const { masterId } = brute;
 
-      // User log
-      createUserLog(prisma, {
-        type: UserLogType.SACRIFICE_BRUTE,
-        userId: authed.id,
-        bruteId: brute.id,
-        oldName: brute.name,
+        if (masterId) {
+          await traced('brutes.sacrifice.decreasePupilsCount', () => tx.brute.update({
+            where: { id: masterId },
+            data: {
+              pupilsCount: { decrement: 1 },
+            },
+            select: { id: true },
+          }));
+        }
+
+        // Remove pupils master
+        await traced('brutes.sacrifice.removePupilsMaster', () => tx.brute.updateMany({
+          where: { masterId: brute.id },
+          data: {
+            masterId: null,
+          },
+        }));
+
+        // Set brute as deleted
+        await traced('brutes.sacrifice.deleteBrute', () => tx.brute.update({
+          where: { id: brute.id },
+          data: {
+            deletedAt: new Date(),
+            clanId: null,
+            clanRoleId: null,
+            favorite: false,
+            // Delete join request
+            wantToJoinClanId: null,
+            // Remove from followed brutes
+            followers: {
+              set: [],
+            },
+            // Remove from clan war fighters
+            inClanWarDefenderFighters: {
+              set: [],
+            },
+            inClanWarAttackerFighters: {
+              set: [],
+            },
+          },
+          select: { id: true },
+        }));
+
+        // User log
+        createUserLog(tx, {
+          type: UserLogType.SACRIFICE_BRUTE,
+          userId: authed.id,
+          bruteId: brute.id,
+          oldName: brute.name,
+        });
+
+        // Update clan points
+        if (brute.clanId) {
+          await updateClanPoints(tx, brute.clanId, 'remove', brute);
+        }
+
+        // Achievement
+        await increaseAchievement(tx, authed.id, null, 'sacrifice');
       });
-
-      // Update clan points
-      if (brute.clanId) {
-        await updateClanPoints(prisma, brute.clanId, 'remove', brute);
-      }
-
-      // Achievement
-      await increaseAchievement(prisma, authed.id, null, 'sacrifice');
 
       res.send({ gold });
     } catch (error) {

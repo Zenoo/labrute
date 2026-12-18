@@ -5,7 +5,7 @@ import { DISCORD } from '../context.js';
 import { traced } from './trace.js';
 import { increaseStats } from './stats/updateStats.js';
 
-export const createUserLog = (prisma: PrismaClient, data: Prisma.UserLogUncheckedCreateInput) => {
+export const createUserLog = (prisma: Pick<PrismaClient, 'userLog'>, data: Prisma.UserLogUncheckedCreateInput) => {
   traced('createUserLog', () => prisma.userLog.create({
     data,
   })).catch((error) => {
