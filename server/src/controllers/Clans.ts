@@ -793,90 +793,92 @@ export const Clans = {
         throw new NotFoundError(translate('unauthorized', user));
       }
 
+      await prisma.$transaction(async (tx) => {
       // Remove brute clan role
-      if (brute.clanRoleId) {
-        await traced('clans.remove.removeClanRole', () => prisma.brute.update({
-          where: { id: brute.id },
-          data: { clanRoleId: null },
+        if (brute.clanRoleId) {
+          await traced('clans.remove.removeClanRole', () => tx.brute.update({
+            where: { id: brute.id },
+            data: { clanRoleId: null },
+          }));
+        }
+
+        // Update clan
+        await traced('clans.remove.updateClan', () => tx.clan.update({
+          where: { id },
+          data: {
+            brutes: { disconnect: { id: brute.id } },
+          },
+          select: { id: true },
         }));
-      }
 
-      // Update clan
-      await traced('clans.remove.updateClan', () => prisma.clan.update({
-        where: { id },
-        data: {
-          brutes: { disconnect: { id: brute.id } },
-        },
-        select: { id: true },
-      }));
+        // Update clan points
+        await updateClanPoints(tx, clan.id, 'remove', brute);
 
-      // Update clan points
-      await updateClanPoints(prisma, clan.id, 'remove', brute);
-
-      // Get current clan war
-      const currentWar = await traced('clans.remove.findCurrentWar', () => prisma.clanWar.findFirst({
-        where: {
-          OR: [
-            { attackerId: id },
-            { defenderId: id },
-          ],
-          status: ClanWarStatus.ongoing,
-        },
-        select: {
-          id: true,
-          fights: { select: { id: true } },
-        },
-      }));
-
-      if (currentWar) {
-        const day = currentWar.fights.length + 1;
-
-        // Get fighters for the current day
-        const fighters = await traced('clans.remove.findFighters', () => prisma.clanWarFighters.findFirst({
+        // Get current clan war
+        const currentWar = await traced('clans.remove.findCurrentWar', () => tx.clanWar.findFirst({
           where: {
-            clanWarId: currentWar.id,
-            day,
             OR: [
-              { attackers: { some: { id: brute.id } } },
-              { defenders: { some: { id: brute.id } } },
+              { attackerId: id },
+              { defenderId: id },
             ],
+            status: ClanWarStatus.ongoing,
           },
           select: {
-            attackers: { select: { id: true } },
-            defenders: { select: { id: true } },
+            id: true,
+            fights: { select: { id: true } },
           },
         }));
 
-        if (fighters) {
+        if (currentWar) {
+          const day = currentWar.fights.length + 1;
+
+          // Get fighters for the current day
+          const fighters = await traced('clans.remove.findFighters', () => tx.clanWarFighters.findFirst({
+            where: {
+              clanWarId: currentWar.id,
+              day,
+              OR: [
+                { attackers: { some: { id: brute.id } } },
+                { defenders: { some: { id: brute.id } } },
+              ],
+            },
+            select: {
+              attackers: { select: { id: true } },
+              defenders: { select: { id: true } },
+            },
+          }));
+
+          if (fighters) {
           // Remove brute from war current fighters
 
-          if (fighters.attackers.some((b) => b.id === brute.id)) {
-            await traced('clans.remove.updateAttackers', () => prisma.clanWarFighters.update({
-              where: {
-                clanWarId_day: {
-                  clanWarId: currentWar.id,
-                  day,
+            if (fighters.attackers.some((b) => b.id === brute.id)) {
+              await traced('clans.remove.updateAttackers', () => tx.clanWarFighters.update({
+                where: {
+                  clanWarId_day: {
+                    clanWarId: currentWar.id,
+                    day,
+                  },
                 },
-              },
-              data: {
-                attackers: { disconnect: { id: brute.id } },
-              },
-            }));
-          } else {
-            await traced('clans.remove.updateDefenders', () => prisma.clanWarFighters.update({
-              where: {
-                clanWarId_day: {
-                  clanWarId: currentWar.id,
-                  day,
+                data: {
+                  attackers: { disconnect: { id: brute.id } },
                 },
-              },
-              data: {
-                defenders: { disconnect: { id: brute.id } },
-              },
-            }));
+              }));
+            } else {
+              await traced('clans.remove.updateDefenders', () => tx.clanWarFighters.update({
+                where: {
+                  clanWarId_day: {
+                    clanWarId: currentWar.id,
+                    day,
+                  },
+                },
+                data: {
+                  defenders: { disconnect: { id: brute.id } },
+                },
+              }));
+            }
           }
         }
-      }
+      });
 
       res.status(200).send({ message: 'ok' });
     } catch (error) {
@@ -936,111 +938,113 @@ export const Clans = {
         throw new NotFoundError(translate('unauthorized', user));
       }
 
+      await prisma.$transaction(async (tx) => {
       // Check if brute is the clan master
-      if (clan.masterId === brute.id) {
+        if (clan.masterId === brute.id) {
         // Check if clan has other members
-        if (clan.brutes.length > 1) {
-          throw new ForbiddenError(translate('masterCannotLeave', user));
-        }
+          if (clan.brutes.length > 1) {
+            throw new ForbiddenError(translate('masterCannotLeave', user));
+          }
 
-        // Set clan as deleted
-        await traced('clans.leave.deleteClan', () => prisma.clan.update({
-          where: { id: clan.id },
-          data: {
-            deletedAt: new Date(),
-            master: { disconnect: true },
-            brutes: { disconnect: { id: brute.id } },
-            roles: { deleteMany: {} },
-          },
-        }));
-      } else {
-
-        // Remove brute clan role
-        if (brute.clanRoleId) {
-          await traced('clans.leave.removeClanRole', () => prisma.brute.update({
-            where: { id: brute.id },
-            data: { clanRoleId: null },
-            select: { id: true },
+          // Set clan as deleted
+          await traced('clans.leave.deleteClan', () => tx.clan.update({
+            where: { id: clan.id },
+            data: {
+              deletedAt: new Date(),
+              master: { disconnect: true },
+              brutes: { disconnect: { id: brute.id } },
+              roles: { deleteMany: {} },
+            },
           }));
-        }
+        } else {
 
-        // Remove brute from clan
-        await traced('clans.leave.updateClan', () => prisma.clan.update({
-          where: { id },
-          data: {
-            brutes: { disconnect: { id: brute.id } },
-          },
-          select: { id: true },
-        }));
-
-        // Update clan points
-        await updateClanPoints(prisma, clan.id, 'remove', brute);
-      }
-
-      // Get current clan war
-      const currentWar = await traced('clans.leave.findCurrentWar', () => prisma.clanWar.findFirst({
-        where: {
-          OR: [
-            { attackerId: id },
-            { defenderId: id },
-          ],
-          status: ClanWarStatus.ongoing,
-        },
-        select: {
-          id: true,
-          fights: { select: { id: true } },
-        },
-      }));
-
-      if (currentWar) {
-        const day = currentWar.fights.length + 1;
-
-        // Get fighters for the current day
-        const fighters = await traced('clans.leave.findFighters', () => prisma.clanWarFighters.findFirst({
-          where: {
-            clanWarId: currentWar.id,
-            day,
-            OR: [
-              { attackers: { some: { id: brute.id } } },
-              { defenders: { some: { id: brute.id } } },
-            ],
-          },
-          select: {
-            attackers: { select: { id: true } },
-            defenders: { select: { id: true } },
-          },
-        }));
-
-        if (fighters) {
-          // Remove brute from war current fighters
-
-          if (fighters.attackers.some((b) => b.id === brute.id)) {
-            await traced('clans.leave.updateAttackers', () => prisma.clanWarFighters.update({
-              where: {
-                clanWarId_day: {
-                  clanWarId: currentWar.id,
-                  day,
-                },
-              },
-              data: {
-                attackers: { disconnect: { id: brute.id } },
-              },
-            }));
-          } else {
-            await traced('clans.leave.updateDefenders', () => prisma.clanWarFighters.update({
-              where: {
-                clanWarId_day: {
-                  clanWarId: currentWar.id,
-                  day,
-                },
-              },
-              data: {
-                defenders: { disconnect: { id: brute.id } },
-              },
+          // Remove brute clan role
+          if (brute.clanRoleId) {
+            await traced('clans.leave.removeClanRole', () => tx.brute.update({
+              where: { id: brute.id },
+              data: { clanRoleId: null },
+              select: { id: true },
             }));
           }
+
+          // Remove brute from clan
+          await traced('clans.leave.updateClan', () => tx.clan.update({
+            where: { id },
+            data: {
+              brutes: { disconnect: { id: brute.id } },
+            },
+            select: { id: true },
+          }));
+
+          // Update clan points
+          await updateClanPoints(prisma, clan.id, 'remove', brute);
         }
-      }
+
+        // Get current clan war
+        const currentWar = await traced('clans.leave.findCurrentWar', () => tx.clanWar.findFirst({
+          where: {
+            OR: [
+              { attackerId: id },
+              { defenderId: id },
+            ],
+            status: ClanWarStatus.ongoing,
+          },
+          select: {
+            id: true,
+            fights: { select: { id: true } },
+          },
+        }));
+
+        if (currentWar) {
+          const day = currentWar.fights.length + 1;
+
+          // Get fighters for the current day
+          const fighters = await traced('clans.leave.findFighters', () => tx.clanWarFighters.findFirst({
+            where: {
+              clanWarId: currentWar.id,
+              day,
+              OR: [
+                { attackers: { some: { id: brute.id } } },
+                { defenders: { some: { id: brute.id } } },
+              ],
+            },
+            select: {
+              attackers: { select: { id: true } },
+              defenders: { select: { id: true } },
+            },
+          }));
+
+          if (fighters) {
+          // Remove brute from war current fighters
+
+            if (fighters.attackers.some((b) => b.id === brute.id)) {
+              await traced('clans.leave.updateAttackers', () => tx.clanWarFighters.update({
+                where: {
+                  clanWarId_day: {
+                    clanWarId: currentWar.id,
+                    day,
+                  },
+                },
+                data: {
+                  attackers: { disconnect: { id: brute.id } },
+                },
+              }));
+            } else {
+              await traced('clans.leave.updateDefenders', () => tx.clanWarFighters.update({
+                where: {
+                  clanWarId_day: {
+                    clanWarId: currentWar.id,
+                    day,
+                  },
+                },
+                data: {
+                  defenders: { disconnect: { id: brute.id } },
+                },
+              }));
+            }
+          }
+        }
+      });
 
       res.status(200).send({ message: 'ok' });
     } catch (error) {
@@ -2364,7 +2368,10 @@ export const Clans = {
 
       // Update the role
       const role = await prisma.clanRole.update({
-        where: { id: roleId },
+        where: {
+          id: roleId,
+          clanId: id,
+        },
         data: {
           name: req.body.name,
           permissions: req.body.permissions,
@@ -2423,14 +2430,19 @@ export const Clans = {
         throw new ForbiddenError(translate('unauthorized', user));
       }
 
+      await prisma.$transaction(async (tx) => {
       // Unassign brutes from this role before deleting
-      await prisma.brute.updateMany({
-        where: { clanRoleId: roleId },
-        data: { clanRoleId: null },
-      });
+        await tx.brute.updateMany({
+          where: { clanRoleId: roleId },
+          data: { clanRoleId: null },
+        });
 
-      await prisma.clanRole.delete({
-        where: { id: roleId },
+        await tx.clanRole.delete({
+          where: {
+            id: roleId,
+            clanId: id,
+          },
+        });
       });
 
       res.status(200).send({ success: true });
@@ -2577,6 +2589,11 @@ export const Clans = {
               },
             },
           },
+          roles: {
+            select: {
+              id: true,
+            },
+          },
         },
       });
 
@@ -2595,6 +2612,11 @@ export const Clans = {
 
       if (!hasPerm) {
         throw new ForbiddenError(translate('unauthorized', user));
+      }
+
+      // Check if the role exists in the clan
+      if (!clan.roles.some((r) => r.id === roleId)) {
+        throw new NotFoundError(translate('unauthorized', user));
       }
 
       // Remove the role assignment
@@ -2659,21 +2681,23 @@ export const Clans = {
         throw new NotFoundError(translate('clanNotFound', user));
       }
 
+      await prisma.$transaction(async (tx) => {
       // Add brute to clan and make it master
-      await traced('clans.transferOwnership.updateBrute', () => prisma.brute.update({
-        where: { id: bruteId },
-        data: {
-          clanId,
-          clanRoleId: null,
-        },
-        select: { id: true },
-      }));
+        await traced('clans.transferOwnership.updateBrute', () => tx.brute.update({
+          where: { id: bruteId },
+          data: {
+            clanId,
+            clanRoleId: null,
+          },
+          select: { id: true },
+        }));
 
-      await traced('clans.transferOwnership.updateClan', () => prisma.clan.update({
-        where: { id: clanId },
-        data: { masterId: bruteId },
-        select: { id: true },
-      }));
+        await traced('clans.transferOwnership.updateClan', () => tx.clan.update({
+          where: { id: clanId },
+          data: { masterId: bruteId },
+          select: { id: true },
+        }));
+      });
 
       res.status(200).send({ message: 'ok' });
     } catch (error) {
