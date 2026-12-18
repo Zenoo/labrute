@@ -505,11 +505,6 @@ export const ClanWars = {
         throw new InvalidAPIUseError(user, translate('invalidParameters', user));
       }
 
-      // Check clan and opponent equality
-      if (req.body.clan === req.body.opponent) {
-        throw new ForbiddenError(translate('cantFightOwnClan', user));
-      }
-
       // Check if user owns the brute
       const brute = await traced('clanWars.declareFriendlyWar.findBrute', () => prisma.brute.findFirst({
         where: {
@@ -564,6 +559,11 @@ export const ClanWars = {
 
       if (!opponent) {
         throw new NotFoundError(translate('clanNotFound', user));
+      }
+
+      // Check clan and opponent equality
+      if (clan.id === opponent.id) {
+        throw new ForbiddenError(translate('cantFightOwnClan', user));
       }
 
       // Check if the opponent clan is already in a war
@@ -702,11 +702,38 @@ export const ClanWars = {
           status: ClanWarStatus.pending,
           defender: { masterId: brute.id },
         },
-        select: { id: true },
+        select: {
+          id: true,
+          attackerId: true,
+        },
       }));
 
       if (!war) {
         throw new NotFoundError(translate('warNotFound', user));
+      }
+
+      const attackerId = war.attackerId;
+
+      if (!attackerId) {
+        throw new Error('War attackerId is null, this should never happen');
+      }
+
+      // Check if the attacker is still valid (not deleted)
+      const attacker = await traced('clanWars.accept.findAttacker', () => prisma.clan.findFirst({
+        where: {
+          id: attackerId,
+          deletedAt: null,
+        },
+        select: { id: true },
+      }));
+
+      if (!attacker) {
+        // Cancel the war if the attacker clan has been deleted
+        await traced('clanWars.accept.deleteWar', () => prisma.clanWar.delete({
+          where: { id: war.id },
+        }));
+
+        throw new NotFoundError(translate('clanNotFound', user));
       }
 
       await traced('clanWars.accept.updateWar', () => prisma.clanWar.update({
