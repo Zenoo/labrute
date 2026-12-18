@@ -668,6 +668,14 @@ export const Clans = {
         select: { id: true },
       }));
 
+      // Clear old brute role if any
+      await traced('clans.accept.clearOldBruteRole', () => prisma.brute.update({
+        where: {
+          id: brute.id,
+        },
+        data: { clanRoleId: null },
+      }));
+
       // Update clan points
       await updateClanPoints(prisma, clan.id, 'add', brute);
 
