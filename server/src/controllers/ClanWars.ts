@@ -25,6 +25,13 @@ export const ClanWars = {
     res: Response<ClanWarGetResponse>,
   ) => {
     try {
+      if (!req.params.clan
+        || !req.params.war
+        || !isUuid(req.params.clan)
+        || !isUuid(req.params.war)) {
+        throw new ExpectedError(translate('invalidParameters'));
+      }
+
       const war = await traced('clanWars.get.findWar', () => prisma.clanWar.findFirst({
         where: {
           id: req.params.war,
@@ -96,8 +103,8 @@ export const ClanWars = {
     res: Response<ClanWarGetHistoryResponse>,
   ) => {
     try {
-      if (!req.params.clan) {
-        throw new MissingElementError(translate('missingParameters'));
+      if (!req.params.clan || !isUuid(req.params.clan)) {
+        throw new ExpectedError(translate('invalidParameters'));
       }
 
       const wars = await traced('clanWars.getHistory.findWars', () => prisma.clanWar.findMany({
@@ -136,8 +143,8 @@ export const ClanWars = {
     try {
       const user = await auth(prisma, req);
 
-      if (!req.body.clan || !req.body.war) {
-        throw new InvalidAPIUseError(user, translate('missingParameters', user));
+      if (!req.body.clan || !req.body.war || !isUuid(req.body.clan) || !isUuid(req.body.war)) {
+        throw new InvalidAPIUseError(user, translate('invalidParameters', user));
       }
 
       const clan = await traced('clanWars.getAvailableFighters.findClan', () => prisma.clan.findFirst({
@@ -183,8 +190,8 @@ export const ClanWars = {
         where: {
           id: req.body.war,
           OR: [
-            { attackerId: req.body.clan },
-            { defenderId: req.body.clan },
+            { attackerId: clan.id },
+            { defenderId: clan.id },
           ],
         },
         select: {
@@ -199,7 +206,7 @@ export const ClanWars = {
 
       const brutes = await traced('clanWars.getAvailableFighters.findBrutes', () => prisma.brute.findMany({
         where: {
-          clanId: req.body.clan,
+          clanId: clan.id,
           deletedAt: null,
           inClanWarAttackerFighters: {
             none: {
@@ -243,6 +250,10 @@ export const ClanWars = {
     res: Response<ClanWarGetUsedFightersResponse>,
   ) => {
     try {
+      if (!req.body.clan || !req.body.war || !isUuid(req.body.clan) || !isUuid(req.body.war)) {
+        throw new ExpectedError(translate('invalidParameters'));
+      }
+
       const war = await traced('clanWars.getUsedFighters.findWar', () => prisma.clanWar.findFirst({
         where: {
           id: req.body.war,
@@ -315,8 +326,14 @@ export const ClanWars = {
     try {
       const user = await auth(prisma, req);
 
-      if (!req.body.clan || !req.body.war || !req.body.fighter || !req.body.add) {
-        throw new InvalidAPIUseError(user, translate('missingParameters', user));
+      if (!req.body.clan
+        || !req.body.war
+        || !req.body.fighter
+        || !req.body.add
+        || !isUuid(req.body.clan)
+        || !isUuid(req.body.war)
+        || !isUuid(req.body.fighter)) {
+        throw new InvalidAPIUseError(user, translate('invalidParameters', user));
       }
 
       const clan = await traced('clanWars.toggleFighter.findClan', () => prisma.clan.findFirst({
@@ -365,8 +382,8 @@ export const ClanWars = {
         where: {
           id: req.body.war,
           OR: [
-            { attackerId: req.body.clan },
-            { defenderId: req.body.clan },
+            { attackerId: clan.id },
+            { defenderId: clan.id },
           ],
         },
         select: {
@@ -398,12 +415,12 @@ export const ClanWars = {
         }));
 
         if (fighters) {
-          if (war.attackerId === req.body.clan
+          if (war.attackerId === clan.id
             && fighters.attackers.length >= ClanWarMaxParticipants) {
             throw new LimitError(translate('maxFightersReached', user));
           }
 
-          if (war.defenderId === req.body.clan
+          if (war.defenderId === clan.id
             && fighters.defenders.length >= ClanWarMaxParticipants) {
             throw new LimitError(translate('maxFightersReached', user));
           }
@@ -413,7 +430,7 @@ export const ClanWars = {
       const brute = await traced('clanWars.toggleFighter.findBrute', () => prisma.brute.findFirst({
         where: {
           id: req.body.fighter,
-          clanId: req.body.clan,
+          clanId: clan.id,
           deletedAt: null,
           inClanWarAttackerFighters: {
             none: {
@@ -453,16 +470,16 @@ export const ClanWars = {
         create: {
           clanWar: { connect: { id: war.id } },
           day: war.fights.length + 1,
-          attackers: war.attackerId === req.body.clan && req.body.add === 'true'
+          attackers: war.attackerId === clan.id && req.body.add === 'true'
             ? { connect: { id: brute.id } }
             : undefined,
-          defenders: war.defenderId === req.body.clan && req.body.add === 'true'
+          defenders: war.defenderId === clan.id && req.body.add === 'true'
             ? { connect: { id: brute.id } }
             : undefined,
         },
         update: {
-          attackers: war.attackerId === req.body.clan ? rosterChange : undefined,
-          defenders: war.defenderId === req.body.clan ? rosterChange : undefined,
+          attackers: war.attackerId === clan.id ? rosterChange : undefined,
+          defenders: war.defenderId === clan.id ? rosterChange : undefined,
         },
       }));
 
@@ -485,7 +502,7 @@ export const ClanWars = {
       }
 
       if (!isUuid(req.body.brute) || !isUuid(req.body.clan) || !isUuid(req.body.opponent)) {
-        throw new ExpectedError(translate('invalidParameters', user));
+        throw new InvalidAPIUseError(user, translate('invalidParameters', user));
       }
 
       // Check clan and opponent equality
@@ -511,7 +528,8 @@ export const ClanWars = {
       const clan = await traced('clanWars.declareFriendlyWar.findClan', () => prisma.clan.findFirst({
         where: {
           id: req.body.clan,
-          masterId: req.body.brute,
+          masterId: brute.id,
+          deletedAt: null,
         },
         select: { id: true },
       }));
@@ -524,8 +542,8 @@ export const ClanWars = {
       const war = await traced('clanWars.declareFriendlyWar.findWar', () => prisma.clanWar.count({
         where: {
           OR: [
-            { attackerId: req.body.clan },
-            { defenderId: req.body.clan },
+            { attackerId: clan.id },
+            { defenderId: clan.id },
           ],
           status: { not: ClanWarStatus.finished },
         },
@@ -537,7 +555,10 @@ export const ClanWars = {
 
       // Check if the opponent clan exists
       const opponent = await traced('clanWars.declareFriendlyWar.findOpponent', () => prisma.clan.findFirst({
-        where: { id: req.body.opponent },
+        where: {
+          id: req.body.opponent,
+          deletedAt: null,
+        },
         select: { id: true },
       }));
 
@@ -549,8 +570,8 @@ export const ClanWars = {
       const opponentWar = await traced('clanWars.declareFriendlyWar.findOpponentWar', () => prisma.clanWar.count({
         where: {
           OR: [
-            { attackerId: req.body.opponent },
-            { defenderId: req.body.opponent },
+            { attackerId: opponent.id },
+            { defenderId: opponent.id },
           ],
           status: { not: ClanWarStatus.finished },
         },
@@ -563,8 +584,8 @@ export const ClanWars = {
       // Create the war
       const newWar = await traced('clanWars.declareFriendlyWar.createWar', () => prisma.clanWar.create({
         data: {
-          attackerId: req.body.clan,
-          defenderId: req.body.opponent,
+          attackerId: clan.id,
+          defenderId: opponent.id,
           type: ClanWarType.friendly,
           status: ClanWarStatus.pending,
         },
@@ -588,7 +609,7 @@ export const ClanWars = {
       }
 
       if (!isUuid(req.body.brute) || !isUuid(req.body.clan) || !isUuid(req.body.war)) {
-        throw new ExpectedError(translate('invalidParameters', user));
+        throw new InvalidAPIUseError(user, translate('invalidParameters', user));
       }
 
       // Check if the user owns the brute
@@ -609,7 +630,7 @@ export const ClanWars = {
       const clan = await traced('clanWars.cancel.findClan', () => prisma.clan.findFirst({
         where: {
           id: req.body.clan,
-          masterId: req.body.brute,
+          masterId: brute.id,
         },
         select: { id: true },
       }));
@@ -623,8 +644,8 @@ export const ClanWars = {
           id: req.body.war,
           status: ClanWarStatus.pending,
           OR: [
-            { attackerId: req.body.clan },
-            { defenderId: req.body.clan },
+            { attackerId: clan.id },
+            { defenderId: clan.id },
           ],
         },
         select: { id: true },
@@ -657,7 +678,7 @@ export const ClanWars = {
       }
 
       if (!isUuid(req.body.brute) || !isUuid(req.body.clan) || !isUuid(req.body.war)) {
-        throw new ExpectedError(translate('invalidParameters', user));
+        throw new InvalidAPIUseError(user, translate('invalidParameters', user));
       }
 
       // Check if the user owns the brute
@@ -679,7 +700,7 @@ export const ClanWars = {
           id: req.body.war,
           defenderId: req.body.clan,
           status: ClanWarStatus.pending,
-          defender: { masterId: req.body.brute },
+          defender: { masterId: brute.id },
         },
         select: { id: true },
       }));
