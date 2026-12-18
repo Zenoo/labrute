@@ -380,7 +380,7 @@ export const BruteReports = {
     res: Response,
   ) => {
     try {
-      const user = await auth(prisma, req);
+      const user = await auth(prisma, req, { moderator: true });
 
       const report = await traced('bruteReports.cancel.findReport', () => prisma.bruteReport.findFirst({
         where: {
