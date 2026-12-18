@@ -2,7 +2,7 @@ import { gameEffectColor } from '../../theme/gameColors';
 import {
   BruteRanking, BrutesGetClanIdAsMasterResponse,
   CalculatedBrute, ClanGetResponse, ClanGetRolesResponse,
-  ClanPermission, bosses, getCalculatedBrute, getFightsLeft, hasPermission,
+  ClanPermission, bosses, canManageClanRole, getCalculatedBrute, getFightsLeft, hasPermission,
 } from '@labrute/core';
 import {
   BossName, ClanWarStatus, ClanWarType,
@@ -98,20 +98,9 @@ export const ClanView = () => {
 
   const clanWar = clan?.attacks[0] || clan?.defenses[0];
 
-  const canManageRoles = useMemo(() => {
-    if (!clan || !brute) {
-      return false;
-    }
-
-    if (clan.masterId === brute.id) {
-      return true;
-    }
-
-    const bruteMember = clan.brutes.find((b) => b.id === brute.id);
-
-    return bruteMember?.clanRole?.permissions.includes(ClanPermission.canCreateRoles)
-      || bruteMember?.clanRole?.permissions.includes(ClanPermission.canChangeRoles) || false;
-  }, [clan, brute]);
+  const canManageRoles = clan && hasPermission(
+    brute, clan, [ClanPermission.canCreateRoles, ClanPermission.canChangeRoles],
+  );
 
   // Fetch clan
   useEffect(() => {
@@ -1195,6 +1184,9 @@ export const ClanView = () => {
             open={roleModalOpen}
             onClose={onCloseRoleManagement}
             clanId={clan.id}
+            grantablePermissions={Object.values(ClanPermission).filter(
+              (permission) => hasPermission(brute, clan, permission),
+            )}
             role={editingRole}
             onRoleCreated={onRoleCreated}
           />
@@ -1203,6 +1195,8 @@ export const ClanView = () => {
             open={roleListOpen}
             onClose={onCloseRoleList}
             clanId={clan.id}
+            heldRoleIds={clan.brutes.filter((member) => member.userId === user?.id)
+              .map((member) => member.clanRoleId)}
             onEditRole={handleEditRole}
             onAssignRole={handleAssignRole}
           />
@@ -1211,10 +1205,12 @@ export const ClanView = () => {
             onClose={handleOnClose}
             clanId={clan.id}
             role={assigningRole}
-            members={clan.brutes.map((b) => ({
-              id: b.id,
-              name: b.name,
-            }))}
+            members={clan.brutes.filter((member) => canManageClanRole(
+              brute,
+              clan,
+              ClanPermission.canChangeRoles,
+              member.clanRole?.clanId === clan.id ? member.clanRole.permissions : [],
+            ))}
             onAssigned={onAssignedModal}
           />
         </>

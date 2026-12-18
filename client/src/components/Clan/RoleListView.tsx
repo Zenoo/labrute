@@ -6,7 +6,9 @@ import {
 import {
   Delete, Edit, PersonAdd,
 } from '@mui/icons-material';
-import { ClanGetRolesResponse, hasPermission } from '@labrute/core';
+import {
+  canManageClanRole, ClanGetRolesResponse, hasPermission,
+} from '@labrute/core';
 import React, {
   useCallback, useEffect, useState,
 } from 'react';
@@ -27,6 +29,7 @@ type RoleListViewProps = {
   open: boolean;
   onClose: () => void;
   clanId: string;
+  heldRoleIds: (string | null)[];
   onEditRole: (role: Role | null) => void;
   onAssignRole: (role: Role) => void;
 };
@@ -36,6 +39,7 @@ export const RoleListView: React.FC<RoleListViewProps> = ({
   open,
   onClose,
   clanId,
+  heldRoleIds,
   onEditRole,
   onAssignRole,
 }) => {
@@ -123,7 +127,9 @@ export const RoleListView: React.FC<RoleListViewProps> = ({
                   display: 'flex',
                   gap: 1,
                 }}>
-                  {hasPermission(brute, clan, ClanPermission.canChangeRoles) && (
+                  {canManageClanRole(
+                    brute, clan, ClanPermission.canChangeRoles, role.permissions,
+                  ) && (
                   <Tooltip title={t('assignRole')}>
                     <IconButton
                       size="small"
@@ -134,16 +140,19 @@ export const RoleListView: React.FC<RoleListViewProps> = ({
                     </IconButton>
                   </Tooltip>
                   )}
-                  {hasPermission(brute, clan, ClanPermission.canChangeRoles) && (
-                  <Tooltip title={t('editRole')}>
-                    <IconButton
-                      size="small"
-                      onClick={() => onEditRole(role)}
-                      color="secondary"
-                    >
-                      <Edit />
-                    </IconButton>
-                  </Tooltip>
+                  {(brute?.id === clan.masterId || !heldRoleIds.includes(role.id))
+                    && canManageClanRole(
+                      brute, clan, ClanPermission.canCreateRoles, role.permissions,
+                    ) && (
+                    <Tooltip title={t('editRole')}>
+                      <IconButton
+                        size="small"
+                        onClick={() => onEditRole(role)}
+                        color="secondary"
+                      >
+                        <Edit />
+                      </IconButton>
+                    </Tooltip>
                   )}
                   {brute?.id === clan.masterId && (
                   <Tooltip title={t('deleteRole')}>

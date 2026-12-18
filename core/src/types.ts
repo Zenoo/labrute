@@ -804,7 +804,7 @@ export type ClanGetResponse = Clan & {
   master: BruteForRender | null,
   brutes: (Brute & {
     user: Pick<User, 'lastSeen'> | null,
-    clanRole: Pick<ClanRole, 'id' | 'name' | 'permissions'> | null,
+    clanRole: Pick<ClanRole, 'id' | 'name' | 'clanId' | 'permissions'> | null,
   })[],
   joinRequests: (Brute & {
     user: Pick<User, 'lastSeen'> | null,

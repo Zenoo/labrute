@@ -16,6 +16,7 @@ type RoleManagementModalProps = {
   open: boolean;
   onClose: () => void;
   clanId: string;
+  grantablePermissions: ClanPermission[];
   role?: ClanGetRolesResponse[number] | null;
   onRoleCreated?: () => void;
 };
@@ -24,6 +25,7 @@ export const RoleManagementModal: React.FC<RoleManagementModalProps> = ({
   open,
   onClose,
   clanId,
+  grantablePermissions,
   role = null,
   onRoleCreated,
 }) => {
@@ -136,6 +138,7 @@ export const RoleManagementModal: React.FC<RoleManagementModalProps> = ({
             <FormControlLabel
               control={(
                 <Checkbox
+                  disabled={!grantablePermissions.includes(ClanPermission.canAcceptJoinRequests)}
                   checked={permissions.includes(ClanPermission.canAcceptJoinRequests)}
                   onChange={() => handlePermissionChange(ClanPermission.canAcceptJoinRequests)}
                   sx={{ color: 'secondary.main' }}
@@ -148,6 +151,7 @@ export const RoleManagementModal: React.FC<RoleManagementModalProps> = ({
             <FormControlLabel
               control={(
                 <Checkbox
+                  disabled={!grantablePermissions.includes(ClanPermission.canRejectJoinRequests)}
                   checked={permissions.includes(ClanPermission.canRejectJoinRequests)}
                   onChange={() => handlePermissionChange(ClanPermission.canRejectJoinRequests)}
                   sx={{ color: 'secondary.main' }}
@@ -160,6 +164,7 @@ export const RoleManagementModal: React.FC<RoleManagementModalProps> = ({
             <FormControlLabel
               control={(
                 <Checkbox
+                  disabled={!grantablePermissions.includes(ClanPermission.canRemoveMembers)}
                   checked={permissions.includes(ClanPermission.canRemoveMembers)}
                   onChange={() => handlePermissionChange(ClanPermission.canRemoveMembers)}
                   sx={{ color: 'secondary.main' }}
@@ -172,6 +177,7 @@ export const RoleManagementModal: React.FC<RoleManagementModalProps> = ({
             <FormControlLabel
               control={(
                 <Checkbox
+                  disabled={!grantablePermissions.includes(ClanPermission.canSelectWarFighters)}
                   checked={permissions.includes(ClanPermission.canSelectWarFighters)}
                   onChange={() => handlePermissionChange(ClanPermission.canSelectWarFighters)}
                   sx={{ color: 'secondary.main' }}
@@ -184,6 +190,7 @@ export const RoleManagementModal: React.FC<RoleManagementModalProps> = ({
             <FormControlLabel
               control={(
                 <Checkbox
+                  disabled={!grantablePermissions.includes(ClanPermission.canPinThreads)}
                   checked={permissions.includes(ClanPermission.canPinThreads)}
                   onChange={() => handlePermissionChange(ClanPermission.canPinThreads)}
                   sx={{ color: 'secondary.main' }}
@@ -196,6 +203,7 @@ export const RoleManagementModal: React.FC<RoleManagementModalProps> = ({
             <FormControlLabel
               control={(
                 <Checkbox
+                  disabled={!grantablePermissions.includes(ClanPermission.canUnpinThreads)}
                   checked={permissions.includes(ClanPermission.canUnpinThreads)}
                   onChange={() => handlePermissionChange(ClanPermission.canUnpinThreads)}
                   sx={{ color: 'secondary.main' }}
@@ -208,6 +216,7 @@ export const RoleManagementModal: React.FC<RoleManagementModalProps> = ({
             <FormControlLabel
               control={(
                 <Checkbox
+                  disabled={!grantablePermissions.includes(ClanPermission.canDeletePosts)}
                   checked={permissions.includes(ClanPermission.canDeletePosts)}
                   onChange={() => handlePermissionChange(ClanPermission.canDeletePosts)}
                   sx={{ color: 'secondary.main' }}
@@ -220,6 +229,7 @@ export const RoleManagementModal: React.FC<RoleManagementModalProps> = ({
             <FormControlLabel
               control={(
                 <Checkbox
+                  disabled={!grantablePermissions.includes(ClanPermission.canDeleteThreads)}
                   checked={permissions.includes(ClanPermission.canDeleteThreads)}
                   onChange={() => handlePermissionChange(ClanPermission.canDeleteThreads)}
                   sx={{ color: 'secondary.main' }}
@@ -232,6 +242,7 @@ export const RoleManagementModal: React.FC<RoleManagementModalProps> = ({
             <FormControlLabel
               control={(
                 <Checkbox
+                  disabled={!grantablePermissions.includes(ClanPermission.canCreateRoles)}
                   checked={permissions.includes(ClanPermission.canCreateRoles)}
                   onChange={() => handlePermissionChange(ClanPermission.canCreateRoles)}
                   sx={{ color: 'secondary.main' }}
@@ -244,6 +255,7 @@ export const RoleManagementModal: React.FC<RoleManagementModalProps> = ({
             <FormControlLabel
               control={(
                 <Checkbox
+                  disabled={!grantablePermissions.includes(ClanPermission.canChangeRoles)}
                   checked={permissions.includes(ClanPermission.canChangeRoles)}
                   onChange={() => handlePermissionChange(ClanPermission.canChangeRoles)}
                   sx={{ color: 'secondary.main' }}

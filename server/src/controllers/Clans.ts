@@ -1,5 +1,6 @@
 import {
   bosses,
+  canManageClanRole,
   ClanAssignRoleResponse,
   ClanChallengeBossResponse,
   ClanCreateResponse,
@@ -25,7 +26,7 @@ import {
 } from '@labrute/core';
 import {
   BossName,
-  Clan, ClanPermission, ClanWarStatus, LogType, Prisma, PrismaClient,
+  Clan, ClanPermission, ClanWarStatus, LogType, Prisma, PrismaClient, User,
 } from '@labrute/prisma';
 import type { Request, Response } from 'express';
 import { DISCORD, LOGGER } from '../context.js';
@@ -38,6 +39,54 @@ import { sendError } from '../utils/sendError.js';
 import { ServerState } from '../utils/ServerState.js';
 import { translate } from '../utils/translate.js';
 import { traced } from '../utils/trace.js';
+
+// Keep role authorization and ownership decisions current until their writes commit.
+const lockClan = (tx: Prisma.TransactionClient, id: string) => (
+  tx.$queryRaw`SELECT id FROM "Clan" WHERE id = ${id}::uuid FOR UPDATE`
+);
+
+const getClanRoleActors = async (tx: Prisma.TransactionClient, id: string, user: Pick<User, 'id' | 'lang'>) => {
+  await lockClan(tx, id);
+
+  const clan = await tx.clan.findFirst({
+    where: {
+      id,
+      deletedAt: null,
+    },
+    select: {
+      id: true,
+      masterId: true,
+      brutes: {
+        where: {
+          userId: user.id,
+          deletedAt: null,
+        },
+        select: {
+          id: true,
+          clanId: true,
+          clanRole: {
+            select: {
+              id: true,
+              clanId: true,
+              permissions: true,
+            },
+          },
+        },
+      },
+    },
+  });
+
+  if (!clan) {
+    throw new NotFoundError(translate('clanNotFound', user));
+  }
+
+  return clan;
+};
+
+const isClanPermissionList = (value: unknown): value is ClanPermission[] => (
+  Array.isArray(value)
+  && value.every((permission) => Object.values(ClanPermission).includes(permission))
+);
 
 export const Clans = {
   list: (prisma: PrismaClient) => async (
@@ -249,6 +298,7 @@ export const Clans = {
                 select: {
                   id: true,
                   name: true,
+                  clanId: true,
                   permissions: true,
                 },
               },
@@ -723,78 +773,84 @@ export const Clans = {
 
       const { id } = req.params;
 
-      const clan = await traced('clans.remove.findClan', () => prisma.clan.findFirst({
-        where: {
-          id,
-          deletedAt: null,
-        },
-        select: {
-          id: true,
-          masterId: true,
-          brutes: {
-            where: {
-              userId: user.id,
-              deletedAt: null,
-            },
-            select: {
-              id: true,
-              clanId: true,
-              clanRole: {
-                select: {
-                  id: true,
-                  name: true,
-                  permissions: true,
-                  clanId: true,
+      await prisma.$transaction(async (tx) => {
+        await lockClan(tx, id);
+
+        const clan = await traced('clans.remove.findClan', () => tx.clan.findFirst({
+          where: {
+            id,
+            deletedAt: null,
+          },
+          select: {
+            id: true,
+            masterId: true,
+            brutes: {
+              where: {
+                userId: user.id,
+                deletedAt: null,
+              },
+              select: {
+                id: true,
+                clanId: true,
+                clanRole: {
+                  select: {
+                    id: true,
+                    name: true,
+                    permissions: true,
+                    clanId: true,
+                  },
                 },
               },
             },
           },
-        },
-      }));
+        }));
 
-      if (!clan) {
-        throw new NotFoundError(translate('clanNotFound', user));
-      }
+        if (!clan) {
+          throw new NotFoundError(translate('clanNotFound', user));
+        }
 
-      if (clan.brutes.length === 0) {
-        throw new ForbiddenError(translate('unauthorized', user));
-      }
+        if (clan.brutes.length === 0) {
+          throw new ForbiddenError(translate('unauthorized', user));
+        }
 
-      // Check if brute has permission to remove members
-      const hasPerm = clan.brutes.some(
-        (b) => hasPermission(b, clan, ClanPermission.canRemoveMembers),
-      );
+        // Check if brute has permission to remove members
+        const hasPerm = clan.brutes.some(
+          (b) => hasPermission(b, clan, ClanPermission.canRemoveMembers),
+        );
 
-      if (!hasPerm) {
-        throw new ForbiddenError(translate('unauthorized', user));
-      }
+        if (!hasPerm) {
+          throw new ForbiddenError(translate('unauthorized', user));
+        }
 
-      const brute = await traced('clans.remove.findBrute', () => prisma.brute.findFirst({
-        where: {
-          nameLower: req.params.brute?.toLowerCase(),
-          deletedAt: null,
-        },
-        select: {
-          id: true,
-          level: true,
-          ranking: true,
-          ascensions: true,
-          clanId: true,
-          clanRoleId: true,
-        },
-      }));
+        const brute = await traced('clans.remove.findBrute', () => tx.brute.findFirst({
+          where: {
+            nameLower: req.params.brute?.toLowerCase(),
+            deletedAt: null,
+          },
+          select: {
+            id: true,
+            level: true,
+            ranking: true,
+            ascensions: true,
+            clanId: true,
+            clanRoleId: true,
+          },
+        }));
 
-      if (!brute) {
-        throw new NotFoundError(translate('bruteNotFound', user));
-      }
+        if (!brute) {
+          throw new NotFoundError(translate('bruteNotFound', user));
+        }
 
-      // Check if brute is in clan
-      if (brute.clanId !== clan.id) {
-        throw new NotFoundError(translate('unauthorized', user));
-      }
+        // Check if brute is in clan
+        if (brute.clanId !== clan.id) {
+          throw new NotFoundError(translate('unauthorized', user));
+        }
 
-      await prisma.$transaction(async (tx) => {
-      // Remove brute clan role
+        if (brute.id === clan.masterId) {
+          throw new ForbiddenError(translate('masterCannotLeave', user));
+        }
+
+        // Remove brute clan role
         if (brute.clanRoleId) {
           await traced('clans.remove.removeClanRole', () => tx.brute.update({
             where: { id: brute.id },
@@ -898,48 +954,50 @@ export const Clans = {
 
       const { id } = req.params;
 
-      const clan = await traced('clans.leave.findClan', () => prisma.clan.findFirst({
-        where: {
-          id,
-          deletedAt: null,
-        },
-        select: {
-          id: true,
-          masterId: true,
-          brutes: { select: { id: true } },
-        },
-      }));
-
-      if (!clan) {
-        throw new NotFoundError(translate('clanNotFound', user));
-      }
-
-      const brute = await traced('clans.leave.findBrute', () => prisma.brute.findFirst({
-        where: {
-          userId: user.id,
-          nameLower: req.params.brute?.toLowerCase(),
-          deletedAt: null,
-        },
-        select: {
-          id: true,
-          level: true,
-          ranking: true,
-          ascensions: true,
-          clanRoleId: true,
-        },
-      }));
-
-      if (!brute) {
-        throw new NotFoundError(translate('bruteNotFound', user));
-      }
-
-      // Check if brute is in clan
-      if (!clan.brutes.some((b) => b.id === brute.id)) {
-        throw new NotFoundError(translate('unauthorized', user));
-      }
-
       await prisma.$transaction(async (tx) => {
-      // Check if brute is the clan master
+        await lockClan(tx, id);
+
+        const clan = await traced('clans.leave.findClan', () => tx.clan.findFirst({
+          where: {
+            id,
+            deletedAt: null,
+          },
+          select: {
+            id: true,
+            masterId: true,
+            brutes: { select: { id: true } },
+          },
+        }));
+
+        if (!clan) {
+          throw new NotFoundError(translate('clanNotFound', user));
+        }
+
+        const brute = await traced('clans.leave.findBrute', () => tx.brute.findFirst({
+          where: {
+            userId: user.id,
+            nameLower: req.params.brute?.toLowerCase(),
+            deletedAt: null,
+          },
+          select: {
+            id: true,
+            level: true,
+            ranking: true,
+            ascensions: true,
+            clanRoleId: true,
+          },
+        }));
+
+        if (!brute) {
+          throw new NotFoundError(translate('bruteNotFound', user));
+        }
+
+        // Check if brute is in clan
+        if (!clan.brutes.some((b) => b.id === brute.id)) {
+          throw new NotFoundError(translate('unauthorized', user));
+        }
+
+        // Check if brute is the clan master
         if (clan.masterId === brute.id) {
         // Check if clan has other members
           if (clan.brutes.length > 1) {
@@ -977,7 +1035,7 @@ export const Clans = {
           }));
 
           // Update clan points
-          await updateClanPoints(prisma, clan.id, 'remove', brute);
+          await updateClanPoints(tx, clan.id, 'remove', brute);
         }
 
         // Get current clan war
@@ -1976,63 +2034,67 @@ export const Clans = {
 
       const { id } = req.params;
 
-      const clan = await traced('clans.setMaster.findClan', () => prisma.clan.findFirst({
-        where: {
-          id,
-          deletedAt: null,
-        },
-        select: {
-          id: true,
-          masterId: true,
-          brutes: { select: { id: true } },
-        },
-      }));
+      await prisma.$transaction(async (tx) => {
+        await lockClan(tx, id);
 
-      if (!clan) {
-        throw new NotFoundError(translate('clanNotFound', user));
-      }
+        const clan = await traced('clans.setMaster.findClan', () => tx.clan.findFirst({
+          where: {
+            id,
+            deletedAt: null,
+          },
+          select: {
+            id: true,
+            masterId: true,
+            brutes: { select: { id: true } },
+          },
+        }));
 
-      const userBrutes = await traced('clans.setMaster.findUserBrutes', () => prisma.brute.findMany({
-        where: {
-          userId: user.id,
-          deletedAt: null,
-        },
-        select: { id: true },
-      }));
+        if (!clan) {
+          throw new NotFoundError(translate('clanNotFound', user));
+        }
 
-      // Check if one of the user brutes is the clan master
-      if (!userBrutes.some((b) => b.id === clan.masterId)) {
-        throw new ForbiddenError(translate('unauthorized', user));
-      }
+        const userBrutes = await traced('clans.setMaster.findUserBrutes', () => tx.brute.findMany({
+          where: {
+            userId: user.id,
+            deletedAt: null,
+          },
+          select: { id: true },
+        }));
 
-      const brute = await traced('clans.setMaster.findBrute', () => prisma.brute.findFirst({
-        where: {
-          nameLower: req.params.brute?.toLowerCase(),
-          deletedAt: null,
-        },
-        select: {
-          id: true,
-          level: true,
-          ranking: true,
-          clanId: true,
-        },
-      }));
+        // Check if one of the user brutes is the clan master
+        if (!userBrutes.some((b) => b.id === clan.masterId)) {
+          throw new ForbiddenError(translate('unauthorized', user));
+        }
 
-      if (!brute) {
-        throw new NotFoundError(translate('bruteNotFound', user));
-      }
+        const brute = await traced('clans.setMaster.findBrute', () => tx.brute.findFirst({
+          where: {
+            nameLower: req.params.brute?.toLowerCase(),
+            deletedAt: null,
+          },
+          select: {
+            id: true,
+            level: true,
+            ranking: true,
+            clanId: true,
+          },
+        }));
 
-      // Check if brute is in clan
-      if (brute.clanId !== clan.id) {
-        throw new NotFoundError(translate('unauthorized', user));
-      }
+        if (!brute) {
+          throw new NotFoundError(translate('bruteNotFound', user));
+        }
 
-      // Update clan
-      await traced('clans.setMaster.updateClan', () => prisma.clan.update({
-        where: { id },
-        data: { masterId: brute.id },
-        select: { id: true },
-      }));
+        // Check if brute is in clan
+        if (brute.clanId !== clan.id) {
+          throw new NotFoundError(translate('unauthorized', user));
+        }
+
+        // Update clan
+        await traced('clans.setMaster.updateClan', () => tx.clan.update({
+          where: { id },
+          data: { masterId: brute.id },
+          select: { id: true },
+        }));
+      });
 
       res.status(200).send({ message: 'ok' });
     } catch (error) {
@@ -2247,63 +2309,32 @@ export const Clans = {
         throw new InvalidAPIUseError(user, translate('missingParameters', user));
       }
 
-      const clan = await prisma.clan.findFirst({
-        where: {
-          id,
-          deletedAt: null,
-        },
-        select: {
-          id: true,
-          masterId: true,
-          brutes: {
-            where: {
-              userId: user.id,
-              deletedAt: null,
-            },
-            select: {
-              id: true,
-              clanId: true,
-              clanRole: {
-                select: {
-                  clanId: true,
-                  permissions: true,
-                },
-              },
-            },
+      if (permissions !== undefined && !isClanPermissionList(permissions)) {
+        throw new InvalidAPIUseError(user, translate('invalidParameters', user));
+      }
+
+      const role = await prisma.$transaction(async (tx) => {
+        const clan = await getClanRoleActors(tx, id, user);
+
+        if (!clan.brutes.some((brute) => canManageClanRole(
+          brute, clan, ClanPermission.canCreateRoles, permissions ?? [],
+        ))) {
+          throw new ForbiddenError(translate('unauthorized', user));
+        }
+
+        return tx.clanRole.create({
+          data: {
+            clanId: id,
+            name,
+            permissions,
           },
-        },
-      });
-
-      if (!clan) {
-        throw new NotFoundError(translate('clanNotFound', user));
-      }
-
-      if (clan.brutes.length === 0) {
-        throw new ForbiddenError(translate('unauthorized', user));
-      }
-
-      // Check if user has permission to create roles
-      const hasPerm = clan.brutes.some(
-        (b) => hasPermission(b, clan, ClanPermission.canCreateRoles),
-      );
-
-      if (!hasPerm) {
-        throw new ForbiddenError(translate('unauthorized', user));
-      }
-
-      // Create the role
-      const role = await prisma.clanRole.create({
-        data: {
-          clanId: id,
-          name,
-          permissions,
-        },
-        select: {
-          id: true,
-          clanId: true,
-          name: true,
-          permissions: true,
-        },
+          select: {
+            id: true,
+            clanId: true,
+            name: true,
+            permissions: true,
+          },
+        });
       });
 
       res.status(200).send(role);
@@ -2327,78 +2358,63 @@ export const Clans = {
 
       const { id, roleId } = req.params;
 
-      const clan = await prisma.clan.findFirst({
-        where: {
-          id,
-          deletedAt: null,
-        },
-        select: {
-          id: true,
-          masterId: true,
-          brutes: {
-            where: {
-              userId: user.id,
-              deletedAt: null,
-            },
-            select: {
-              id: true,
-              clanId: true,
-              clanRole: {
-                select: {
-                  clanId: true,
-                  permissions: true,
-                },
-              },
-            },
+      const { name, permissions } = req.body;
+
+      if ((name !== undefined && (typeof name !== 'string' || name.length > 50))
+        || (permissions !== undefined && !isClanPermissionList(permissions))) {
+        throw new InvalidAPIUseError(user, translate('invalidParameters', user));
+      }
+
+      const role = await prisma.$transaction(async (tx) => {
+        const clan = await getClanRoleActors(tx, id, user);
+
+        if (!clan.brutes.some(
+          (brute) => hasPermission(brute, clan, ClanPermission.canCreateRoles),
+        )) {
+          throw new ForbiddenError(translate('unauthorized', user));
+        }
+
+        const currentRole = await tx.clanRole.findUnique({
+          where: {
+            id: roleId,
+            clanId: id,
           },
-        },
-      });
+          select: {
+            id: true,
+            permissions: true,
+          },
+        });
 
-      if (!clan) {
-        throw new NotFoundError(translate('clanNotFound', user));
-      }
+        if (!currentRole) {
+          throw new NotFoundError(translate('unauthorized', user));
+        }
 
-      if (clan.brutes.length === 0) {
-        throw new ForbiddenError(translate('unauthorized', user));
-      }
+        const isMaster = clan.brutes.some((brute) => brute.id === clan.masterId);
+        const holdsRole = clan.brutes.some((brute) => brute.clanRole?.id === currentRole.id);
+        const required = [...currentRole.permissions, ...(permissions ?? [])];
 
-      // Check if user has permission to create roles (which includes editing)
-      const hasPerm = clan.brutes.some(
-        (b) => hasPermission(b, clan, ClanPermission.canCreateRoles),
-      );
+        if ((!isMaster && holdsRole) || !clan.brutes.some((brute) => canManageClanRole(
+          brute, clan, ClanPermission.canCreateRoles, required,
+        ))) {
+          throw new ForbiddenError(translate('unauthorized', user));
+        }
 
-      if (!hasPerm) {
-        throw new ForbiddenError(translate('unauthorized', user));
-      }
-
-      if (req.body.name && typeof req.body.name !== 'string') {
-        throw new InvalidAPIUseError(user, translate('missingParameters', user));
-      }
-
-      if (typeof req.body.name === 'string' && req.body.name.length > 50) {
-        throw new InvalidAPIUseError(user, translate('missingParameters', user));
-      }
-
-      if (req.body.permissions && !Array.isArray(req.body.permissions)) {
-        throw new InvalidAPIUseError(user, translate('missingParameters', user));
-      }
-
-      // Update the role
-      const role = await prisma.clanRole.update({
-        where: {
-          id: roleId,
-          clanId: id,
-        },
-        data: {
-          name: req.body.name,
-          permissions: req.body.permissions,
-        },
-        select: {
-          id: true,
-          clanId: true,
-          name: true,
-          permissions: true,
-        },
+        return tx.clanRole.update({
+          where: {
+            id: currentRole.id,
+            clanId: id,
+          },
+          data: {
+            name,
+            permissions,
+          },
+          select: {
+            id: true,
+            clanId: true,
+            name: true,
+            permissions: true,
+          },
+        });
       });
 
       res.status(200).send(role);
@@ -2422,33 +2438,14 @@ export const Clans = {
 
       const { id, roleId } = req.params;
 
-      const clan = await prisma.clan.findFirst({
-        where: {
-          id,
-          deletedAt: null,
-        },
-        select: {
-          masterId: true,
-          brutes: {
-            where: {
-              userId: user.id,
-              deletedAt: null,
-            },
-            select: { id: true },
-          },
-        },
-      });
-
-      if (!clan) {
-        throw new NotFoundError(translate('clanNotFound', user));
-      }
-
-      if (!clan.brutes.some((b) => b.id === clan.masterId)) {
-        throw new ForbiddenError(translate('unauthorized', user));
-      }
-
       await prisma.$transaction(async (tx) => {
-      // Unassign brutes from this role before deleting
+        const clan = await getClanRoleActors(tx, id, user);
+
+        if (!clan.brutes.some((brute) => brute.id === clan.masterId)) {
+          throw new ForbiddenError(translate('unauthorized', user));
+        }
+
+        // If the role is outside the clan, the delete fails and rolls back unassignment.
         await tx.brute.updateMany({
           where: { clanRoleId: roleId },
           data: { clanRoleId: null },
@@ -2483,78 +2480,75 @@ export const Clans = {
       const { id, roleId } = req.params;
       const { bruteIds } = req.body;
 
-      const clan = await prisma.clan.findFirst({
-        where: {
-          id,
-          deletedAt: null,
-        },
-        select: {
-          id: true,
-          masterId: true,
-          brutes: {
-            where: {
-              userId: user.id,
-              deletedAt: null,
-            },
-            select: {
-              id: true,
-              clanId: true,
-              clanRole: {
-                select: {
-                  clanId: true,
-                  permissions: true,
-                },
-              },
-            },
+      if (!bruteIds.every((bruteId) => typeof bruteId === 'string' && isUuid(bruteId))) {
+        throw new InvalidAPIUseError(user, translate('invalidParameters', user));
+      }
+
+      await prisma.$transaction(async (tx) => {
+        const clan = await getClanRoleActors(tx, id, user);
+
+        if (!clan.brutes.some(
+          (brute) => hasPermission(brute, clan, ClanPermission.canChangeRoles),
+        )) {
+          throw new ForbiddenError(translate('unauthorized', user));
+        }
+
+        const role = await tx.clanRole.findUnique({
+          where: {
+            id: roleId,
+            clanId: id,
           },
-        },
-      });
+          select: { permissions: true },
+        });
 
-      if (!clan) {
-        throw new NotFoundError(translate('clanNotFound', user));
-      }
+        if (!role) {
+          throw new NotFoundError(translate('unauthorized', user));
+        }
 
-      if (clan.brutes.length === 0) {
-        throw new ForbiddenError(translate('unauthorized', user));
-      }
-
-      const hasPerm = clan.brutes.some(
-        (b) => hasPermission(b, clan, ClanPermission.canChangeRoles),
-      );
-
-      if (!hasPerm) {
-        throw new ForbiddenError(translate('unauthorized', user));
-      }
-
-      const role = await prisma.clanRole.findFirst({
-        where: {
-          id: roleId,
-          clanId: id,
-        },
-      });
-
-      if (!role) {
-        throw new NotFoundError(translate('unauthorized', user));
-      }
-
-      // Filter valid brutes
-      const targets = await prisma.brute.findMany({
-        where: {
+        const targetFilter = {
           id: { in: bruteIds },
           clanId: id,
           deletedAt: null,
-        },
-        select: { id: true },
-      });
+        };
 
-      if (targets.length !== bruteIds.length) {
-        throw new NotFoundError(translate('bruteNotFound', user));
-      }
+        const targets = await tx.brute.findMany({
+          where: targetFilter,
+          select: {
+            clanRole: {
+              select: {
+                clanId: true,
+                permissions: true,
+              },
+            },
+          },
+        });
 
-      // Create assignments
-      await prisma.brute.updateMany({
-        where: { id: { in: bruteIds } },
-        data: { clanRoleId: roleId },
+        if (targets.length !== bruteIds.length) {
+          throw new NotFoundError(translate('bruteNotFound', user));
+        }
+
+        // Replacing an assignment also revokes the target's current permissions.
+        const required = [
+          ...role.permissions,
+          ...targets.flatMap(({ clanRole }) => (
+            clanRole?.clanId === clan.id ? clanRole.permissions : []
+          )),
+        ];
+
+        if (!clan.brutes.some((brute) => canManageClanRole(
+          brute, clan, ClanPermission.canChangeRoles, required,
+        ))) {
+          throw new ForbiddenError(translate('unauthorized', user));
+        }
+
+        const { count } = await tx.brute.updateMany({
+          where: targetFilter,
+          data: { clanRoleId: roleId },
+        });
+
+        if (count !== targets.length) {
+          throw new NotFoundError(translate('bruteNotFound', user));
+        }
       });
 
       res.status(200).send({ success: true });
@@ -2582,67 +2576,42 @@ export const Clans = {
         id, bruteId, roleId,
       } = req.params;
 
-      const clan = await prisma.clan.findFirst({
-        where: {
-          id,
-          deletedAt: null,
-        },
-        select: {
-          id: true,
-          masterId: true,
-          brutes: {
-            where: {
-              userId: user.id,
-              deletedAt: null,
-            },
-            select: {
-              id: true,
-              clanId: true,
-              clanRole: {
-                select: {
-                  clanId: true,
-                  permissions: true,
-                },
-              },
-            },
+      await prisma.$transaction(async (tx) => {
+        const clan = await getClanRoleActors(tx, id, user);
+
+        if (!clan.brutes.some(
+          (brute) => hasPermission(brute, clan, ClanPermission.canChangeRoles),
+        )) {
+          throw new ForbiddenError(translate('unauthorized', user));
+        }
+
+        const role = await tx.clanRole.findUnique({
+          where: {
+            id: roleId,
+            clanId: id,
           },
-          roles: {
-            select: {
-              id: true,
-            },
+          select: { permissions: true },
+        });
+
+        if (!role) {
+          throw new NotFoundError(translate('unauthorized', user));
+        }
+
+        if (!clan.brutes.some((brute) => canManageClanRole(
+          brute, clan, ClanPermission.canChangeRoles, role.permissions,
+        ))) {
+          throw new ForbiddenError(translate('unauthorized', user));
+        }
+
+        await tx.brute.update({
+          where: {
+            id: bruteId,
+            clanId: id,
+            clanRoleId: roleId,
+            deletedAt: null,
           },
-        },
-      });
-
-      if (!clan) {
-        throw new NotFoundError(translate('clanNotFound', user));
-      }
-
-      if (clan.brutes.length === 0) {
-        throw new ForbiddenError(translate('unauthorized', user));
-      }
-
-      // Check if user has permission to change roles
-      const hasPerm = clan.brutes.some(
-        (b) => hasPermission(b, clan, ClanPermission.canChangeRoles),
-      );
-
-      if (!hasPerm) {
-        throw new ForbiddenError(translate('unauthorized', user));
-      }
-
-      // Check if the role exists in the clan
-      if (!clan.roles.some((r) => r.id === roleId)) {
-        throw new NotFoundError(translate('unauthorized', user));
-      }
-
-      // Remove the role assignment
-      await prisma.brute.update({
-        where: {
-          id: bruteId,
-          clanRoleId: roleId,
-        },
-        data: { clanRoleId: null },
+          data: { clanRoleId: null },
+        });
       });
 
       res.status(200).send({ success: true });
@@ -2699,9 +2668,15 @@ export const Clans = {
       }
 
       await prisma.$transaction(async (tx) => {
-      // Add brute to clan and make it master
+        await lockClan(tx, clanId);
+
+        // Add brute to clan and make it master
         await traced('clans.transferOwnership.updateBrute', () => tx.brute.update({
-          where: { id: bruteId },
+          where: {
+            id: bruteId,
+            clanId: null,
+            deletedAt: null,
+          },
           data: {
             clanId,
             clanRoleId: null,
@@ -2710,7 +2685,10 @@ export const Clans = {
         }));
 
         await traced('clans.transferOwnership.updateClan', () => tx.clan.update({
-          where: { id: clanId },
+          where: {
+            id: clanId,
+            deletedAt: null,
+          },
           data: { masterId: bruteId },
           select: { id: true },
         }));
