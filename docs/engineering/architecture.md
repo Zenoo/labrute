@@ -33,8 +33,8 @@ its own type-check configuration and Vite build. Database source is
    Day.js plugins and telemetry, then dynamically imports the server. Preserve telemetry-before-server
    import ordering. Full configuration and fingerprint-secret validation run in `ServerContext.init()`
    after encrypted database overrides are available.
-5. [server.ts](../../server/src/server.ts) installs CORS, cookies, CSRF, body parsing, request locks,
-   readiness, and security middleware before application routes. `/api/csrf` is registered separately.
+5. [server.ts](../../server/src/server.ts) installs CORS, cookies, CSRF, body parsing, readiness,
+   and security middleware before application routes. `/api/csrf` is registered separately.
    CSRF applies to GET too: only HEAD/OPTIONS are ignored, apart from an explicit external-game exception.
 6. [routes.ts](../../server/src/routes.ts) binds controllers, usually factories accepting `PrismaClient`.
    Controllers validate inputs, call `auth` when needed, enforce ownership/roles, invoke domain logic,
@@ -44,7 +44,13 @@ its own type-check configuration and Vite build. Database source is
 For a rejected request, inspect the response body/status, CSRF state, fingerprint readiness, version
 header, server readiness, then controller permissions. Do not bypass middleware to fix a caller bug.
 Readiness failures return the unusual status `999`; the client redirects to the generation page.
-Request locks are in-process per method, path and session.
+[Request locks](../../server/src/utils/middlewares/locks.ts) are installed centrally at route
+registration, where each method and route gets its own lock set. Requests without a session cookie
+skip lock bookkeeping. [Authentication](../../server/src/utils/auth.ts) acquires the lock using
+the verified account ID and any decoded target parameters. The controller's completion releases
+it even if the response ends or the client disconnects earlier. Session restoration is exempt.
+Shared state that spans different routes, background jobs, or processes needs database transactions
+or constraints.
 
 ## Server context, jobs, and observability
 

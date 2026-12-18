@@ -23,8 +23,11 @@ import { getFingerprintEvent } from './utils/fingerprint.js';
 import { MultipleAccountCases } from './controllers/MultipleAccountCases.js';
 import { listAdminRows } from './controllers/AdminLists.js';
 import { publicGameCors } from './utils/middlewares/browserApiCors.js';
+import { routesWithRequestLocks } from './utils/middlewares/locks.js';
 
-export const initRoutes = (app: Express, config: Config, prisma: PrismaClient) => {
+export const initRoutes = (server: Express, config: Config, prisma: PrismaClient) => {
+  const app = routesWithRequestLocks(server);
+
   app.get('/api', (_req: Request, res: Response) => res.status(200).send({
     message: 'server is running!',
   }));

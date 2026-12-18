@@ -14,6 +14,7 @@ import { logSecurityRejection } from './securityRejectionLog.js';
 import { getClientIp } from './clientIp.js';
 import { bannedAccountMessage } from './user/bannedAccountMessage.js';
 import { getSessionHash } from './session.js';
+import { lockAuthenticatedRequest } from './middlewares/locks.js';
 
 export const auth = async (prisma: PrismaClient, request: Request, options?: {
   admin?: boolean;
@@ -96,6 +97,8 @@ export const auth = async (prisma: PrismaClient, request: Request, options?: {
     logSecurityRejection(user.id, 'headers-tampering', request);
     throw new ForbiddenError(translate('banReason.headers_tampering', user));
   }
+
+  lockAuthenticatedRequest(request, user.id);
 
   // Reauthentication records after the newly verified fingerprint has been registered.
   if (!options?.skipFingerprintCheck) {

@@ -24,6 +24,10 @@ const emptySession = Prisma.sql`
   "sessionTokenHash" = NULL, "sessionBrowserId" = NULL, "sessionExpiresAt" = NULL
 `;
 
+export const hasSessionCookie = (req: Pick<Request, 'cookies'>) => (
+  typeof req.cookies?.[sessionCookie] === 'string'
+);
+
 export const getSessionHash = (req: Pick<Request, 'cookies'>) => {
   const cached = requestHashes.get(req);
 
