@@ -1,8 +1,9 @@
 import {
-  ClanGetThreadResponse, ClanPermission, hasPermission,
+  ClanGetThreadResponse, ClanPermission, clanPostAttributes, hasPermission,
 } from '@labrute/core';
 import { Box, Paper } from '@mui/material';
 import dayjs from 'dayjs';
+import DOMPurify from 'dompurify';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
@@ -15,6 +16,15 @@ import { useConfirm } from '../../hooks/useConfirm';
 import { useServer } from '../../hooks/useServer';
 import { catchError } from '../../utils/catchError';
 import { useBrute } from '../../hooks/useBrute';
+
+const postHtmlConfig = {
+  ALLOWED_TAGS: Object.keys(clanPostAttributes),
+  ALLOWED_ATTR: [...new Set(Object.values(clanPostAttributes).flat())],
+  ALLOW_ARIA_ATTR: false,
+  ALLOW_DATA_ATTR: false,
+  // Media URLs are stored for the editor. Thread pages never activate embeds.
+  FORBID_TAGS: ['oembed'],
+};
 
 export const ClanThreadView = () => {
   const { t } = useTranslation('clan');
@@ -225,7 +235,9 @@ export const ClanThreadView = () => {
                 </Box>
                 {/* CONTENT */}
                 <Box
-                  dangerouslySetInnerHTML={{ __html: post.message }}
+                  dangerouslySetInnerHTML={{
+                    __html: DOMPurify.sanitize(post.message, postHtmlConfig),
+                  }}
                   sx={{
                     bgcolor: 'background.paper',
                     py: 0.5,

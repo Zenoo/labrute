@@ -33,6 +33,7 @@ import { auth } from '../utils/auth.js';
 import { updateClanPoints } from '../utils/clan/updateClanPoints.js';
 import { generateFight, GenerateFightResult } from '../utils/fight/generateFight.js';
 import { ilike } from '../utils/ilike.js';
+import { sanitizeClanPost } from '../utils/sanitizeClanPost.js';
 import { sendError } from '../utils/sendError.js';
 import { ServerState } from '../utils/ServerState.js';
 import { translate } from '../utils/translate.js';
@@ -1133,7 +1134,9 @@ export const Clans = {
         throw new InvalidAPIUseError(user, translate('missingClanId', user));
       }
 
-      if (!req.body.title || !req.body.content) {
+      const message = typeof req.body.content === 'string' ? sanitizeClanPost(req.body.content) : '';
+
+      if (!req.body.title || !message.trim()) {
         throw new InvalidAPIUseError(user, translate('missingParameters', user));
       }
 
@@ -1168,7 +1171,7 @@ export const Clans = {
           posts: {
             create: {
               author: { connect: { id: brute.id } },
-              message: req.body.content,
+              message,
             },
           },
         },
@@ -1192,7 +1195,9 @@ export const Clans = {
         throw new InvalidAPIUseError(user, translate('missingClanId', user));
       }
 
-      if (!req.body.title || !req.body.content || !req.body.postId) {
+      const message = typeof req.body.content === 'string' ? sanitizeClanPost(req.body.content) : '';
+
+      if (!req.body.title || !message.trim() || !req.body.postId) {
         throw new InvalidAPIUseError(user, translate('missingParameters', user));
       }
 
@@ -1247,7 +1252,7 @@ export const Clans = {
       await traced('clans.updateThread.updatePost', () => prisma.clanPost.update({
         where: { id: req.body.postId },
         data: {
-          message: req.body.content,
+          message,
         },
         select: { id: true },
       }));
@@ -1274,7 +1279,9 @@ export const Clans = {
         throw new InvalidAPIUseError(user, translate('missingId', user));
       }
 
-      if (!req.body.content) {
+      const message = typeof req.body.content === 'string' ? sanitizeClanPost(req.body.content) : '';
+
+      if (!message.trim()) {
         throw new InvalidAPIUseError(user, translate('missingParameters', user));
       }
 
@@ -1318,7 +1325,7 @@ export const Clans = {
         data: {
           thread: { connect: { id } },
           author: { connect: { id: brute.id } },
-          message: req.body.content,
+          message,
         },
         select: { id: true },
       }));

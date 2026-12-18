@@ -1,6 +1,8 @@
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import relativeTime from 'dayjs/plugin/relativeTime';
+// Use Pixi's CSP-compatible shader and uniform implementations.
+import 'pixi.js/unsafe-eval';
 import React, { Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import _ReactGA from 'react-ga4';

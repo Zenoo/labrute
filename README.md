@@ -90,6 +90,8 @@ pnpm config set scriptShell "C:\\Program Files\\git\\bin\\bash.exe"
 
 ## Deployment
 
+- Run the server with Node.js 22.12 or newer.
+
 - Set the environment variables
 
 - Install dependencies: `pnpm install --frozen-lockfile`

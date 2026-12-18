@@ -8,6 +8,25 @@ export default defineConfig(() => {
   return {
     plugins: [
       react(),
+      {
+        name: 'production-content-security-policy',
+        apply: 'build',
+        // The frontend is deployed as static files. Apply the policy even when
+        // the static host has no custom headers, while keeping Vite HMR working.
+        transformIndexHtml: () => [{
+          tag: 'meta',
+          attrs: {
+            'http-equiv': 'Content-Security-Policy',
+            content: [
+              "script-src 'self' https://www.googletagmanager.com/gtag/js",
+              "worker-src 'self' blob:",
+              "object-src 'none'",
+              "base-uri 'self'",
+            ].join('; '),
+          },
+          injectTo: 'head-prepend',
+        }],
+      },
     ],
     optimizeDeps: {
       include: ['@labrute/prisma'],
