@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [2.103.1](https://github.com/Zenoo/labrute/compare/labrute-v2.103.0...labrute-v2.103.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* Sanitize forum content ([f5441a2](https://github.com/Zenoo/labrute/commit/f5441a292f3054324b9458ba751ec6b2aee1a1b1))
+* Use hashed cookie as session ([317da15](https://github.com/Zenoo/labrute/commit/317da15b3b3fd547e5268f452713268a9925ccd1))
+
 ## [2.103.0](https://github.com/Zenoo/labrute/compare/labrute-v2.102.2...labrute-v2.103.0) (2026-12-16)
 
 
