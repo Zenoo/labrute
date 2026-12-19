@@ -30,7 +30,7 @@ import { useAuth } from '../hooks/useAuth';
 import { useBrute } from '../hooks/useBrute';
 import { dark } from '../theme/dark';
 import { getGameColorStyles } from '../theme/gameColors';
-import { Fetch } from '../utils/Fetch';
+import { apiOrigin, Fetch } from '../utils/Fetch';
 import { useFingerprint } from '../hooks/useFingerprint';
 import { useServer } from '../hooks/useServer';
 import { catchError } from '../utils/catchError';
@@ -508,7 +508,7 @@ export const Main = () => {
                       variant="outlined"
                       {...(notification.link === '/api/eternaltwin/messages'
                         ? {
-                          href: notification.link,
+                          href: `${apiOrigin}${notification.link}`,
                           target: '_blank',
                           rel: 'noopener noreferrer',
                         }

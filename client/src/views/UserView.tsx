@@ -226,7 +226,7 @@ export const UserView = () => {
                     px: 0.25,
                   }}
                   >
-                    {user.achievements.map((achievement) => (
+                    {user.achievements.filter(({ count }) => count > 0).map((achievement) => (
                       <AchievementTooltip key={achievement.name} achievement={achievement}>
                         <Box
                           sx={{

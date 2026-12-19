@@ -25,7 +25,7 @@ export type ErrorType = {
 let csrfFetchPromise: Promise<string> | null = null;
 
 // Language sites share the production API. Local and standalone builds use their own /api.
-const apiOrigin = typeof window !== 'undefined' && sharedWebOrigins.includes(window.location.origin)
+export const apiOrigin = typeof window !== 'undefined' && sharedWebOrigins.includes(window.location.origin)
   ? sharedApiOrigin : '';
 
 export const fetchCsrfToken = async () => {
