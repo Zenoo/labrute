@@ -2,6 +2,46 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [2.104.0](https://github.com/Zenoo/labrute/compare/labrute-v2.103.1...labrute-v2.104.0) (2026-12-19)
+
+
+### Features
+
+* Store achievement titles + send them to ET ([e751b54](https://github.com/Zenoo/labrute/commit/e751b548426c00aef44f618433f258d4bb7c8ff5))
+
+
+### Bug Fixes
+
+* accept clan join request in transaction ([95522f5](https://github.com/Zenoo/labrute/commit/95522f54b9fd7de80eca89a412f5b74e5eef5a02))
+* Add clan/author check to updateThread ([9e20512](https://github.com/Zenoo/labrute/commit/9e20512b881ec42f4acd5128e6af45a57073fa73))
+* Add user creation log ([4a7ea81](https://github.com/Zenoo/labrute/commit/4a7ea817d691441db22b570198ceccb1c921c341))
+* brute slots + unique name improvements ([287e080](https://github.com/Zenoo/labrute/commit/287e080e426083bf6a2f685e44f0f2c0a254d937))
+* Check achievements UUIDs ([c5b7b48](https://github.com/Zenoo/labrute/commit/c5b7b481993466f7e9c798be7b5e21d3b061813a))
+* Check clanwar uuids ([648b0f8](https://github.com/Zenoo/labrute/commit/648b0f831a6f4439b5eee39dc1dce466d37c5045))
+* Check for clan deletion before accepting a war ([1474723](https://github.com/Zenoo/labrute/commit/1474723c37b25947b2880585421158929c09990e))
+* Check mismatch between clanrole clan and current brute clan ([74929de](https://github.com/Zenoo/labrute/commit/74929dec483c77a864f6ccee3f24c8672fb0a380))
+* Check role clan on update/delete ([fdebb4d](https://github.com/Zenoo/labrute/commit/fdebb4d728deae5d34eec3f05b3ddb65f89f6984))
+* Clanwar deletion on acceptance after deleted clan ([407b638](https://github.com/Zenoo/labrute/commit/407b638661acfec511d9cf2652171c80a149afc0))
+* Clear old brute roles on clan admission ([372ccf3](https://github.com/Zenoo/labrute/commit/372ccf3362f89b50992fc841f961284064fdcb91))
+* Dojo temple 4 asset ([76c3496](https://github.com/Zenoo/labrute/commit/76c349667b46fd17d215da8e0cb5fd2c7d84ce45))
+* Handle etwin activity endpoint errors ([b858025](https://github.com/Zenoo/labrute/commit/b858025f668c869811df60bea0841657cb3c9cfb))
+* Improve API error display ([cdca826](https://github.com/Zenoo/labrute/commit/cdca826e362d886426410c6586d7930c6d1d4453))
+* Missing staged changes ([ff8de63](https://github.com/Zenoo/labrute/commit/ff8de638d62c6d8f852acf506ea8c6a4d6ea1561))
+* Persist fight result in transaction ([5d3d70d](https://github.com/Zenoo/labrute/commit/5d3d70d17104204665479fd3558de353798a39ec))
+* Prevent concurrent arena + boss fights ([6fd1217](https://github.com/Zenoo/labrute/commit/6fd121775ed3e263fb2ad6303ae20201024ec51d))
+* Propagate atomic updates ([c6e7376](https://github.com/Zenoo/labrute/commit/c6e7376ab96682a4d51281fd4d4786623ece6895))
+* Remove clanRole when removing a brute from a clan ([bc115b4](https://github.com/Zenoo/labrute/commit/bc115b4fb070f208d2eaf2fcaf7255beabaea027))
+* Restrict fields sent to the authed user ([53c7326](https://github.com/Zenoo/labrute/commit/53c7326fdce4c6ede166eba71c6226795caa2f75))
+* Restrict report cancel route to moderators & up ([0deac8f](https://github.com/Zenoo/labrute/commit/0deac8f9c4030ea3663e6256bc4b504aa86982e3))
+* Rework lock middleware to use the whole route as a weakmap key ([5d7b309](https://github.com/Zenoo/labrute/commit/5d7b3097a1f67afcf224d53a0e18f1c7f268cbc2))
+* sacrifice brute in transaction ([f68693d](https://github.com/Zenoo/labrute/commit/f68693dc966607561ecadcdcc1d78c3f5ec41485))
+* Safeguard against clan role permission shenanigans ([a873d18](https://github.com/Zenoo/labrute/commit/a873d18065854ba0097314a9b1ceb6fba0664d1d))
+* Sanitize clan war fighters selection ([fa70a85](https://github.com/Zenoo/labrute/commit/fa70a852ba4f150cada1c8b5b9a056bf8174990c))
+* Sanitize clanwar inputs ([ba520d3](https://github.com/Zenoo/labrute/commit/ba520d30957584286b8939ddc7c15da55e206d8b))
+* Sanitize stats input + optimize achievement query ([12bebbc](https://github.com/Zenoo/labrute/commit/12bebbc8c28094f07c9261e40b3f424ca8f85638))
+* Use lock util for atomicity ([5768d5d](https://github.com/Zenoo/labrute/commit/5768d5d330049a54810cc7f658b1ecc0c72fddd1))
+* Use oauth state instead of discarding it ([ebb4cd3](https://github.com/Zenoo/labrute/commit/ebb4cd3845e62390bb029aaa7aa0f40c459d16ed))
+
 ## [2.103.1](https://github.com/Zenoo/labrute/compare/labrute-v2.103.0...labrute-v2.103.1) (2026-12-18)
 
 
