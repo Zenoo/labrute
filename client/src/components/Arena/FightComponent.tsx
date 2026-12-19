@@ -747,7 +747,8 @@ export const FightComponent = ({
                     left: 10,
                     width: 'calc(100% - 20px)',
                     height: 3,
-                    py: '6px',
+                    // Keep the rail aligned when MUI increases padding for touch screens.
+                    '&&': { py: '6px' },
                     zIndex: 502,
                     '& .MuiSlider-thumb': {
                       width: 8,
