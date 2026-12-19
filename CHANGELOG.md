@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [2.104.2](https://github.com/Zenoo/labrute/compare/labrute-v2.104.1...labrute-v2.104.2) (2026-12-19)
+
+
+### Bug Fixes
+
+* ET activity sync timeout error ([c3945da](https://github.com/Zenoo/labrute/commit/c3945da5b5d932421f4ae98a2fd370eae6295de4))
+
 ## [2.104.1](https://github.com/Zenoo/labrute/compare/labrute-v2.104.0...labrute-v2.104.1) (2026-12-19)
 
 
