@@ -516,7 +516,11 @@ export type DestinyBranch = Omit<DestinyChoice, 'path'> & {
 export type UserWithBrutes = User & {
   brutes: Brute[];
 };
-export type UserWithBrutesBodyColor = User & {
+export type AuthenticatedUser = Pick<User,
+  'id' | 'name' | 'lang' | 'admin' | 'moderator' | 'bruteLimit' | 'gold' | 'fightSpeed'
+  | 'backgroundMusic' | 'dinorpgDone' | 'displayVersusPage' | 'alwaysDisplayScrubber'
+  | 'displayOpponentDetails' | 'transferedBrutesCount' | 'termsAccepted'
+> & {
   brutes: Brute[];
   notifications: Notification[];
   following: Pick<Brute, 'id'>[];
@@ -716,7 +720,7 @@ export type UsersAuthenticateRequest = {
   eventId: string;
 };
 export type UsersAuthenticateResponse = {
-  user?: UserWithBrutesBodyColor,
+  user?: AuthenticatedUser,
   modifiers: Modifiers,
   currentEvent: Event | null,
   version: string,

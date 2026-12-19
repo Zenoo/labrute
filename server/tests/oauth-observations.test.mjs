@@ -184,6 +184,7 @@ const run = async ({
         }
 
         writes.push('create');
+        assert.deepEqual(data.fingerprints, [fingerprint]);
 
         return {
           ...user,
@@ -417,7 +418,7 @@ test('first-time OAuth stores the fingerprint in account creation without a sepa
   assert.equal(result.securityReads, 1);
   assert.equal(result.accountReads, 0);
   assert.deepEqual(result.writes, ['create']);
-  assert.deepEqual(result.res.body.user.fingerprints, [fingerprint]);
+  assert.equal(Object.hasOwn(result.res.body.user, 'fingerprints'), false);
   const logs = info.mock.calls.slice(previousLogs);
 
   assert.deepEqual(logs.map(({ arguments: args }) => args), [[accountCreatedLog]]);
@@ -584,7 +585,7 @@ integration('real OAuth creates a first-time account, grants five favorites once
 
   assert.equal(first.res.body.user.id, id);
   assert.ok(!Object.keys(first.res.body.user).some((key) => key.startsWith('session')));
-  assert.deepEqual(first.res.body.user.fingerprints, [fingerprint]);
+  assert.equal(Object.hasOwn(first.res.body.user, 'fingerprints'), false);
   assert.deepEqual(tracked.operations.slice(0, 3), ['restriction-read', 'update', 'create']);
   assert.ok(!tracked.operations.includes('account-read'));
   assert.equal(tracked.operations.filter((op) => op === 'identifier-write').length, 1,
@@ -608,6 +609,92 @@ integration('real OAuth creates a first-time account, grants five favorites once
   });
   assert.equal(existingUpdate.queries, databaseQueries - start,
     'the conditional guard must not add round trips to the existing-account update');
+});
+
+integration('OAuth and session restoration return the same allowlisted player data', async () => {
+  await reset();
+
+  const followed = await database.brute.create({
+    data: {
+      name: 'Followed',
+      gender: 'male',
+    },
+  });
+
+  await database.user.create({
+    data: {
+      id,
+      name: 'Test',
+      gold: 42,
+      moderator: true,
+      ips: ['192.0.2.1'],
+      browserIds: [browserId],
+      fingerprints: [fingerprint],
+      banAppealCode: randomUUID(),
+      brutes: {
+        create: [
+          {
+            name: 'First',
+            gender: 'male',
+            createdAt: new Date('2025-01-01'),
+          },
+          {
+            name: 'Favorite',
+            gender: 'male',
+            favorite: true,
+            createdAt: new Date('2025-01-02'),
+          },
+          {
+            name: 'Deleted',
+            gender: 'male',
+            deletedAt: new Date(),
+          },
+        ],
+      },
+      following: { connect: { id: followed.id } },
+      notifications: {
+        create: [
+          { message: 'Unread' },
+          {
+            message: 'Read',
+            read: true,
+          },
+        ],
+      },
+    },
+  });
+
+  const login = await run({ database });
+  const { name: cookieName, value: cookie } = login.res.sessionCookie;
+  const restored = response();
+
+  await Users.authenticate(database)({
+    body: { eventId: issueFingerprintEvent(fingerprint, browserId, 'full-payload') },
+    cookies: { [cookieName]: cookie },
+    signedCookies: { browserId },
+    security: {
+      fingerprint,
+      browserId,
+      validHeaders: true,
+    },
+    headers: {},
+    socket: { remoteAddress: '192.0.2.1' },
+  }, restored);
+
+  assert.deepEqual(restored.body, login.res.body);
+  const { user } = restored.body;
+
+  assert.deepEqual(Object.keys(user).sort(), [
+    'id', 'name', 'lang', 'admin', 'moderator', 'bruteLimit', 'gold', 'fightSpeed',
+    'backgroundMusic', 'dinorpgDone', 'displayVersusPage', 'alwaysDisplayScrubber',
+    'displayOpponentDetails', 'transferedBrutesCount', 'termsAccepted',
+    'brutes', 'following', 'notifications',
+  ].sort());
+  assert.equal(user.gold, 42);
+  assert.equal(user.moderator, true);
+  assert.deepEqual(user.brutes.map(({ name }) => name), ['Favorite', 'First']);
+  assert.deepEqual(user.following, [{ id: followed.id }]);
+  assert.deepEqual(user.notifications.map(({ message }) => message), ['Unread']);
 });
 
 integration('OAuth sessions rotate, expire in the database and are revoked on logout', async () => {

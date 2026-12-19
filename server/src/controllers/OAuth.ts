@@ -10,7 +10,6 @@ import {
   LimitError,
   OAuthTokenRequest,
   UsersAuthenticateResponse,
-  UserWithBrutesBodyColor,
   Version,
 } from '@labrute/core';
 import {
@@ -36,6 +35,7 @@ import { recordAccountObservation } from '../utils/accountObservations.js';
 import { getClientIp } from '../utils/clientIp.js';
 import { bannedAccountMessage } from '../utils/user/bannedAccountMessage.js';
 import { issueSession } from '../utils/session.js';
+import { authenticatedUserSelect, toAuthenticatedUser } from '../utils/user/authenticatedUser.js';
 
 const oauthBrowserCookie = '__Host-labrute-oauth';
 const oauthStateLifetime = 15 * 60 * 1000;
@@ -197,21 +197,14 @@ export class OAuth {
       const { id } = etwinUser;
       const name = etwinUser.displayName.current.value;
 
-      const include: Prisma.UserInclude = {
-        brutes: {
-          where: { deletedAt: null },
-          orderBy: [
-            { favorite: 'desc' },
-            { createdAt: 'asc' },
-          ],
-        },
-        following: {
-          select: { id: true },
-        },
-        notifications: {
-          where: { read: false },
-        },
-      };
+      const select = {
+        ...authenticatedUserSelect,
+        fingerprints: true,
+        bannedAt: true,
+        banReason: true,
+        banAppealCode: true,
+        appealReference: true,
+      } satisfies Prisma.UserSelect;
 
       const updateUser = () => traced('oauth.token.updateUser', () => this.#prisma.user.update({
         where: {
@@ -219,10 +212,10 @@ export class OAuth {
           bannedAt: null,
         },
         data: { name },
-        include,
+        select,
       }));
 
-      let user: UserWithBrutesBodyColor;
+      let user: Awaited<ReturnType<typeof updateUser>>;
 
       try {
         user = await updateUser();
@@ -245,7 +238,7 @@ export class OAuth {
                 },
               },
             },
-            include,
+            select,
           })));
 
           const account = JSON.stringify({
@@ -276,7 +269,6 @@ export class OAuth {
 
       if (!user.fingerprints.includes(fingerprint)) {
         await registerFingerprintIdentity(this.#prisma, user.id, fingerprint);
-        user.fingerprints.push(fingerprint);
       }
 
       await recordAccountObservation(this.#prisma, user.id, req);
@@ -293,7 +285,7 @@ export class OAuth {
       });
 
       res.send({
-        user,
+        user: toAuthenticatedUser(user),
         modifiers,
         currentEvent,
         version: Version,

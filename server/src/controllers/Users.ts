@@ -57,6 +57,7 @@ import { recordAccountObservation } from '../utils/accountObservations.js';
 import { editSharedBrowserExemptions, setIdentifierRestriction } from '../utils/identifierSanctions.js';
 import { ilike } from '../utils/ilike.js';
 import { sendError } from '../utils/sendError.js';
+import { authenticatedUserSelect, toAuthenticatedUser } from '../utils/user/authenticatedUser.js';
 import { BadRequestError } from '../utils/requestValidation.js';
 import { ALL_TIME_STATS_DATE } from '../utils/stats/computeDailyStats.js';
 import { traced } from '../utils/trace.js';
@@ -246,7 +247,6 @@ export const Users = {
 
         if (!authResult.fingerprints.includes(fingerprint)) {
           await registerFingerprintIdentity(prisma, authResult.id, fingerprint);
-          authResult.fingerprints.push(fingerprint);
         }
 
         await recordAccountObservation(prisma, authResult.id, req);
@@ -264,23 +264,7 @@ export const Users = {
 
       const user = await traced('users.authenticate.getUser', () => prisma.user.findFirst({
         where: { id: authResult.id },
-        include: {
-          brutes: {
-            where: {
-              deletedAt: null,
-            },
-            orderBy: [
-              { favorite: 'desc' },
-              { createdAt: 'asc' },
-            ],
-          },
-          following: {
-            select: { id: true },
-          },
-          notifications: {
-            where: { read: false },
-          },
-        },
+        select: authenticatedUserSelect,
       }));
 
       if (!user) {
@@ -288,7 +272,7 @@ export const Users = {
       }
 
       res.send({
-        user,
+        user: toAuthenticatedUser(user),
         modifiers: await ServerState.getModifiers(prisma),
         currentEvent: await ServerState.getCurrentEvent(prisma),
         version: Version,

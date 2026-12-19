@@ -1,6 +1,6 @@
 import {
-  CalculatedBrute, getCalculatedBrute, Modifiers,
-  refreshChaosSeeds, UserWithBrutesBodyColor, Version,
+  AuthenticatedUser, CalculatedBrute, getCalculatedBrute, Modifiers,
+  refreshChaosSeeds, Version,
 } from '@labrute/core';
 import { Event } from '@labrute/prisma';
 import React, {
@@ -14,7 +14,7 @@ import { setFingerprint } from '../utils/fingerprint';
 import { useServer } from './useServer';
 import { isError } from '../utils/catchError';
 
-export type LoggedInUser = Omit<UserWithBrutesBodyColor, 'brutes'> & {
+export type LoggedInUser = Omit<AuthenticatedUser, 'brutes'> & {
   brutes: CalculatedBrute[];
 };
 

@@ -537,6 +537,9 @@ test('valid reauthentication can register a new fingerprint after event verifica
     },
   }), res);
   assert.equal(res.body.user.id, userId);
+  assert.ok(['fingerprints', 'browserIds', 'ips', 'bannedAt'].every(
+    (field) => !Object.hasOwn(res.body.user, field),
+  ));
   assert.equal(prisma.observations.length, 1);
   assert.deepEqual(prisma.writes, [
     { browserIds: { push: browserId } }, { ips: { push: '192.0.2.1' } },
