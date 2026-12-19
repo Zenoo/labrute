@@ -3,6 +3,7 @@ import { UserStoreEventKind } from '@eternaltwin/core/user/user-store-event-kind
 import { BanReason } from '@labrute/core';
 import type { PrismaClient } from '@labrute/prisma';
 import urlJoin from 'url-join';
+import { revokeAccountSession } from '../session.js';
 import { lockAccountSanction } from './accountSanctionLock.js';
 import { banUserInTransaction } from './banUser.js';
 import { unbanUserInTransaction } from './unbanUser.js';
@@ -87,9 +88,57 @@ export const syncEternaltwinUser = async (
       return;
     }
 
+    if (event.event === UserStoreEventKind.MessageReceived) {
+      await tx.notification.createMany({
+        data: {
+          id: event.id,
+          userId: id,
+          message: 'eternaltwinMessage',
+          link: '/api/eternaltwin/messages',
+          date: event.time,
+        },
+        skipDuplicates: true,
+      });
+
+      return;
+    }
+
+    if (event.event === UserStoreEventKind.UserAccessRevoked) {
+      const recorded = await tx.securityAction.createMany({
+        data: {
+          id: event.id,
+          subjectType: 'eternaltwinAccess',
+          subjectId: id,
+          userId: id,
+          action: 'revoked',
+          reason: 'Eternaltwin access revoked',
+          createdAt: event.time,
+        },
+        skipDuplicates: true,
+      });
+
+      if (recorded.count) {
+        await revokeAccountSession(tx, id);
+      }
+
+      return;
+    }
+
+    // Ban and account lifecycle events are independent, and can arrive out of order.
+    const sanction = event.event === UserStoreEventKind.UserBanned
+      || event.event === UserStoreEventKind.UserUnbanned;
+
+    if (!sanction && event.event !== UserStoreEventKind.UserDisabled
+      && event.event !== UserStoreEventKind.UserDeleted
+      && event.event !== UserStoreEventKind.UserEnabled) {
+      return;
+    }
+
+    const subjectType = sanction ? 'eternaltwinBan' : 'eternaltwin';
+
     const latest = await tx.securityAction.findFirst({
       where: {
-        subjectType: 'eternaltwin',
+        subjectType,
         subjectId: id,
       },
       orderBy: { createdAt: 'desc' },
@@ -103,17 +152,28 @@ export const syncEternaltwinUser = async (
       return;
     }
 
-    const shouldDisable = event.event === UserStoreEventKind.UserDisabled;
+    const shouldDisable = event.event === UserStoreEventKind.UserDisabled
+      || event.event === UserStoreEventKind.UserDeleted
+      || event.event === UserStoreEventKind.UserBanned;
+
+    let disabled = shouldDisable;
+
+    // IDs have random bits within a millisecond, so distinct events at the same time are unordered.
+    if (!sanction && latest?.createdAt.getTime() === event.time.getTime()) {
+      const { disabledAt } = await readEternaltwinUser(baseUrl, id);
+
+      disabled = Boolean(disabledAt);
+    }
 
     // Keep the last event even when the account needs no write, including enable before disable.
     // Use a separate subject type so markers do not count as moderation actions.
     const recorded = await tx.securityAction.createMany({
       data: {
         id: event.id,
-        subjectType: 'eternaltwin',
+        subjectType,
         subjectId: id,
         userId: id,
-        action: shouldDisable ? 'disabled' : 'enabled',
+        action: disabled ? 'disabled' : 'enabled',
         reason: 'Eternaltwin account status event',
         createdAt: event.time,
       },
@@ -124,13 +184,19 @@ export const syncEternaltwinUser = async (
       return;
     }
 
-    let disabled = shouldDisable;
+    if (!disabled && user.bannedAt) {
+      const other = await tx.securityAction.findFirst({
+        where: {
+          subjectType: sanction ? 'eternaltwin' : 'eternaltwinBan',
+          subjectId: id,
+        },
+        orderBy: { createdAt: 'desc' },
+        select: { action: true },
+      });
 
-    // IDs have random bits within a millisecond, so distinct events at the same time are unordered.
-    if (latest?.createdAt.getTime() === event.time.getTime()) {
-      const { disabledAt } = await readEternaltwinUser(baseUrl, id);
-
-      disabled = Boolean(disabledAt);
+      if (other?.action === 'disabled') {
+        return;
+      }
     }
 
     if (disabled === Boolean(user.bannedAt)) {
@@ -138,6 +204,7 @@ export const syncEternaltwinUser = async (
     }
 
     if (disabled) {
+      await revokeAccountSession(tx, id);
       await banUserInTransaction(
         tx, id, BanReason.ETERNALTWIN_DISABLED, undefined, 'Eternaltwin account disabled',
       );

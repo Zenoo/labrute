@@ -15,4 +15,5 @@ enabled = false
 [seed.app.brute_dev]
 # Fresh databases need the webhook channel and OAuth client to share an ID.
 id = "cc6b641b-bf32-4bdc-8d76-5abc2371591e"
+event_stream_topics = ["UserUpdated", "UserDisabled", "UserEnabled", "UserDeleted", "UserAccessRevoked", "UserBanned", "UserUnbanned", "MessageReceived"]
 event_stream_uri = "http://localhost:9000/api/eternaltwin/events"

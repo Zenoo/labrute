@@ -21,7 +21,7 @@ mock.module('../lib/context.js', {
 const { Achievements } = await import('../lib/controllers/Achievements.js');
 const { Users } = await import('../lib/controllers/Users.js');
 
-const request = async (handler, body) => {
+const request = async (handler, body, params = {}) => {
   const res = {
     code: 200,
     status(code) {
@@ -34,7 +34,10 @@ const request = async (handler, body) => {
     },
   };
 
-  await handler({ body }, res);
+  await handler({
+    body,
+    params,
+  }, res);
 
   return res;
 };
@@ -221,27 +224,65 @@ test('all-time stats select a 365-day window and the canonical rollup', async ()
   assert.equal(res.data.current.granularity, 'allTime');
 });
 
-test('public achievements aggregate one account and preserve maximum and cumulative counts', async () => {
+test('brute achievements use live counts and retain titles after losing the counter', async () => {
   const db = {
-    achievement: {
-      groupBy: async (args) => {
-        assert.deepEqual(args, {
-          by: ['name'],
-          where: { userId },
-          _sum: { count: true },
-          _max: { count: true },
-        });
+    brute: {
+      findFirst: async () => ({
+        achievements: [{
+          name: 'wins',
+          count: 260,
+        }, {
+          name: 'maxDamage',
+          count: 20,
+        }],
+        titles: [{
+          name: 'wins',
+          tier: 1,
+        }, {
+          name: 'defeats',
+          tier: 2,
+        }],
+      }),
+    },
+  };
+
+  const res = await request(Achievements.getForBrute(db), {}, { name: 'Brute' });
+
+  assert.deepEqual(res.data, [
+    {
+      name: 'wins',
+      count: 260,
+      tier: 1,
+    },
+    {
+      name: 'maxDamage',
+      count: 20,
+      tier: 0,
+    },
+    {
+      name: 'defeats',
+      count: 0,
+      tier: 2,
+    },
+  ]);
+});
+
+test('public achievements expose the stored tier even after the total decreases', async () => {
+  const db = {
+    titleProgress: {
+      findMany: async ({ where }) => {
+        assert.equal(where.userId, userId);
 
         return [
           {
             name: 'maxDamage',
-            _sum: { count: 15 },
-            _max: { count: 8 },
+            total: 8,
+            tier: 0,
           },
           {
             name: 'wins',
-            _sum: { count: 23 },
-            _max: { count: 12 },
+            total: 23,
+            tier: 2,
           },
         ];
       },
@@ -259,10 +300,12 @@ test('public achievements aggregate one account and preserve maximum and cumulat
     {
       name: 'wins',
       count: 23,
+      tier: 2,
     },
     {
       name: 'maxDamage',
       count: 8,
+      tier: 0,
     },
   ]);
 });

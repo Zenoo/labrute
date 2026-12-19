@@ -7,13 +7,48 @@ import {
   isUuid,
   MissingElementError, RaretyOrder,
 } from '@labrute/core';
-import { AchievementName, PrismaClient } from '@labrute/prisma';
+import {
+  AchievementName, PrismaClient,
+} from '@labrute/prisma';
 import type { Request, Response } from 'express';
 import dayjs from 'dayjs';
 import { sendError } from '../utils/sendError.js';
 import { traced } from '../utils/trace.js';
 import { translate } from '../utils/translate.js';
 import { LOGGER } from '../context.js';
+
+const compareAchievements = (
+  a: AchievementsGetResponse[number],
+  b: AchievementsGetResponse[number],
+) => (
+  RaretyOrder.indexOf(AchievementData[b.name].rarety)
+  - RaretyOrder.indexOf(AchievementData[a.name].rarety) || b.count - a.count
+);
+
+export const readTitleProgress = async (
+  prisma: PrismaClient,
+  { userId }: { userId: string },
+) => {
+  const rows = await prisma.titleProgress.findMany({
+    where: {
+      userId,
+      OR: [{ total: { gt: 0 } }, { tier: { gt: 0 } }],
+    },
+    select: {
+      name: true,
+      total: true,
+      tier: true,
+    },
+  });
+
+  return rows.map(({
+    name, total, tier,
+  }) => ({
+    name,
+    count: total,
+    tier,
+  })).sort(compareAchievements);
+};
 
 // In-memory cache for achievement rankings (calculated daily)
 let cachedRankingsByBrute: AchievementGetRankingsResponse | null = null;
@@ -198,46 +233,7 @@ export const Achievements = {
         throw new ExpectedError(translate('invalidParameters'));
       }
 
-      // Aggregate per achievement in the database regardless of how many brutes the user had.
-      const achievements = await traced('achievements.getForUser.getAchievements', () => (
-        prisma.achievement.groupBy({
-          by: ['name'],
-          where: { userId },
-          _sum: { count: true },
-          _max: { count: true },
-        })
-      ));
-
-      const mergedAchievements = achievements.map(({
-        name, _sum, _max,
-      }) => ({
-        name,
-        count: (AchievementData[name].max ? _max.count : _sum.count) ?? 0,
-      }));
-
-      // Order by rarety then count
-      mergedAchievements.sort((a, b) => {
-        const aRarety = RaretyOrder.indexOf(AchievementData[a.name].rarety);
-        const bRarety = RaretyOrder.indexOf(AchievementData[b.name].rarety);
-
-        if (aRarety < bRarety) {
-          return 1;
-        }
-
-        if (aRarety > bRarety) {
-          return -1;
-        }
-
-        if (a.count > b.count) {
-          return -1;
-        }
-
-        if (a.count < b.count) {
-          return 1;
-        }
-
-        return 0;
-      });
+      const mergedAchievements = await readTitleProgress(prisma, { userId });
 
       res.status(200).send(mergedAchievements);
     } catch (error) {
@@ -253,43 +249,45 @@ export const Achievements = {
         throw new MissingElementError('Missing brute name');
       }
 
-      // Get achievements
-      const achievements = await traced('achievements.getForBrute.getAchievements', () => prisma.achievement.findMany({
+      const brute = await prisma.brute.findFirst({
         where: {
-          brute: {
-            deletedAt: null,
-            nameLower: req.params.name?.toLowerCase(),
-          },
+          deletedAt: null,
+          nameLower: req.params.name.toLowerCase(),
         },
         select: {
-          name: true,
-          count: true,
+          achievements: {
+            select: {
+              name: true,
+              count: true,
+            },
+          },
+          titles: {
+            select: {
+              name: true,
+              tier: true,
+            },
+          },
         },
-      }));
-
-      // Order by rarety then count
-      achievements.sort((a, b) => {
-        const aRarety = RaretyOrder.indexOf(AchievementData[a.name].rarety);
-        const bRarety = RaretyOrder.indexOf(AchievementData[b.name].rarety);
-
-        if (aRarety < bRarety) {
-          return 1;
-        }
-
-        if (aRarety > bRarety) {
-          return -1;
-        }
-
-        if (a.count > b.count) {
-          return -1;
-        }
-
-        if (a.count < b.count) {
-          return 1;
-        }
-
-        return 0;
       });
+
+      // Titles survive deletion of the underlying achievement.
+      const progress = new Map((brute?.achievements ?? []).map(({ name, count }) => [
+        name, {
+          name,
+          count,
+          tier: 0,
+        },
+      ]));
+
+      for (const { name, tier } of brute?.titles ?? []) {
+        progress.set(name, {
+          name,
+          tier,
+          count: progress.get(name)?.count ?? 0,
+        });
+      }
+
+      const achievements = Array.from(progress.values()).sort(compareAchievements);
 
       res.status(200).send(achievements);
     } catch (error) {

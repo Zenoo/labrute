@@ -85,7 +85,7 @@ export const AchievementsView = () => {
                 px: 0.25,
               }}
               >
-                {achievements.map((achievement) => (
+                {achievements.filter(({ count }) => count > 0).map((achievement) => (
                   <AchievementTooltip key={achievement.name} achievement={achievement}>
                     <Box
                       sx={{
@@ -136,7 +136,7 @@ export const AchievementsView = () => {
               >
                 {achievements.map((achievement) => {
                   const availableTitles = TitleRequirements[achievement.name]
-                    .filter((title) => title <= achievement.count);
+                    .slice(0, achievement.tier);
 
                   if (availableTitles.length === 0) {
                     return null;

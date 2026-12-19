@@ -62,7 +62,9 @@ export const updateAchievements = async (
           GREATEST("Achievement".count, excluded.count)
         ELSE
           "Achievement".count + excluded.count
-        END;
+        END
+        WHERE excluded.name <> ${AchievementName.maxDamage}::"AchievementName"
+          OR excluded.count > "Achievement".count;
       `);
     }
   } catch (error) {

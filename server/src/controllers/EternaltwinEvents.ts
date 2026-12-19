@@ -17,6 +17,10 @@ export const initEternaltwinEvents = (
   const credentials = Buffer.from(`eternaltwin.${channel}:${secret}`).toString('base64');
   const expected = createHash('sha256').update(credentials).digest();
 
+  app.get('/api/eternaltwin/messages', (_req, res) => {
+    res.redirect(new URL('/messages', config.eternaltwin.url).href);
+  });
+
   app.post('/api/eternaltwin/events', (req, res, next) => {
     const authorization = /^Basic (\S+)$/i.exec(req.get('authorization') ?? '');
     const received = createHash('sha256').update(authorization?.[1] ?? '').digest();

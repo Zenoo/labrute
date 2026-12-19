@@ -304,7 +304,43 @@ test('Eternaltwin bans delete brutes and re-enabling restores them with the regu
   });
   const baseUrl = await listen(t, app);
 
+  const message = {
+    ...event,
+    event: 'MessageReceived',
+    id: randomUUID(),
+  };
+
+  assert.equal(await postEvent(baseUrl, message), 204);
+  assert.equal(await postEvent(baseUrl, message), 204);
+  assert.equal(await prisma.notification.count({
+    where: {
+      userId,
+      message: 'eternaltwinMessage',
+    },
+  }), 1);
+
+  const revoke = {
+    ...event,
+    event: 'UserAccessRevoked',
+    id: randomUUID(),
+  };
+
+  const setSession = () => prisma.$executeRaw`UPDATE "User" SET "sessionTokenHash" = decode('ff', 'hex') WHERE id = ${userId}::uuid`;
+  const hasSession = async () => (await prisma.$queryRaw`SELECT "sessionTokenHash" IS NOT NULL AS active FROM "User" WHERE id = ${userId}::uuid`)[0].active;
+
+  await setSession();
+  assert.equal(await postEvent(baseUrl, revoke), 204);
+  assert.equal(await hasSession(), false);
+  await setSession();
+  assert.equal(await postEvent(baseUrl, revoke), 204);
+  assert.equal(await hasSession(), true);
+
   assert.equal(await postEvent(baseUrl, event), 204);
+  assert.equal(await postEvent(baseUrl, {
+    ...event,
+    event: 'UserBanned',
+    id: randomUUID(),
+  }), 204);
   const deleted = await readBrute();
 
   assert.ok(deleted.deletedAt);
@@ -328,6 +364,13 @@ test('Eternaltwin bans delete brutes and re-enabling restores them with the regu
     event: 'UserEnabled',
     id: randomUUID(),
     time: '2026-10-19T14:04:12.481Z',
+  }), 204);
+  assert.ok((await readBrute()).deletedAt);
+  assert.equal(await postEvent(baseUrl, {
+    ...event,
+    event: 'UserUnbanned',
+    id: randomUUID(),
+    time: '2026-10-19T14:05:12.481Z',
   }), 204);
   const restored = await readBrute();
 

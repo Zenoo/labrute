@@ -918,7 +918,7 @@ export type UserGetProfileResponse = Pick<User, 'id' | 'name' | 'gold' | 'lang' 
     'pets' |
     'eventId'
   >[],
-  achievements: Pick<Achievement, 'name' | 'count'>[],
+  achievements: AchievementsGetResponse,
   favoriteFights: (Pick<Fight, 'id' | 'date' | 'fighters'> & {
     brute1: Pick<Brute, 'id' | 'name'> | null,
     brute2: Pick<Brute, 'id' | 'name'> | null,
@@ -1029,6 +1029,7 @@ export type AchievementGetRankingsResponse = {
 }[];
 
 export type AchievementsGetResponse = {
+  tier: number,
   name: AchievementName,
   count: number,
 }[];

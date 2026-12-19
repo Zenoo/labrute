@@ -1,3 +1,4 @@
+import { readTitleProgress } from './Achievements.js';
 import {
   AchievementData, BanBrowserRequest, BanFingerprintRequest, BanReason,
   CalculatedLevelUpStats, EditSharedBrowserRequest, ExpectedError,
@@ -11,7 +12,6 @@ import {
   MissingElementError,
   Modifiers,
   NotFoundError,
-  RaretyOrder,
   UnbanBrowserRequest,
   UnbanFingerprintRequest,
   UserBannedListResponse,
@@ -515,12 +515,6 @@ export const Users = {
               { level: 'desc' },
             ],
           },
-          achievements: {
-            select: {
-              name: true,
-              count: true,
-            },
-          },
           favoriteFights: {
             select: {
               id: true,
@@ -547,50 +541,7 @@ export const Users = {
         throw new NotFoundError(translate('userNotFound'));
       }
 
-      // Merge achievements with same name
-      const mergedAchievements = user.achievements.reduce((acc, achievement) => {
-        const existingAchievement = acc.find((a) => a.name === achievement.name);
-
-        if (existingAchievement) {
-          // Display the highest count for some achievements
-          if (AchievementData[achievement.name].max) {
-            existingAchievement.count = Math.max(
-              existingAchievement.count,
-              achievement.count,
-            );
-          } else {
-            existingAchievement.count += achievement.count;
-          }
-        } else {
-          acc.push(achievement);
-        }
-
-        return acc;
-      }, [] as Pick<Achievement, 'count' | 'name'>[]);
-
-      // Order by rarety then count
-      mergedAchievements.sort((a, b) => {
-        const aRarety = RaretyOrder.indexOf(AchievementData[a.name].rarety);
-        const bRarety = RaretyOrder.indexOf(AchievementData[b.name].rarety);
-
-        if (aRarety < bRarety) {
-          return 1;
-        }
-
-        if (aRarety > bRarety) {
-          return -1;
-        }
-
-        if (a.count > b.count) {
-          return -1;
-        }
-
-        if (a.count < b.count) {
-          return 1;
-        }
-
-        return 0;
-      });
+      const mergedAchievements = await readTitleProgress(prisma, { userId: user.id });
 
       res.send({
         ...user,

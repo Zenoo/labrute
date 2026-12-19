@@ -367,14 +367,14 @@ importers:
   server:
     dependencies:
       '@eternaltwin/client-node':
-        specifier: 0.17.3
-        version: 0.17.3(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)
+        specifier: 0.17.7
+        version: 0.17.7(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)
       '@eternaltwin/core':
-        specifier: 0.17.3
-        version: 0.17.3
+        specifier: 0.17.7
+        version: 0.17.7
       '@eternaltwin/oauth-client-http':
-        specifier: 0.17.3
-        version: 0.17.3(supports-color@8.1.1)
+        specifier: 0.17.7
+        version: 0.17.7(supports-color@8.1.1)
       '@labrute/core':
         specifier: workspace:*
         version: link:../core
@@ -894,12 +894,12 @@ packages:
     engines: {node: '>=14.13.1'}
     hasBin: true
 
-  '@eternaltwin/client-node@0.17.3':
-    resolution: {integrity: sha512-rkKEnqAwsXbN5L7szj5AG0Ud8Yx4DE7pJcIMXu4gjib9mxbPklvTulqmOa4QO2CSH36Wtu2ZBT28G5x1NLmLog==}
+  '@eternaltwin/client-node@0.17.7':
+    resolution: {integrity: sha512-dYvFDrOua06tghcmw7kI0pJDDc4OwoYmTz1ZopCvXbtN3SmoI+8IoAdxbWXTIfidYucWtgd1NXr/Hf4oZtXD7A==}
     engines: {node: '>=14.13.1'}
 
-  '@eternaltwin/core@0.17.3':
-    resolution: {integrity: sha512-vzPvJDtw91AQOmcYXpIZPp6xay7RDay0S5nCxygNzTlVITaO7kLvcdw8bm3bUk9F69JQmd+d8xUDdgpFWfje2Q==}
+  '@eternaltwin/core@0.17.7':
+    resolution: {integrity: sha512-FsPi3vSCjARf+N0PuCdmL8ypMGaP1u4XiSMZuY0urKd+xiczCsP3AmDB3mubWj0xUDRheHNozLLek4tou0x8HA==}
     engines: {node: '>=14.13.1'}
 
   '@eternaltwin/exe-x86_64-apple-darwin@0.17.3':
@@ -929,8 +929,8 @@ packages:
   '@eternaltwin/exe@0.17.3':
     resolution: {integrity: sha512-1IRVPIZWZovls2vNJ5JEhRsS8Ft7d1ndvtyl4eJh1ugvB70Rr7g1LqQyzs8sdabxsUGptbNKair+FlOFtDDu/Q==}
 
-  '@eternaltwin/oauth-client-http@0.17.3':
-    resolution: {integrity: sha512-hip5afjJZDGWbxWO11KAzdDLJpDS/KPRvbAjV8qGu1mRxvQMlXampzrWnSlTjzZ2Y3YdBDZ4giG+sAlRneKyFA==}
+  '@eternaltwin/oauth-client-http@0.17.7':
+    resolution: {integrity: sha512-dQL8vXdmNgKY4KnGSLYfUrnz2Rpguzd9FBGk2+9N7WPAS8dNRYGbjAhT2Mci3ET4K3NuvI22HiLNulcvVTzNsA==}
     engines: {node: '>=14.13.1'}
 
   '@fingerprintjs/fingerprintjs@5.2.0':
@@ -5611,9 +5611,9 @@ snapshots:
       foreground-child: 3.3.1
       tslib: 2.8.1
 
-  '@eternaltwin/client-node@0.17.3(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)':
+  '@eternaltwin/client-node@0.17.7(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)':
     dependencies:
-      '@eternaltwin/core': 0.17.3
+      '@eternaltwin/core': 0.17.7
       '@types/jsonwebtoken': 9.0.10
       axios: 1.20.0(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)
       jsonwebtoken: 9.0.3
@@ -5626,7 +5626,7 @@ snapshots:
       - debug
       - supports-color
 
-  '@eternaltwin/core@0.17.3':
+  '@eternaltwin/core@0.17.7':
     dependencies:
       '@types/jsonwebtoken': 9.0.10
       jsonwebtoken: 9.0.3
@@ -5657,9 +5657,9 @@ snapshots:
       '@eternaltwin/exe-x86_64-unknown-linux-gnu': 0.17.3
       '@eternaltwin/exe-x86_64-unknown-linux-musl': 0.17.3
 
-  '@eternaltwin/oauth-client-http@0.17.3(supports-color@8.1.1)':
+  '@eternaltwin/oauth-client-http@0.17.7(supports-color@8.1.1)':
     dependencies:
-      '@eternaltwin/core': 0.17.3
+      '@eternaltwin/core': 0.17.7
       '@types/auth-header': 1.0.6
       '@types/jsonwebtoken': 9.0.10
       '@types/jws': 3.2.11

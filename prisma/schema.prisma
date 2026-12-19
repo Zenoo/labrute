@@ -56,6 +56,7 @@ model User {
   lastSeen                DateTime                 @default(now()) @db.Date
   brutes                  Brute[]
   achievements            Achievement[]
+  titles                  TitleProgress[]
   reports                 BruteReport[]
   tournamentGolds         TournamentGold[]
   inventory               InventoryItem[]
@@ -347,6 +348,7 @@ model Brute {
   opponentsGeneratedAt         DateTime?               @db.Date
   canRankUpSince               DateTime?               @db.Date
   achievements                 Achievement[]
+  titles                       TitleProgress[]
   reports                      BruteReport[]
   favorite                     Boolean                 @default(false)
   masterOfClan                 Clan?                   @relation("MasterOfClan")
@@ -740,8 +742,35 @@ enum AchievementName {
   bug
 }
 
+// Managed by the Achievement trigger, including bulk fight and daily job writes.
+model TitleRequirement {
+  name   AchievementName @id
+  scores Int[]
+  useMax Boolean
+}
+
+model TitleProgress {
+  id          String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId      String?         @db.Uuid
+  user        User?           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bruteId     String?         @db.Uuid
+  brute       Brute?          @relation(fields: [bruteId], references: [id], onDelete: Cascade)
+  name        AchievementName
+  // Live account total or the last threshold awarded to this brute.
+  total       Int
+  tier        Int
+  initial     Int?
+  initialTier Int?
+  pending     DateTime?       @db.Timestamptz(3)
+  revision    Int             @default(0)
+
+  @@unique([userId, name])
+  @@unique([bruteId, name])
+  @@index([pending])
+}
+
 model Achievement {
-  id      String          @id @unique @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  id      String          @id @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name    AchievementName
   count   Int             @default(0)
   brute   Brute?          @relation(fields: [bruteId], references: [id], onDelete: Cascade)

@@ -351,6 +351,25 @@ exports.Prisma.BruteRankingScalarFieldEnum = {
   position: 'position'
 };
 
+exports.Prisma.TitleRequirementScalarFieldEnum = {
+  name: 'name',
+  scores: 'scores',
+  useMax: 'useMax'
+};
+
+exports.Prisma.TitleProgressScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  bruteId: 'bruteId',
+  name: 'name',
+  total: 'total',
+  tier: 'tier',
+  initial: 'initial',
+  initialTier: 'initialTier',
+  pending: 'pending',
+  revision: 'revision'
+};
+
 exports.Prisma.AchievementScalarFieldEnum = {
   id: 'id',
   name: 'name',
@@ -1072,6 +1091,8 @@ exports.Prisma.ModelName = {
   TournamentGold: 'TournamentGold',
   TournamentXp: 'TournamentXp',
   BruteRanking: 'BruteRanking',
+  TitleRequirement: 'TitleRequirement',
+  TitleProgress: 'TitleProgress',
   Achievement: 'Achievement',
   BruteReport: 'BruteReport',
   ServerState: 'ServerState',

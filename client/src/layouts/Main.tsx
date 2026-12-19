@@ -506,7 +506,13 @@ export const Main = () => {
                       color={notification.severity}
                       size="small"
                       variant="outlined"
-                      onClick={goTo(notification.link)}
+                      {...(notification.link === '/api/eternaltwin/messages'
+                        ? {
+                          href: notification.link,
+                          target: '_blank',
+                          rel: 'noopener noreferrer',
+                        }
+                        : { onClick: goTo(notification.link) })}
                     >
                       {t('go')}
                     </Button>

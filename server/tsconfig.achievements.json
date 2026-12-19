@@ -1,0 +1,14 @@
+﻿{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": [],
+    "resolveJsonModule": true,
+    "rootDir": "../client/src/i18n/locales",
+    "outDir": "lib/locales",
+    "tsBuildInfoFile": "lib/achievements.tsbuildinfo"
+  },
+  "include": [
+    "../client/src/i18n/locales/*/achievement.json",
+    "../client/src/i18n/locales/*/common.json"
+  ]
+}

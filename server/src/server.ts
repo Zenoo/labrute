@@ -7,6 +7,8 @@ import cookieParser from 'cookie-parser';
 import { doubleCsrf } from 'csrf-csrf';
 import schedule from 'node-schedule';
 import { GLOBAL, ServerContext } from './context.js';
+import { syncTitleRequirements } from './syncTitleRequirements.js';
+import { startActivitySync } from './eternaltwinActivity.js';
 import { dailyJob } from './dailyJob.js';
 import './i18n.js';
 import { initRoutes } from './routes.js';
@@ -18,7 +20,9 @@ import { clearLegacySessionCookies } from './utils/session.js';
 import { browserApiCors } from './utils/middlewares/browserApiCors.js';
 import { handleRequestError } from './utils/sendError.js';
 
-export function main(cx: ServerContext) {
+export async function main(cx: ServerContext) {
+  await syncTitleRequirements(cx.prisma);
+
   cx.logger.info(`Server started (v${Version})`);
 
   const app = express();
@@ -96,6 +100,7 @@ export function main(cx: ServerContext) {
     // Update server state to hold traffic
     ServerState.setReady(false);
 
+    startActivitySync(cx);
     cx.logger.info(`Server listening on port ${port}`);
 
     // Trigger daily job
@@ -117,5 +122,5 @@ export function main(cx: ServerContext) {
 export function mainWrapper() {
   // Note: We don't dispose the global context since the server is expected to
   // run forever
-  main(GLOBAL);
+  return main(GLOBAL);
 }

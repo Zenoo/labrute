@@ -283,7 +283,7 @@ export const UserView = () => {
                   >
                     {user.achievements.map((achievement) => {
                       const availableTitles = TitleRequirements[achievement.name]
-                        .filter((title) => title <= achievement.count);
+                        .slice(0, achievement.tier);
 
                       if (availableTitles.length === 0) {
                         return null;

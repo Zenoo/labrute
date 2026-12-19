@@ -1,0 +1,398 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { once } from 'node:events';
+import { test } from 'node:test';
+import { AchievementData, TitleRequirements } from '@labrute/core';
+import express from 'express';
+import { activityCatalog, syncActivityBatch } from '../lib/eternaltwinActivity.js';
+import { syncTitleRequirements } from '../lib/syncTitleRequirements.js';
+import { applyTitleMigration } from './helpers/titleMigration.mjs';
+import { createSecurityDatabase } from './helpers/securityDatabase.mjs';
+
+test('compiled activity catalog matches the game requirements', () => {
+  const { stats } = activityCatalog(new URL('https://example.org/'));
+
+  assert.equal(stats.length, Object.keys(TitleRequirements).length * 2);
+  assert.ok(stats.length <= 500);
+  assert.ok(stats.flatMap((stat) => stat.goals).length <= 2000);
+
+  for (const {
+    key, name, goals, description,
+  } of stats) {
+    assert.ok(name['en-US']);
+    assert.ok(Object.values(name).every((value) => value.length <= 100));
+    assert.ok(Object.values(description).every((value) => value.length <= 500));
+
+    for (const { title } of goals) {
+      assert.ok(!title || Object.values(title).every((value) => value.length <= 100));
+    }
+
+    const scores = key.endsWith('.tier')
+      ? TitleRequirements[key.slice(0, -5)].map((_, index) => index + 1)
+      : [];
+
+    assert.deepEqual(goals.map(({ score }) => score), scores);
+  }
+
+  assert.equal(stats.find(({ key }) => key === 'wins.tier').goals[0].title['en-US'], 'Scrapper');
+});
+
+test('migration, account and brute awards, retries and silent import', {
+  skip: !process.env.OBSERVATION_TEST_DATABASE_URL,
+}, async (t) => {
+  const fixture = await createSecurityDatabase();
+
+  t.after(() => fixture.close());
+
+  const { prisma } = fixture;
+  const userId = randomUUID();
+
+  await prisma.user.create({
+    data: {
+      id: userId,
+      name: 'Activity',
+    },
+  });
+
+  const { id: bruteId } = await prisma.brute.create({
+    data: {
+      name: 'Activity',
+      gender: 'male',
+      userId,
+    },
+  });
+
+  await prisma.achievement.createMany({
+    data: [
+      {
+        userId,
+        bruteId,
+        name: 'wins',
+        count: 240,
+      },
+      {
+        userId,
+        name: 'wins',
+        count: 10,
+      },
+      {
+        userId,
+        bruteId,
+        name: 'maxDamage',
+        count: 200,
+      },
+      {
+        userId,
+        name: 'maxDamage',
+        count: 150,
+      },
+    ],
+  });
+
+  await applyTitleMigration(prisma);
+
+  assert.equal(await prisma.titleRequirement.count(), 0);
+  await syncTitleRequirements(prisma);
+  const requirements = await prisma.titleRequirement.findMany();
+
+  assert.equal(requirements.length, Object.keys(TitleRequirements).length);
+
+  for (const {
+    name, scores, useMax,
+  } of requirements) {
+    assert.deepEqual(scores, TitleRequirements[name]);
+    assert.equal(useMax, Boolean(AchievementData[name].max));
+  }
+
+  const account = () => prisma.titleProgress.findUniqueOrThrow({
+    where: {
+      userId_name: {
+        userId,
+        name: 'wins',
+      },
+    },
+  });
+
+  assert.equal((await account()).tier, 1);
+  const baseline = await account();
+
+  await syncTitleRequirements(prisma);
+  assert.deepEqual(await account(), baseline);
+
+  const update = (count) => prisma.achievement.update({
+    where: {
+      name_bruteId: {
+        name: 'wins',
+        bruteId,
+      },
+    },
+    data: { count },
+  });
+
+  assert.equal(await prisma.titleProgress.count({ where: { bruteId } }), 0);
+  await update(240);
+  assert.deepEqual(await account(), baseline);
+
+  await update(250);
+
+  const earned = await prisma.titleProgress.findFirstOrThrow({
+    where: {
+      bruteId,
+      name: 'wins',
+    },
+  });
+
+  assert.equal(earned.tier, 1);
+  await update(251);
+  assert.deepEqual(await prisma.titleProgress.findUnique({ where: { id: earned.id } }), earned);
+
+  await update(500);
+  await update(10);
+  assert.equal((await account()).tier, 2);
+  assert.equal((await account()).total, 20);
+  assert.equal((await prisma.titleProgress.findFirstOrThrow({
+    where: {
+      bruteId,
+      name: 'wins',
+    },
+  })).tier, 2);
+
+  const requests = [];
+  const app = express();
+
+  app.post('/api/v1/activity/stats', express.json(), (req, res) => {
+    requests.push(req.body);
+
+    if (requests.length === 1) {
+      res.sendStatus(503);
+
+      return;
+    }
+
+    res.json({
+      items: req.body.items.map((item) => ({
+        user_id: item.user_id,
+        status: item.user_id === userId ? 'Ok' : 'UnknownUser',
+        unlocked: [],
+      })),
+    });
+  });
+
+  const server = app.listen(0, '127.0.0.1');
+
+  t.after(() => server.close());
+  await once(server, 'listening');
+
+  const sync = () => syncActivityBatch(prisma, {
+    url: `http://127.0.0.1:${server.address().port}`,
+    clientRef: 'test',
+    secret: 'test',
+  });
+
+  await assert.rejects(sync(), /503/);
+  assert.equal(await sync(), true);
+  assert.deepEqual(requests[1], {
+    silent: true,
+    items: [{
+      user_id: userId,
+      stats: {
+        wins: 250,
+        'wins.tier': 1,
+        maxDamage: 200,
+        'maxDamage.tier': 0,
+      },
+    }],
+  });
+  assert.equal(await sync(), true);
+  assert.equal(requests[2].silent, false);
+  assert.deepEqual(requests[2].items[0].stats, {
+    wins: 20,
+    'wins.tier': 2,
+  });
+  assert.equal(await sync(), false);
+
+  const recipient = randomUUID();
+
+  await prisma.user.create({
+    data: {
+      id: recipient,
+      name: 'Recipient',
+    },
+  });
+  await prisma.achievement.updateMany({
+    where: { bruteId },
+    data: { userId: recipient },
+  });
+  assert.equal((await account()).total, 10);
+  assert.equal((await account()).tier, 2);
+  assert.equal((await prisma.titleProgress.findFirstOrThrow({
+    where: {
+      userId,
+      name: 'maxDamage',
+    },
+  })).total, 150);
+  assert.equal((await prisma.titleProgress.findFirstOrThrow({
+    where: {
+      userId: recipient,
+      name: 'wins',
+    },
+  })).total, 10);
+
+  assert.equal(await sync(), true);
+  assert.equal((await account()).pending, null);
+
+  const unknown = await prisma.titleProgress.findFirstOrThrow({
+    where: {
+      userId: recipient,
+      name: 'maxDamage',
+    },
+  });
+
+  assert.ok(unknown.pending > new Date());
+  assert.equal(await sync(), false);
+
+  // Even a changed threshold must not rebuild totals or requeue old awards.
+  await prisma.titleRequirement.update({
+    where: { name: 'wins' },
+    data: { scores: [1000] },
+  });
+  const readProgress = () => prisma.titleProgress.findMany({ orderBy: { id: 'asc' } });
+  const before = await readProgress();
+
+  // A later catalog addition must also skip the historical backfill.
+  await prisma.titleRequirement.delete({ where: { name: 'maxDamage' } });
+
+  await syncTitleRequirements(prisma);
+  assert.deepEqual(await readProgress(), before);
+  const rule = await prisma.titleRequirement.findUniqueOrThrow({ where: { name: 'wins' } });
+
+  assert.deepEqual(rule.scores, TitleRequirements.wins);
+
+  // The next actual increment uses the refreshed thresholds.
+  await prisma.achievement.create({
+    data: {
+      userId: recipient,
+      name: 'wins',
+      count: 100,
+    },
+  });
+  await update(200);
+
+  const recipientWins = await prisma.titleProgress.findFirstOrThrow({
+    where: {
+      userId: recipient,
+      name: 'wins',
+    },
+  });
+
+  assert.equal(recipientWins.total, 300);
+  assert.equal(recipientWins.tier, 1);
+  assert.equal((await account()).tier, 2);
+  assert.equal((await account()).initial, null);
+  assert.equal((await account()).pending, null);
+  const unchanged = await prisma.titleProgress.findUnique({ where: { id: unknown.id } });
+
+  assert.deepEqual(unchanged, unknown);
+
+  await prisma.achievement.deleteMany({ where: { bruteId } });
+  const progressById = (id) => prisma.titleProgress.findUniqueOrThrow({ where: { id } });
+
+  assert.equal((await progressById(earned.id)).tier, 2);
+  assert.equal((await progressById(recipientWins.id)).total, 100);
+  assert.equal((await progressById(unknown.id)).total, 0);
+});
+
+test('raising a title threshold from 50 to 100 retains one goal and one award', {
+  skip: !process.env.OBSERVATION_TEST_DATABASE_URL,
+}, async (t) => {
+  const fixture = await createSecurityDatabase();
+  const { prisma } = fixture;
+  const original = TitleRequirements.wins;
+
+  t.after(() => {
+    TitleRequirements.wins = original;
+
+    return fixture.close();
+  });
+
+  await applyTitleMigration(prisma);
+  const userId = randomUUID();
+
+  await prisma.user.create({
+    data: {
+      id: userId,
+      name: 'Threshold',
+    },
+  });
+
+  const { id: bruteId } = await prisma.brute.create({
+    data: {
+      name: 'Threshold',
+      gender: 'male',
+      userId,
+    },
+  });
+
+  const published = [];
+
+  t.mock.method(globalThis, 'fetch', async (_url, { body }) => {
+    published.push(JSON.parse(body).items[0].stats);
+
+    return Response.json({
+      items: [{
+        user_id: userId,
+        status: 'Ok',
+      }],
+    });
+  });
+
+  const setThreshold = async (count) => {
+    TitleRequirements.wins = [count, ...original.slice(1)];
+    await syncTitleRequirements(prisma);
+    const { stats } = activityCatalog(new URL('https://example.org/'));
+
+    return stats.find(({ key }) => key === 'wins.tier').goals[0];
+  };
+
+  const sync = () => syncActivityBatch(prisma, {
+    url: 'https://example.org/',
+    clientRef: 'test',
+    secret: 'test',
+  });
+
+  const first = await setThreshold(50);
+
+  const { id } = await prisma.achievement.create({
+    data: {
+      userId,
+      bruteId,
+      name: 'wins',
+      count: 50,
+    },
+  });
+
+  await sync();
+  const raised = await setThreshold(100);
+
+  assert.equal(first.score, 1);
+  assert.equal(raised.score, first.score);
+  assert.deepEqual(raised.title, first.title);
+  assert.equal(await sync(), false);
+
+  for (const count of [51, 100, 500]) {
+    await prisma.achievement.update({
+      where: { id },
+      data: { count },
+    });
+    await sync();
+  }
+
+  assert.deepEqual(published.map((stats) => stats.wins), [50, 51, 100, 500]);
+  assert.deepEqual(published.map((stats) => stats['wins.tier']), [1, 1, 1, 2]);
+  assert.equal(await prisma.titleProgress.count({
+    where: {
+      name: 'wins',
+      tier: 2,
+    },
+  }), 2);
+});

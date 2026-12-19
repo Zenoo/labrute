@@ -11,6 +11,9 @@
   "exclude": ["lib/**/*", "prisma.config.ts"],
   "references": [
     {
+      "path": "./tsconfig.achievements.json"
+    },
+    {
       "path": "../core"
     },
     {

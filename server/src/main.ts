@@ -74,7 +74,7 @@ async function main() {
   otelSdk.start();
   const server = await import('./server.js');
 
-  server.mainWrapper();
+  await server.mainWrapper();
 }
 
 await main();
