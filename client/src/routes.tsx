@@ -100,7 +100,7 @@ export const routes: RouteObject[] = [
         handle: { shouldIndex: false },
       },
       {
-        path: 'patch-notes',
+        path: 'patch-notes/:version?',
         element: <PatchNotesView />,
       },
       {

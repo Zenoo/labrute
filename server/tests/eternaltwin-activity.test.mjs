@@ -5,11 +5,58 @@ import { test } from 'node:test';
 import { AchievementData, TitleRequirements } from '@labrute/core';
 import express from 'express';
 import {
-  activityCatalog, startActivitySync, syncActivityBatch,
+  activityCatalog, publishReleaseNews, startActivitySync, syncActivityBatch,
 } from '../lib/eternaltwinActivity.js';
 import { syncTitleRequirements } from '../lib/syncTitleRequirements.js';
 import { applyTitleMigration } from './helpers/titleMigration.mjs';
 import { createSecurityDatabase } from './helpers/securityDatabase.mjs';
+
+test('release news links to one version and accepts duplicate keys without retrying rate limits', async (t) => {
+  const config = {
+    selfUrl: new URL('https://game.example/'),
+    eternaltwin: {
+      url: 'https://et.example/',
+      clientRef: 'game',
+      secret: 'test',
+    },
+  };
+
+  const release = {
+    version: '2.1.3',
+    features: ['New arena'],
+    fixes: ['Fixed portraits'],
+  };
+
+  const statuses = [201, 200, 429];
+
+  const fetch = t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(url.href, 'https://et.example/api/v1/activity/news');
+    assert.equal(options.method, 'POST');
+    assert.equal(options.headers.authorization, `Basic ${Buffer.from('game:test').toString('base64')}`);
+
+    const body = JSON.parse(options.body);
+
+    assert.equal(body.key, 'release-2.1.3');
+    assert.equal(body.url, 'https://game.example/patch-notes/2.1.3');
+    assert.equal(body.user_id, undefined);
+
+    return new Response(null, { status: statuses.shift() });
+  });
+
+  await publishReleaseNews(config, release);
+  await publishReleaseNews(config, {
+    ...release,
+    features: [],
+    fixes: ['x'.repeat(250)],
+  });
+  await assert.rejects(publishReleaseNews(config, release), /HTTP 429/);
+  assert.equal(fetch.mock.callCount(), 3);
+
+  const texts = fetch.mock.calls.map((call) => JSON.parse(call.arguments[1].body).text);
+
+  assert.deepEqual(texts[0], { 'en-US': 'MyBrute v2.1.3\nFeatures:\n- New arena\n\nFixes:\n- Fixed portraits' });
+  assert.deepEqual(texts[1], { 'en-US': `${'MyBrute v2.1.3\nFixes:\n- '.padEnd(199, 'x')}…` });
+});
 
 test('local HTML fallback pauses sync before reading player stats', async (t) => {
   const calls = [];

@@ -157,8 +157,8 @@ test('Discord logs escape code fences and webhook sends and edits disable parsin
   }, 1);
   await discord.sendRelease({
     version: 'test',
-    features: [],
-    fixes: [],
+    features: ['New arena'],
+    fixes: ['Fixed portraits'],
   });
 
   assert.equal(messages.length, 6);
@@ -170,4 +170,13 @@ test('Discord logs escape code fences and webhook sends and edits disable parsin
   }
 
   assert.deepEqual(messages.at(-1).allowedMentions.roles, ['1086045548177530920']);
+  assert.equal(messages.at(-1).content.trim(), [
+    '<@&1086045548177530920>',
+    ':flag_gb: **MyBrute vtest**',
+    '**Features:**',
+    '- New arena',
+    '',
+    '**Fixes:**',
+    '- Fixed portraits',
+  ].join('\n'));
 });

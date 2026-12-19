@@ -1,12 +1,13 @@
 import { readFileSync } from 'node:fs';
 import {
-  AchievementData, RaretyOrder, TitleRequirements,
+  AchievementData, RaretyOrder, type Release, TitleRequirements,
 } from '@labrute/core';
 import {
   AchievementName, Prisma, PrismaClient, type TitleProgress,
 } from '@labrute/prisma';
 import type { ServerContext } from './context.js';
 import { emptyConfig, type EternaltwinConfig } from './config.js';
+import { formatRelease } from './utils/formatRelease.js';
 
 const locales = ['en-US', 'fr-FR', 'es-SP', 'de-DE', 'it-IT', 'pt-PT'];
 
@@ -91,7 +92,7 @@ class ActivityStatsTimeout extends Error {
   }
 }
 
-const send = async (config: EternaltwinConfig, resource: 'catalog' | 'stats', body: unknown) => {
+const send = async (config: EternaltwinConfig, resource: 'catalog' | 'stats' | 'news', body: unknown) => {
   const credentials = Buffer.from(`${config.clientRef}:${config.secret}`).toString('base64');
 
   const response = await fetch(new URL(`/api/v1/activity/${resource}`, config.url), {
@@ -107,11 +108,13 @@ const send = async (config: EternaltwinConfig, resource: 'catalog' | 'stats', bo
 
   const contentType = response.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase();
 
-  const expected = resource === 'catalog'
-    ? response.status === 204
-    : response.status === 200 && contentType === 'application/json';
+  const expected = {
+    catalog: response.status === 204,
+    stats: response.status === 200 && contentType === 'application/json',
+    news: response.status === 201 || (response.status === 200 && contentType !== 'text/html'),
+  };
 
-  if (!expected) {
+  if (!expected[resource]) {
     await response.body?.cancel();
 
     const message = `Eternaltwin ${resource} returned HTTP ${response.status} (${contentType ?? 'no content type'})`;
@@ -124,6 +127,29 @@ const send = async (config: EternaltwinConfig, resource: 'catalog' | 'stats', bo
   }
 
   return response;
+};
+
+const hasCredentials = (config: ServerContext['config']) => !!config.eternaltwin.secret
+  && (!config.isProduction || config.eternaltwin.secret !== emptyConfig.eternaltwin.secret);
+
+export const publishReleaseNews = async (config: ServerContext['config'], release: Release) => {
+  if (!hasCredentials(config)) {
+    return;
+  }
+
+  const { version } = release;
+  const summary = formatRelease(release);
+  const characters = Array.from(summary);
+
+  const response = await send(config.eternaltwin, 'news', {
+    key: `release-${version}`,
+    text: {
+      'en-US': characters.length > 200 ? `${characters.slice(0, 199).join('').trimEnd()}…` : summary,
+    },
+    url: new URL(`/patch-notes/${version}`, config.selfUrl).href,
+  });
+
+  await response.body?.cancel();
 };
 
 export const syncActivityBatch = async (
@@ -226,7 +252,7 @@ export const startActivitySync = ({
 }: ServerContext) => {
   const et = config.eternaltwin;
 
-  if (!et.secret || (config.isProduction && et.secret === emptyConfig.eternaltwin.secret)) {
+  if (!hasCredentials(config)) {
     return;
   }
 

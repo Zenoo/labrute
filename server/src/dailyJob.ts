@@ -31,7 +31,10 @@ import {
   LogType, Prisma, PrismaClient, TournamentType,
 } from '@labrute/prisma';
 import dayjs from 'dayjs';
-import { DISCORD, LOGGER } from './context.js';
+import {
+  DISCORD, GLOBAL, LOGGER,
+} from './context.js';
+import { publishReleaseNews } from './eternaltwinActivity.js';
 import { calculateAchievementRankings, increaseAchievement } from './controllers/Achievements.js';
 import { cacheAllTop15Rankings } from './controllers/Brutes.js';
 import { ServerState } from './utils/ServerState.js';
@@ -1434,7 +1437,7 @@ const handleReleases = async (prisma: PrismaClient) => {
       // User notifications
       const notifCount = await prisma.$executeRaw`
       INSERT INTO "Notification" ("userId", "message", "link", "severity")
-      SELECT id, 'newPatchNotesAvailable', '/patch-notes', 'warning'
+      SELECT id, 'newPatchNotesAvailable', ${`/patch-notes/${LAST_RELEASE.version}`}, 'warning'
       FROM "User" WHERE "bannedAt" IS NULL;
     `;
 
@@ -1446,6 +1449,9 @@ const handleReleases = async (prisma: PrismaClient) => {
           version: LAST_RELEASE.version,
         },
       });
+
+      // News is best-effort. A failed post must not replay release notifications.
+      void publishReleaseNews(GLOBAL.config, LAST_RELEASE).catch(LOGGER.error);
     } catch (error) {
       if (error instanceof Error) {
         DISCORD().sendError(error);

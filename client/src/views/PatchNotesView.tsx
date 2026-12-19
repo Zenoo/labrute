@@ -6,19 +6,27 @@ import {
 import dayjs from 'dayjs';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useParams } from 'react-router';
+import { NotFoundView } from './NotFoundView';
 import { FantasyButton } from '../components/FantasyButton';
 import { Page } from '../components/Page';
 import { Text } from '../components/Text';
 
+const allReleases = [LAST_RELEASE, ...releases];
+
 export const PatchNotesView = () => {
   const { t } = useTranslation('patchNotes');
 
-  const [displayedReleases, setDisplayedReleases] = useState([LAST_RELEASE]);
+  const { version } = useParams();
+  const [count, setCount] = useState(1);
 
-  // Show 5 more releases
-  const showMoreReleases = () => {
-    setDisplayedReleases((prev) => releases.slice(0, prev.length + 5));
-  };
+  const displayedReleases = version
+    ? allReleases.filter((release) => release.version === version)
+    : allReleases.slice(0, count);
+
+  if (!displayedReleases.length) {
+    return <NotFoundView />;
+  }
 
   return (
     <Page
@@ -103,10 +111,10 @@ export const PatchNotesView = () => {
           )}
         </Paper>
       ))}
-      {displayedReleases.length < releases.length && (
+      {!version && count < allReleases.length && (
         <FantasyButton
           color="success"
-          onClick={showMoreReleases}
+          onClick={() => setCount((prev) => prev + 5)}
           sx={{ mx: 'auto' }}
         >
           {t('showMore')}

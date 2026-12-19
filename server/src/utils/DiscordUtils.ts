@@ -7,6 +7,7 @@ import { EmbedBuilder, WebhookClient } from 'discord.js';
 import type { Response } from 'express';
 import { Logger } from '../logger/index.js';
 import { createAlertLimiter } from './alertLimiter.js';
+import { formatRelease } from './formatRelease.js';
 import { requestLabel } from './requestLabel.js';
 import { getActiveSpan } from './trace.js';
 import { translate } from './translate.js';
@@ -398,14 +399,8 @@ export class NetworkDiscordClient implements DiscordClient {
       return;
     }
 
-    const content = `<@&${RELEASE_ROLE}>
-:flag_gb: **MyBrute v${release.version}**
-${release.features.length ? `**Features:**
-${release.features.map((feature) => `- ${feature}`).join('\n')}
-` : ''}
-${release.fixes.length ? `**Fixes:**
-${release.fixes.map((fix) => `- ${fix}`).join('\n')}
-` : ''}`;
+    const notes = formatRelease(release, (heading) => `**${heading}**`);
+    const content = `<@&${RELEASE_ROLE}>\n:flag_gb: ${notes}`;
 
     // Split the content into multiple messages if it exceeds the maximum length
     // Only split on newlines
