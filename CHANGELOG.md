@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [2.104.3](https://github.com/Zenoo/labrute/compare/labrute-v2.104.2...labrute-v2.104.3) (2026-12-19)
+
+
+### Bug Fixes
+
+* Send log on ET activity sync ([c0488b5](https://github.com/Zenoo/labrute/commit/c0488b59f4852cf98f95267dafd1a781c35f6f8c))
+
 ## [2.104.2](https://github.com/Zenoo/labrute/compare/labrute-v2.104.1...labrute-v2.104.2) (2026-12-19)
 
 
