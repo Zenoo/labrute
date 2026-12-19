@@ -7,7 +7,7 @@ export type Release = {
 };
 
 export const LAST_RELEASE: Release = {
-  version: '2.104.3',
+  version: '2.104.4',
   date: '2026-12-20',
   features: [
     'Ever wanted to play LaBrute in pink? Well, now you can! Open the menu on the right and click on Theme to change the colors of the game. Light and dark modes each have their own colors, and you can even share your theme with other players!',
