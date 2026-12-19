@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [2.104.4](https://github.com/Zenoo/labrute/compare/labrute-v2.104.3...labrute-v2.104.4) (2026-12-19)
+
+
+### Bug Fixes
+
+* Publish patch notes on EternalTwin ([ef44f4f](https://github.com/Zenoo/labrute/commit/ef44f4fb692d8a646c33a47fdfc0d47d2949ce16))
+
 ## [2.104.3](https://github.com/Zenoo/labrute/compare/labrute-v2.104.2...labrute-v2.104.3) (2026-12-19)
 
 
