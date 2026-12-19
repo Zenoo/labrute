@@ -74,6 +74,8 @@ export const activityCatalog = (base: URL) => {
   };
 };
 
+class ActivityHtmlResponse extends Error {}
+
 const send = async (config: EternaltwinConfig, resource: 'catalog' | 'stats', body: unknown) => {
   const credentials = Buffer.from(`${config.clientRef}:${config.secret}`).toString('base64');
 
@@ -88,8 +90,22 @@ const send = async (config: EternaltwinConfig, resource: 'catalog' | 'stats', bo
     redirect: 'error',
   });
 
-  if (!response.ok) {
-    throw new Error(`Eternaltwin ${resource} returned HTTP ${response.status}`);
+  const contentType = response.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase();
+
+  const expected = resource === 'catalog'
+    ? response.status === 204
+    : response.status === 200 && contentType === 'application/json';
+
+  if (!expected) {
+    await response.body?.cancel();
+
+    const message = `Eternaltwin ${resource} returned HTTP ${response.status} (${contentType ?? 'no content type'})`;
+
+    if (response.status === 200 && contentType === 'text/html') {
+      throw new ActivityHtmlResponse(message);
+    }
+
+    throw new Error(message);
   }
 
   return response;
@@ -190,6 +206,15 @@ export const startActivitySync = ({
 
       retryDelay = 30000;
     } catch (error) {
+      // Older local CLI builds serve the web app for unrecognized API routes.
+      if (error instanceof ActivityHtmlResponse && !config.isProduction
+        && ['localhost', '127.0.0.1', '[::1]'].includes(new URL(et.url).hostname)) {
+        logger.warn(`${error.message}. Local activity sync paused. Start an Eternaltwin server `
+          + 'with the activity API and restart LaBrute to resume pending deliveries.');
+
+        return;
+      }
+
       delay = retryDelay;
       retryDelay = Math.min(retryDelay * 2, 900000);
 

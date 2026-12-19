@@ -4,10 +4,69 @@ import { once } from 'node:events';
 import { test } from 'node:test';
 import { AchievementData, TitleRequirements } from '@labrute/core';
 import express from 'express';
-import { activityCatalog, syncActivityBatch } from '../lib/eternaltwinActivity.js';
+import {
+  activityCatalog, startActivitySync, syncActivityBatch,
+} from '../lib/eternaltwinActivity.js';
 import { syncTitleRequirements } from '../lib/syncTitleRequirements.js';
 import { applyTitleMigration } from './helpers/titleMigration.mjs';
 import { createSecurityDatabase } from './helpers/securityDatabase.mjs';
+
+test('local HTML fallback pauses sync before reading player stats', async (t) => {
+  const calls = [];
+
+  const {
+    promise, resolve, reject,
+  } = Promise.withResolvers();
+
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    calls.push([options.method, url.pathname]);
+
+    return new Response('<!doctype html>', { headers: { 'content-type': 'text/html; charset=utf-8' } });
+  });
+
+  startActivitySync({
+    config: {
+      isProduction: false,
+      selfUrl: new URL('http://localhost:3000/'),
+      eternaltwin: {
+        url: 'http://localhost:40320/',
+        clientRef: 'test',
+        secret: 'test',
+      },
+    },
+    prisma: { $queryRaw: () => assert.fail('stats read before registration') },
+    logger: {
+      warn: resolve,
+      error: reject,
+    },
+  });
+
+  assert.match(await promise, /Local activity sync paused/);
+  assert.deepEqual(calls, [['PUT', '/api/v1/activity/catalog']]);
+});
+
+test('HTML stats responses leave pending deliveries untouched', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => new Response('<!doctype html>', {
+    headers: { 'content-type': 'text/html' },
+  }));
+
+  const prisma = {
+    $queryRaw: async () => [{
+      userId: randomUUID(),
+      name: 'wins',
+      total: 10,
+      initial: null,
+      tier: 0,
+    }],
+    $executeRaw: () => assert.fail('invalid stats response acknowledged'),
+  };
+
+  await assert.rejects(syncActivityBatch(prisma, {
+    url: 'http://localhost:40320/',
+    clientRef: 'test',
+    secret: 'test',
+  }), /stats returned HTTP 200 .*text\/html/);
+});
 
 test('compiled activity catalog matches the game requirements', () => {
   const { stats } = activityCatalog(new URL('https://example.org/'));
