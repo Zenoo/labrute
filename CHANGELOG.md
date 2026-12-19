@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [2.104.1](https://github.com/Zenoo/labrute/compare/labrute-v2.104.0...labrute-v2.104.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* Misplaced scrubber on mobile ([5c93db5](https://github.com/Zenoo/labrute/commit/5c93db5e50f035874ce68e7519b340133488794a))
+
 ## [2.104.0](https://github.com/Zenoo/labrute/compare/labrute-v2.103.1...labrute-v2.104.0) (2026-12-19)
 
 
