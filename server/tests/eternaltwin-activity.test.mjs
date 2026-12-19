@@ -81,6 +81,7 @@ test('production timeouts keep stats pending and retry a smaller batch after bac
   const requests = [];
   const timers = [];
   const warnings = [];
+  const logs = [];
   const limits = [];
   let acknowledged = 0;
   let registrations = 0;
@@ -109,9 +110,9 @@ test('production timeouts keep stats pending and retry a smaller batch after bac
     }
 
     return Response.json({
-      items: request.items.map(({ user_id: userId }) => ({
+      items: request.items.map(({ user_id: userId }, index) => ({
         user_id: userId,
-        status: 'Ok',
+        status: index === 0 ? 'UnknownUser' : 'Ok',
       })),
     });
   });
@@ -130,13 +131,14 @@ test('production timeouts keep stats pending and retry a smaller batch after bac
       $queryRaw: async (_query, limit) => {
         limits.push(limit);
 
-        return rows.slice(0, limit);
+        return limits.length > 3 ? [] : rows.slice(0, limit);
       },
       $executeRaw: async () => {
         acknowledged++;
       },
     },
     logger: {
+      info: (entry) => logs.push(entry),
       warn: (warning) => warnings.push(warning),
       error: assert.fail,
     },
@@ -151,16 +153,37 @@ test('production timeouts keep stats pending and retry a smaller batch after bac
   assert.equal(requests[0].items.length, 25);
   assert.equal(timers[0].delay, 30000);
   assert.equal(warnings[0].nextBatchRows, 12);
+  assert.equal(logs.length, 1);
+  assert.equal(logs[0].message, 'Eternaltwin activity catalog registered');
+  assert.ok(logs[0].stats > 0);
+  assert.ok(logs[0].durationMs >= 0);
   timers[0].callback();
   await flush();
   assert.equal(registrations, 1);
   assert.equal(acknowledged, 1);
   assert.equal(requests[1].silent, true);
   assert.deepEqual(requests[1].items, requests[0].items.slice(0, 12));
+  assert.ok(logs[1].durationMs >= 0);
+  assert.deepEqual(logs[1], {
+    message: 'Eternaltwin activity stats processed',
+    durationMs: logs[1].durationMs,
+    silent: true,
+    rows: 12,
+    users: 12,
+    accepted: 11,
+    unknownUsers: 1,
+  });
   assert.equal(timers[1].delay, 1000);
   timers[1].callback();
   await flush();
   assert.deepEqual(limits, [256, 12, 14]);
+  assert.equal(logs.length, 3);
+
+  // An empty queue makes no request and should not produce a success log.
+  timers[2].callback();
+  await flush();
+  assert.equal(logs.length, 3);
+  assert.equal(warnings.length, 1);
 });
 
 test('compiled activity catalog matches the game requirements', () => {

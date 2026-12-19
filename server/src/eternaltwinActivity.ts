@@ -130,6 +130,7 @@ export const syncActivityBatch = async (
   prisma: PrismaClient,
   config: EternaltwinConfig,
   limit = maxBatchRows,
+  logger?: Pick<ServerContext['logger'], 'info'>,
 ) => {
   // Use the same clock and precision as the trigger, even across different hosts.
   const rows = await prisma.$queryRaw<TitleProgress[]>`
@@ -162,6 +163,7 @@ export const syncActivityBatch = async (
   }
 
   let result: { items: { user_id: string, status: string }[] };
+  const started = performance.now();
 
   try {
     const response = await send(config, 'stats', {
@@ -188,6 +190,16 @@ export const syncActivityBatch = async (
   }
 
   const accepted = new Set(result.items.filter((item) => item.status === 'Ok').map((item) => item.user_id));
+
+  logger?.info({
+    message: 'Eternaltwin activity stats processed',
+    durationMs: Math.round(performance.now() - started),
+    silent,
+    rows: batch.length,
+    users: users.size,
+    accepted: accepted.size,
+    unknownUsers: users.size - accepted.size,
+  });
 
   // Acknowledge only the revisions sent. Unknown users may authorize the game later.
   const values = batch.map(({
@@ -224,16 +236,24 @@ export const startActivitySync = ({
 
   const run = async () => {
     let delay = 30000;
+    let started = performance.now();
 
     try {
       if (!registered) {
-        await send(et, 'catalog', activityCatalog(config.selfUrl));
+        const catalog = activityCatalog(config.selfUrl);
+
+        await send(et, 'catalog', catalog);
         registered = true;
+        logger.info({
+          message: 'Eternaltwin activity catalog registered',
+          durationMs: Math.round(performance.now() - started),
+          stats: catalog.stats.length,
+        });
       }
 
-      const started = performance.now();
+      started = performance.now();
 
-      if (await syncActivityBatch(prisma, et, batchRows)) {
+      if (await syncActivityBatch(prisma, et, batchRows, logger)) {
         // Recover throughput gradually once the upstream service responds quickly.
         if (batchRows < maxBatchRows && performance.now() - started < statsTimeoutMs / 4) {
           batchRows = Math.min(maxBatchRows, batchRows + Math.ceil(batchRows / 8));
@@ -261,6 +281,7 @@ export const startActivitySync = ({
         batchRows = Math.max(1, Math.floor(error.rows / 2));
         logger.warn({
           message: error.message,
+          durationMs: Math.round(performance.now() - started),
           rows: error.rows,
           users: error.users,
           silent: error.silent,
@@ -270,6 +291,9 @@ export const startActivitySync = ({
       } else {
         logger.error({
           message: 'Eternaltwin activity sync failed',
+          resource: registered ? 'stats' : 'catalog',
+          durationMs: Math.round(performance.now() - started),
+          retryInMs: delay,
           error,
         });
       }
