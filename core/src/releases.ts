@@ -7,20 +7,41 @@ export type Release = {
 };
 
 export const LAST_RELEASE: Release = {
-  version: '2.100.2',
-  date: '2026-11-02',
+  version: '2.104.3',
+  date: '2026-12-20',
   features: [
-    'I managed to match the brutes\' appearance with the old Flash version as closely as possible. You should be able to find armors that were previously unavailable, and have colors matching the original game. Some of the existing brutes will also have updated visuals to match the original game.',
+    'Ever wanted to play LaBrute in pink? Well, now you can! Open the menu on the right and click on Theme to change the colors of the game. Light and dark modes each have their own colors, and you can even share your theme with other players!',
+    'Some of your brutes got a bit of a surprise makeover with the last update, so I gave every existing brute a free visual reset. I also restored your customization tokens, one for each rank your brute climbed.',
+    'Your achievements and titles are now synced with EternalTwin (If you\'re reading this right after the update, the syncing might take a moment to catch up all the existing data). You\'ll also find these patch notes over there!',
   ],
   fixes: [
-    'Female eyes are now properly colored',
-    'Brute portraits are now aligned and the same size as every other brute',
-    'Counter chances are now capped at 90%',
+    'You can now watch the final rounds of an event even if you didn\'t participate',
+    'Fixed a fight crash involving Rewind and Reload',
+    'Some weapons were missing during fights and the hit animation was sometimes misplaced',
+    'Pets are back on the ground and fight portraits are now centered on your brute\'s face',
+    'The fight scrubber is now in the right place on mobile',
+    'Brutes no longer appear twice in the rankings',
+    'Sacrificing a brute with multiple tabs open no longer makes it show up twice in the list of sacrificed brutes',
+    'Brutes no longer keep their role from a previous clan when joining a new one',
+    'Weapon types are now translated in skill tooltips',
+    'Fixed the translation of Net on the stats page',
   ],
-  attachments: ['brute-visual-fidelity.gif'],
 };
 
 export const releases: Release[] = [
+  {
+    version: '2.100.2',
+    date: '2026-11-02',
+    features: [
+      'I managed to match the brutes\' appearance with the old Flash version as closely as possible. You should be able to find armors that were previously unavailable, and have colors matching the original game. Some of the existing brutes will also have updated visuals to match the original game.',
+    ],
+    fixes: [
+      'Female eyes are now properly colored',
+      'Brute portraits are now aligned and the same size as every other brute',
+      'Counter chances are now capped at 90%',
+    ],
+    attachments: ['brute-visual-fidelity.gif'],
+  },
   {
     version: '2.100.0',
     date: '2026-10-31',
