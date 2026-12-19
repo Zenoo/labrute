@@ -68,6 +68,101 @@ test('HTML stats responses leave pending deliveries untouched', async (t) => {
   }), /stats returned HTTP 200 .*text\/html/);
 });
 
+test('production timeouts keep stats pending and retry a smaller batch after backoff', async (t) => {
+  const rows = Array.from({ length: 300 }, () => ({
+    id: randomUUID(),
+    userId: randomUUID(),
+    name: 'wins',
+    initial: 10,
+    initialTier: 0,
+    revision: 0,
+  }));
+
+  const requests = [];
+  const timers = [];
+  const warnings = [];
+  const limits = [];
+  let acknowledged = 0;
+  let registrations = 0;
+
+  t.mock.method(globalThis, 'setTimeout', (callback, delay) => {
+    timers.push({
+      callback,
+      delay,
+    });
+
+    return { unref() {} };
+  });
+  t.mock.method(globalThis, 'fetch', async (_url, { method, body }) => {
+    if (method === 'PUT') {
+      registrations++;
+
+      return new Response(null, { status: 204 });
+    }
+
+    const request = JSON.parse(body);
+
+    requests.push(request);
+
+    if (requests.length === 1) {
+      throw new DOMException('Timed out', 'TimeoutError');
+    }
+
+    return Response.json({
+      items: request.items.map(({ user_id: userId }) => ({
+        user_id: userId,
+        status: 'Ok',
+      })),
+    });
+  });
+
+  startActivitySync({
+    config: {
+      isProduction: true,
+      selfUrl: new URL('https://example.org/'),
+      eternaltwin: {
+        url: 'https://example.org/',
+        clientRef: 'test',
+        secret: 'test',
+      },
+    },
+    prisma: {
+      $queryRaw: async (_query, limit) => {
+        limits.push(limit);
+
+        return rows.slice(0, limit);
+      },
+      $executeRaw: async () => {
+        acknowledged++;
+      },
+    },
+    logger: {
+      warn: (warning) => warnings.push(warning),
+      error: assert.fail,
+    },
+  });
+
+  const flush = () => new Promise((resolve) => {
+    setImmediate(resolve);
+  });
+
+  await flush();
+  assert.equal(acknowledged, 0);
+  assert.equal(requests[0].items.length, 25);
+  assert.equal(timers[0].delay, 30000);
+  assert.equal(warnings[0].nextBatchRows, 12);
+  timers[0].callback();
+  await flush();
+  assert.equal(registrations, 1);
+  assert.equal(acknowledged, 1);
+  assert.equal(requests[1].silent, true);
+  assert.deepEqual(requests[1].items, requests[0].items.slice(0, 12));
+  assert.equal(timers[1].delay, 1000);
+  timers[1].callback();
+  await flush();
+  assert.deepEqual(limits, [256, 12, 14]);
+});
+
 test('compiled activity catalog matches the game requirements', () => {
   const { stats } = activityCatalog(new URL('https://example.org/'));
 

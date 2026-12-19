@@ -76,6 +76,21 @@ export const activityCatalog = (base: URL) => {
 
 class ActivityHtmlResponse extends Error {}
 
+// Each progress row sends two values (total and earned tier).
+const maxBatchRows = 256;
+const statsTimeoutMs = 30000;
+
+class ActivityStatsTimeout extends Error {
+  constructor(
+    readonly rows: number,
+    readonly users: number,
+    readonly silent: boolean,
+    readonly cause: unknown,
+  ) {
+    super(`Eternaltwin stats timed out after ${statsTimeoutMs}ms`);
+  }
+}
+
 const send = async (config: EternaltwinConfig, resource: 'catalog' | 'stats', body: unknown) => {
   const credentials = Buffer.from(`${config.clientRef}:${config.secret}`).toString('base64');
 
@@ -86,7 +101,7 @@ const send = async (config: EternaltwinConfig, resource: 'catalog' | 'stats', bo
       'content-type': 'application/json',
     },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(10000),
+    signal: AbortSignal.timeout(resource === 'stats' ? statsTimeoutMs : 10000),
     redirect: 'error',
   });
 
@@ -111,12 +126,16 @@ const send = async (config: EternaltwinConfig, resource: 'catalog' | 'stats', bo
   return response;
 };
 
-export const syncActivityBatch = async (prisma: PrismaClient, config: EternaltwinConfig) => {
+export const syncActivityBatch = async (
+  prisma: PrismaClient,
+  config: EternaltwinConfig,
+  limit = maxBatchRows,
+) => {
   // Use the same clock and precision as the trigger, even across different hosts.
   const rows = await prisma.$queryRaw<TitleProgress[]>`
     SELECT * FROM "TitleProgress"
     WHERE pending <= statement_timestamp()::timestamptz(3)
-    ORDER BY pending LIMIT 2000
+    ORDER BY pending LIMIT ${limit}
   `;
 
   const users = new Map<string, Record<string, number>>();
@@ -125,7 +144,7 @@ export const syncActivityBatch = async (prisma: PrismaClient, config: Eternaltwi
   const batch = rows.filter(({
     userId, name, initial, initialTier, total, tier,
   }) => {
-    if (!userId || (initial !== null) !== silent || (!users.has(userId) && users.size >= 100)) {
+    if (!userId || (initial !== null) !== silent || (!users.has(userId) && users.size >= 25)) {
       return false;
     }
 
@@ -142,15 +161,26 @@ export const syncActivityBatch = async (prisma: PrismaClient, config: Eternaltwi
     return false;
   }
 
-  const response = await send(config, 'stats', {
-    silent,
-    items: Array.from(users, ([userId, stats]) => ({
-      user_id: userId,
-      stats,
-    })),
-  });
+  let result: { items: { user_id: string, status: string }[] };
 
-  const result = await response.json() as { items: { user_id: string, status: string }[] };
+  try {
+    const response = await send(config, 'stats', {
+      silent,
+      items: Array.from(users, ([userId, stats]) => ({
+        user_id: userId,
+        stats,
+      })),
+    });
+
+    result = await response.json() as typeof result;
+  } catch (error) {
+    // A timeout may happen while waiting for headers or reading the response body.
+    if (error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
+      throw new ActivityStatsTimeout(batch.length, users.size, silent, error);
+    }
+
+    throw error;
+  }
 
   if (result.items.length !== users.size || result.items.some((item) => !users.has(item.user_id)
     || (item.status !== 'Ok' && item.status !== 'UnknownUser'))) {
@@ -189,6 +219,7 @@ export const startActivitySync = ({
   }
 
   let registered = false;
+  let batchRows = maxBatchRows;
   let retryDelay = 30000;
 
   const run = async () => {
@@ -200,7 +231,14 @@ export const startActivitySync = ({
         registered = true;
       }
 
-      if (await syncActivityBatch(prisma, et)) {
+      const started = performance.now();
+
+      if (await syncActivityBatch(prisma, et, batchRows)) {
+        // Recover throughput gradually once the upstream service responds quickly.
+        if (batchRows < maxBatchRows && performance.now() - started < statsTimeoutMs / 4) {
+          batchRows = Math.min(maxBatchRows, batchRows + Math.ceil(batchRows / 8));
+        }
+
         delay = 1000;
       }
 
@@ -218,10 +256,23 @@ export const startActivitySync = ({
       delay = retryDelay;
       retryDelay = Math.min(retryDelay * 2, 900000);
 
-      logger.error({
-        message: 'Eternaltwin activity sync failed',
-        error,
-      });
+      if (error instanceof ActivityStatsTimeout) {
+        // The user cap or a mixed queue can make the actual batch smaller than the limit.
+        batchRows = Math.max(1, Math.floor(error.rows / 2));
+        logger.warn({
+          message: error.message,
+          rows: error.rows,
+          users: error.users,
+          silent: error.silent,
+          nextBatchRows: batchRows,
+          retryInMs: delay,
+        });
+      } else {
+        logger.error({
+          message: 'Eternaltwin activity sync failed',
+          error,
+        });
+      }
     }
 
     setTimeout(() => {
