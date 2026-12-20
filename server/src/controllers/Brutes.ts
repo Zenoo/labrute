@@ -1,5 +1,6 @@
 import {
   ARENA_OPPONENTS_COUNT,
+  BruteAdminUpdateRequest,
   BruteGetForAdminResponse,
   BruteDeletionReason,
   BruteGetInventoryResponse,
@@ -66,6 +67,7 @@ import dayjs from 'dayjs';
 import type { Request, Response } from 'express';
 import { DISCORD, LOGGER } from '../context.js';
 import { auth } from '../utils/auth.js';
+import { bruteAdminFields, readAdminPatch } from '../utils/adminWriteValidation.js';
 import { checkBody } from '../utils/brute/checkBody.js';
 import { checkColors } from '../utils/brute/checkColors.js';
 import { checkLevelUpAchievements } from '../utils/brute/checkLevelUpAchievements.js';
@@ -84,6 +86,7 @@ import { deleteBrutes } from '../utils/user/deleteUserBrutes.js';
 import { lock } from '../utils/lock.js';
 import { createBot } from '../utils/brute/generateBot.js';
 import { increaseLevelUpStats } from '../utils/stats/updateStats.js';
+import { BadRequestError } from '../utils/requestValidation.js';
 
 // In-memory cache for top 15 brutes per rank (calculated daily)
 type RankCache = {
@@ -1809,7 +1812,7 @@ export const Brutes = {
     }
   },
   adminUpdate: (prisma: PrismaClient) => async (
-    req: Request<ParamsWithBruteName, unknown, Prisma.BruteUncheckedUpdateInput>,
+    req: Request<ParamsWithBruteName, unknown, BruteAdminUpdateRequest>,
     res: Response,
   ) => {
     try {
@@ -1817,31 +1820,23 @@ export const Brutes = {
 
       const { params: { name } } = req;
 
-      if (!name) {
-        throw new Error(translate('missingName', user));
+      if (!name || name.length > 255) {
+        throw new BadRequestError(translate('missingName', user));
       }
 
-      const brute = await traced('brutes.adminUpdate.findBrute', () => prisma.brute.findFirst({
+      const data = readAdminPatch<BruteAdminUpdateRequest>(req.body, bruteAdminFields);
+
+      const result = await traced('brutes.adminUpdate.updateBrute', () => prisma.brute.updateMany({
         where: {
-          nameLower: name?.toLowerCase(),
+          ...(isUuid(name) ? { id: name } : { nameLower: name.toLowerCase() }),
           deletedAt: null,
         },
+        data,
       }));
 
-      if (!brute) {
-        throw new Error(translate('bruteNotFound', user));
+      if (!result.count) {
+        throw new NotFoundError(translate('bruteNotFound', user));
       }
-
-      // Update the brute
-      await traced('brutes.adminUpdate.updateBrute', () => prisma.brute.update({
-        where: { id: brute.id },
-        data: {
-          ...req.body,
-          // PostgreSQL derives this from name.
-          nameLower: undefined,
-        },
-        select: { id: true },
-      }));
 
       res.send({
         success: true,
@@ -2619,15 +2614,17 @@ export const Brutes = {
     res: Response,
   ) => {
     try {
-      const user = await auth(prisma, req, { admin: true });
+      await auth(prisma, req, { admin: true });
 
-      if (!req.body.id) {
-        throw new InvalidAPIUseError(user, 'Missing word');
+      const id = req.body?.id;
+
+      if (!isUuid(id)) {
+        throw new BadRequestError('Invalid banned word ID');
       }
 
       await traced('brutes.removeBannedWord.deleteBannedWord', () => prisma.bannedWord.deleteMany({
         where: {
-          id: req.body.id,
+          id,
         },
       }));
 

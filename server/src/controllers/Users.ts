@@ -25,6 +25,7 @@ import {
   UserTransferBruteRequest,
   UserUpdateSettingsRequest,
   UsersAdminUpdateRequest,
+  UsersAdminUpdateRolesRequest,
   UsersAuthenticateRequest,
   UsersAuthenticateResponse,
   UsersBanRequest,
@@ -51,6 +52,7 @@ import {
 } from '../utils/session.js';
 import { ServerState } from '../utils/ServerState.js';
 import { auth } from '../utils/auth.js';
+import { readAdminRoles, readUserAdminUpdate } from '../utils/adminWriteValidation.js';
 import { createUserLog } from '../utils/createUserLog.js';
 import { verifyFingerprintEvent, registerFingerprintIdentity } from '../utils/fingerprintEvent.js';
 import { recordAccountObservation } from '../utils/accountObservations.js';
@@ -381,74 +383,130 @@ export const Users = {
 
       const authed = await auth(prisma, req, { admin: true });
 
-      if (!id) {
-        throw new MissingElementError(translate('noIDProvided', authed));
+      if (!isUuid(id)) {
+        throw new InvalidAPIUseError(authed, translate('noIDProvided', authed));
       }
 
-      const user = await traced('users.adminUpdate.getUser', () => prisma.user.findFirst({
-        where: {
-          id,
-        },
-      }));
+      const data = readUserAdminUpdate(req.body);
 
-      if (!user) {
-        throw new NotFoundError(translate('userNotFound', authed));
-      }
+      await traced('users.adminUpdate.updateAccount', () => prisma.$transaction(async (tx) => {
+        const user = await lock.User(tx, id);
 
-      // Update the user
-      await traced('users.adminUpdate.updateUser', () => prisma.$transaction(async (tx) => {
-        await lockMultipleAccountPolicy(tx);
-        await tx.user.update({
-          where: { id: user.id },
-          data: req.body.user,
-          select: { id: true },
-        });
-      }));
+        if (!user) {
+          throw new NotFoundError(translate('userNotFound', authed));
+        }
 
-      // Update achievements
-      for (const achievement of req.body.achievements) {
-        if (achievement.count === 0) {
-          await traced('users.adminUpdate.deleteAchievement', () => prisma.achievement.deleteMany({
-            where: {
-              userId: user.id,
-              name: achievement.name,
-            },
-          }));
-        } else {
-          const existingAchievement = await traced('users.adminUpdate.getExistingAchievement', () => prisma.achievement.findFirst({
-            where: {
-              userId: user.id,
-              name: achievement.name,
-            },
-            select: {
-              id: true,
-            },
-          }));
+        if (Object.keys(data.user).length) {
+          await tx.user.update({
+            where: { id: user.id },
+            data: data.user,
+            select: { id: true },
+          });
+        }
 
-          if (existingAchievement) {
-            await traced('users.adminUpdate.updateAchievement', () => prisma.achievement.update({
+        // Update achievements
+        for (const achievement of data.achievements) {
+          if (achievement.count === 0) {
+            await traced('users.adminUpdate.deleteAchievement', () => tx.achievement.deleteMany({
               where: {
-                id: existingAchievement.id,
-              },
-              data: {
-                count: achievement.count,
+                userId: user.id,
+                name: achievement.name,
               },
             }));
           } else {
-            await traced('users.adminUpdate.createAchievement', () => prisma.achievement.create({
-              data: {
+            const existingAchievement = await traced('users.adminUpdate.getExistingAchievement', () => tx.achievement.findFirst({
+              where: {
                 userId: user.id,
                 name: achievement.name,
-                count: achievement.count,
+              },
+              select: {
+                id: true,
               },
             }));
+
+            if (existingAchievement) {
+              await traced('users.adminUpdate.updateAchievement', () => tx.achievement.update({
+                where: {
+                  id: existingAchievement.id,
+                },
+                data: {
+                  count: achievement.count,
+                },
+              }));
+            } else {
+              await traced('users.adminUpdate.createAchievement', () => tx.achievement.create({
+                data: {
+                  userId: user.id,
+                  name: achievement.name,
+                  count: achievement.count,
+                },
+              }));
+            }
           }
         }
-      }
+      }));
 
       res.send({
         success: true,
       });
+    } catch (error) {
+      sendError(res, error);
+    }
+  },
+  adminUpdateRoles: (prisma: PrismaClient) => async (
+    req: Request<{ id: string }, unknown, UsersAdminUpdateRolesRequest>,
+    res: Response,
+  ) => {
+    try {
+      const authed = await auth(prisma, req, { admin: true });
+
+      if (!isUuid(req.params.id)) {
+        throw new InvalidAPIUseError(authed, translate('noIDProvided', authed));
+      }
+
+      const id = req.params.id.toLowerCase();
+      const roles = readAdminRoles(req.body);
+
+      await traced('users.adminUpdateRoles.updateRoles', () => prisma.$transaction(async (tx) => {
+        await lockMultipleAccountPolicy(tx);
+
+        const users = await lock.Users(tx, [authed.id, id], ['admin', 'moderator', 'bannedAt']);
+        const actor = users.find((account) => account.id === authed.id);
+
+        if (!actor?.admin || actor.bannedAt) {
+          throw new ForbiddenError(translate('unauthorized', authed));
+        }
+
+        const user = users.find((account) => account.id === id);
+
+        if (!user) {
+          throw new NotFoundError(translate('userNotFound', authed));
+        }
+
+        if (user.admin === roles.admin && user.moderator === roles.moderator) {
+          return;
+        }
+
+        await tx.user.update({
+          where: { id },
+          data: roles,
+          select: { id: true },
+        });
+
+        await tx.securityAction.create({
+          data: {
+            subjectType: 'account',
+            subjectId: id,
+            userId: id,
+            actorId: actor.id,
+            action: 'role_change',
+            reason: `Admin: ${user.admin} to ${roles.admin}. Moderator: ${user.moderator} to ${roles.moderator}.`,
+          },
+          select: { id: true },
+        });
+      }));
+
+      res.send({ success: true });
     } catch (error) {
       sendError(res, error);
     }

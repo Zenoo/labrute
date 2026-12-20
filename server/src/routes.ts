@@ -70,6 +70,7 @@ export const initRoutes = (server: Express, config: Config, prisma: PrismaClient
   app.put('/api/user/change-fight-speed', Users.changeFightSpeed(prisma));
   app.put('/api/user/toggle-background-music', Users.toggleBackgroundMusic(prisma));
   app.put('/api/user/:id/admin-update', Users.adminUpdate(prisma));
+  app.patch('/api/user/:id/roles', Users.adminUpdateRoles(prisma));
   app.get('/api/user/:userId/profile', Users.getProfile(prisma));
   app.get('/api/user/:userId/done', publicGameCors, Users.isDoneForToday(prisma));
   app.patch('/api/user/ban', Users.ban(prisma));

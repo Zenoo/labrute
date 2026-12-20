@@ -1,6 +1,6 @@
 import {
   BruteGetForAdminResponse, getXPForTargetLevel, entries,
-  getTieredPets, getTieredSkills, getTieredWeapons, isUuid,
+  bruteAdminEditableFields, getTieredPets, getTieredSkills, getTieredWeapons, isUuid, pickFields,
 } from '@labrute/core';
 import {
   DestinyChoiceSide, Gender, InventoryItemType, PetName, SkillName, WeaponName,
@@ -114,27 +114,16 @@ export const BruteAdminView = () => {
       return;
     }
 
-    if (!bruteIdentifier) {
-      return;
-    }
-
-    const bruteData = {
-      ...brute,
-      user: undefined,
-    };
-
-    Server.Brute.adminUpdate(bruteIdentifier, {
-      ...bruteData,
-      destinyPath: {
-        set: brute.destinyPath,
-      },
+    Server.Brute.adminUpdate(brute.id, {
+      ...pickFields(brute, bruteAdminEditableFields),
       userId: brute.userId || null,
       masterId: brute.masterId || null,
       clanId: brute.clanId || null,
+      eventId: brute.eventId || null,
     }).then(() => {
       Alert.open('success', 'Brute saved');
     }).catch(catchError(Alert));
-  }, [Alert, Server.Brute, brute, bruteIdentifier]);
+  }, [Alert, Server.Brute, brute]);
 
   // Give item
   const giveItem = useCallback(() => {

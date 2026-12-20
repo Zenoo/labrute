@@ -3,6 +3,7 @@ import {
   AdminGridQuery, AdminListPage, AdminListRows,
   BanBrowserRequest,
   BanFingerprintRequest,
+  BruteAdminUpdateRequest,
   BruteDeleteRequest,
   BruteGetForAdminRequest, BruteGetForAdminResponse,
   BruteGetInventoryResponse, BruteReportsListResponse,
@@ -16,6 +17,7 @@ import {
   BruteUnlockColorRequest,
   BruteUnlockColorResponse, BruteUpdateEventRoundWatchedResponse,
   ClanAssignRoleResponse, ClanChallengeBossResponse,
+  ClanAdminUpdateRequest,
   ClanCreateResponse, ClanCreateRoleResponse, ClanDeleteRoleResponse,
   ClanGetForAdminResponse, ClanGetResponse, ClanGetRolesResponse,
   ClanGetThreadResponse, ClanGetThreadsResponse, ClanListResponse, ClanRemoveRoleResponse,
@@ -43,7 +45,8 @@ import {
   UserLogsListRequest, UserLogsListResponse, UserMultipleAccountsListResponse,
   MultipleAccountCaseDetailResponse, MultipleAccountCaseStatus, ReviewMultipleAccountCaseRequest,
   ResolveAppealCodeResponse,
-  UsersAdminUpdateRequest, UsersAuthenticateRequest, UsersAuthenticateResponse,
+  UsersAdminUpdateRequest, UsersAdminUpdateRolesRequest,
+  UsersAuthenticateRequest, UsersAuthenticateResponse,
   UsersBanRequest,
   UsersUnbanRequest,
   UserTransferBruteRequest, UserUpdateSettingsRequest,
@@ -51,8 +54,8 @@ import {
   UserGiveItemRequest,
 } from '@labrute/core';
 import {
-  Brute, BruteReportReason, BruteReportStatus, Clan,
-  Gender, InventoryItemType, Lang, PetName, Prisma, SkillName, WeaponName,
+  Brute, BruteReportReason, BruteReportStatus,
+  Gender, InventoryItemType, Lang, PetName, SkillName, WeaponName,
 } from '@labrute/prisma';
 import { Fetch } from './Fetch';
 import { GetResult } from '@fingerprintjs/fingerprintjs';
@@ -101,6 +104,7 @@ export const Server = {
     changeFightSpeed: (fightSpeed: number) => Fetch<never>('/api/user/change-fight-speed', { fightSpeed }, 'PUT'),
     toggleBackgroundMusic: (backgroundMusic: boolean) => Fetch<never>('/api/user/toggle-background-music', { backgroundMusic }, 'PUT'),
     adminUpdate: (id: string, data: UsersAdminUpdateRequest) => Fetch<never>(`/api/user/${id}/admin-update`, data, 'PUT'),
+    adminUpdateRoles: (id: string, data: UsersAdminUpdateRolesRequest) => Fetch<never>(`/api/user/${id}/roles`, data, 'PATCH'),
     getProfile: (id: string) => Fetch<UserGetProfileResponse>(`/api/user/${id}/profile`),
     getStats: <TRequest extends UserStatsGetRequest>(params: TRequest) => Fetch<UserStatsGetResponse<TRequest>>('/api/user/stats', params, 'POST'),
     getDinoRpgRewards: () => Fetch<never>('/api/user/get-dinorpg-reward', {}, 'PATCH'),
@@ -189,7 +193,7 @@ export const Server = {
     getDestiny: (name: string) => Fetch<BrutesGetDestinyResponse>(`/api/brute/${name}/destiny`),
     getFightsLeft: (name: string) => Fetch<BrutesGetFightsLeftResponse>(`/api/brute/${name}/fights-left`),
     grantXP: (id: string, targetLevel: number) => Fetch<{ xp: number; addedXP: number }>(`/api/brute/${id}/grant-xp`, { targetLevel }, 'POST'),
-    adminUpdate: (name: string, data: Prisma.BruteUncheckedUpdateInput) => Fetch<never>(`/api/brute/${name}/admin-update`, data, 'PUT'),
+    adminUpdate: (identifier: string, data: BruteAdminUpdateRequest) => Fetch<never>(`/api/brute/${identifier}/admin-update`, data, 'PUT'),
     restore: (id: string) => Fetch<never>(`/api/brute/${id}/restore`, {}, 'PUT'),
     favorite: (name: string) => Fetch<never>(`/api/brute/${name}/favorite`, {}, 'PATCH'),
     reset: (name: string) => Fetch<ServerHookBrute>(`/api/brute/${name}/reset`, {}, 'PATCH'),
@@ -314,7 +318,7 @@ export const Server = {
     challengeBoss: (brute: string, id: string) => Fetch<ClanChallengeBossResponse>(`/api/brute/${brute}/clan/${id}/challenge-boss`, {}, 'PUT'),
     toggleWar: (id: string) => Fetch<never>(`/api/clan/${id}/toggle-war`, {}, 'PUT'),
     getForAdmin: (id: string) => Fetch<ClanGetForAdminResponse>(`/api/clan/${id}/admin`),
-    adminUpdate: (id: string, data: Clan) => Fetch<never>(`/api/clan/${id}/update`, data, 'PATCH'),
+    adminUpdate: (id: string, data: ClanAdminUpdateRequest) => Fetch<never>(`/api/clan/${id}/update`, data, 'PATCH'),
     adminDelete: (id: string) => Fetch<never>(`/api/clan/${id}`, {}, 'DELETE'),
     getRoles: (id: string) => Fetch<ClanGetRolesResponse>(`/api/clan/${id}/roles`),
     createRole: (id: string, data: { name: string;[key: string]: unknown }) => Fetch<ClanCreateRoleResponse>(`/api/clan/${id}/roles`, data, 'POST'),

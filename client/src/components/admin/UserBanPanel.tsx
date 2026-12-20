@@ -64,10 +64,11 @@ export const UserBanPanel = ({
       })),
   ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
-  const latest = history[0];
+  const latestBanEvent = history.findIndex(({ action }) => action === 'ban' || action === 'unban');
+  const latest = history[latestBanEvent];
 
   const currentBan = user.bannedAt && latest?.action === 'ban' && sameBanTime(user.bannedAt, latest.date)
-    ? history.shift() : undefined;
+    ? history.splice(latestBanEvent, 1)[0] : undefined;
 
   const explanation = currentBan?.reason === user.banReason ? null : currentBan?.reason;
   const currentCaseCode = user.bannedAt ? user.banAppealCode : null;

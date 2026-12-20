@@ -1,5 +1,5 @@
-import { ClanGetForAdminResponse } from '@labrute/core';
-import { BossName, Clan } from '@labrute/prisma';
+import { ClanGetForAdminResponse, isUuid } from '@labrute/core';
+import { BossName } from '@labrute/prisma';
 import {
   Stack, Alert as MuiAlert, Checkbox, FormControl, FormControlLabel, Grid, InputLabel,
   MenuItem, Paper, Select, TextField, Button,
@@ -50,19 +50,22 @@ export const ClanAdminView = () => {
       return;
     }
 
-    // Remove brutes from clan data
-    const clanData = { ...clan } as Clan & { brutes?: unknown };
-
-    delete clanData.brutes;
-
-    Server.Clan.adminUpdate(clanId, clanData).then(() => {
+    Server.Clan.adminUpdate(clanId, {
+      name: clan.name,
+      limit: clan.limit,
+      points: clan.points,
+      elo: clan.elo,
+      boss: clan.boss,
+      damageOnBoss: clan.damageOnBoss,
+      participateInClanWar: clan.participateInClanWar,
+    }).then(() => {
       Alert.open('success', 'Clan saved');
     }).catch(catchError(Alert));
   }, [Alert, Server.Clan, clan, clanId]);
 
   // Transfer ownership
   const transferOwnership = useCallback(() => {
-    if (!clanId || !newMasterId) {
+    if (!clanId || !isUuid(newMasterId)) {
       return;
     }
 
@@ -72,6 +75,16 @@ export const ClanAdminView = () => {
     }).then(() => {
       Alert.open('success', 'Ownership transferred');
       setNewMasterId('');
+
+      return Server.Clan.getForAdmin(clanId);
+    }).then(({
+      id, masterId, brutes,
+    }) => {
+      setClan((current) => (current?.id === id ? {
+        ...current,
+        masterId,
+        brutes,
+      } : current));
     }).catch(catchError(Alert));
   }, [Alert, Server.Clan, clanId, newMasterId]);
 
@@ -97,6 +110,8 @@ export const ClanAdminView = () => {
       });
     });
   }, [Alert, Confirm, Server.Clan, clan, clanId, deleting]);
+
+  const eligibleMembers = clan?.brutes.filter(({ id }) => id !== clan.masterId) ?? [];
 
   return (
     <AdminPage>
@@ -147,12 +162,7 @@ export const ClanAdminView = () => {
                   value={clan.deletedAt
                     ? dayjs.utc(clan.deletedAt)
                     : null}
-                  onChange={(newValue) => {
-                    setClan((b) => (b ? ({
-                      ...b,
-                      deletedAt: dayjs.utc(newValue).toDate(),
-                    }) : null));
-                  }}
+                  readOnly
                 />
               </Grid>
               <Grid item xs={12} sm={6} lg={3}>
@@ -229,26 +239,12 @@ export const ClanAdminView = () => {
                 />
               </Grid>
               <Grid item xs={12} sm={6} lg={3}>
-                <FormControl fullWidth>
-                  <InputLabel>Master</InputLabel>
-                  <Select
-                    value={clan.masterId && clan.brutes.some((brute) => brute.id === clan.masterId)
-                      ? clan.masterId : ''}
-                    label="Master"
-                    onChange={(event) => {
-                      setClan((b) => (b ? ({
-                        ...b,
-                        masterId: event.target.value as string,
-                      }) : null));
-                    }}
-                  >
-                    {clan.brutes.map((brute) => (
-                      <MenuItem key={brute.id} value={brute.id}>
-                        {brute.name}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
+                <TextField
+                  label="Master"
+                  value={clan.brutes.find(({ id }) => id === clan.masterId)?.name ?? clan.masterId ?? ''}
+                  InputProps={{ readOnly: true }}
+                  fullWidth
+                />
               </Grid>
               <Grid item xs={12} sm={6} lg={3}>
                 <FormControlLabel
@@ -267,7 +263,7 @@ export const ClanAdminView = () => {
                 />
               </Grid>
             </Grid>
-            <Button color="success" onClick={saveClan} disabled={deleting}>Save</Button>
+            <Button color="success" onClick={saveClan} disabled={deleting || !!clan.deletedAt}>Save</Button>
             <Button
               color="error"
               onClick={deleteClan}
@@ -283,14 +279,35 @@ export const ClanAdminView = () => {
             }}>
               <Grid item xs={12} sm={6} lg={3}>
                 <TextField
-                  label="New master"
+                  label="New master ID"
                   value={newMasterId}
                   onChange={(event) => setNewMasterId(event.target.value)}
                   fullWidth
                 />
               </Grid>
               <Grid item xs={12} sm={6} lg={3}>
-                <Button color="success" onClick={transferOwnership}>Transfer</Button>
+                <FormControl fullWidth>
+                  <InputLabel id="current-member-label">Choose a current member</InputLabel>
+                  <Select
+                    labelId="current-member-label"
+                    label="Choose a current member"
+                    value={eligibleMembers.some(({ id }) => id === newMasterId) ? newMasterId : ''}
+                    onChange={(event) => setNewMasterId(event.target.value)}
+                  >
+                    {eligibleMembers.map(({ id, name }) => (
+                      <MenuItem key={id} value={id}>{name}</MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+              </Grid>
+              <Grid item xs={12} sm={6} lg={3}>
+                <Button
+                  color="success"
+                  onClick={transferOwnership}
+                  disabled={deleting || !!clan.deletedAt || !isUuid(newMasterId)}
+                >
+                  Transfer
+                </Button>
               </Grid>
             </Grid>
           </>

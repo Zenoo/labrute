@@ -1,6 +1,7 @@
 import {
   bosses,
   canManageClanRole,
+  ClanAdminUpdateRequest,
   ClanAssignRoleResponse,
   ClanChallengeBossResponse,
   ClanCreateResponse,
@@ -28,6 +29,7 @@ import {
 } from '@labrute/prisma';
 import type { Request, Response } from 'express';
 import { auth } from '../utils/auth.js';
+import { clanAdminFields, readAdminPatch } from '../utils/adminWriteValidation.js';
 import { updateClanPoints } from '../utils/clan/updateClanPoints.js';
 import { claimFightCredit } from '../utils/fight/claimFightCredit.js';
 import { generateFightWithRetry } from '../utils/fight/generateFight.js';
@@ -2082,25 +2084,31 @@ export const Clans = {
     }
   },
   adminUpdate: (prisma: PrismaClient) => async (
-    req: Request<{ id: string }, unknown, Clan>,
+    req: Request<{ id: string }, unknown, ClanAdminUpdateRequest>,
     res: Response,
   ) => {
     try {
       const user = await auth(prisma, req, { admin: true });
 
-      const clan = await traced('clans.adminUpdate.findClan', () => prisma.clan.findUnique({
-        where: { id: req.params.id },
-        select: { id: true },
-      }));
+      const { id } = req.params;
 
-      if (!clan) {
-        throw new NotFoundError(translate('clanNotFound', user));
+      if (!isUuid(id)) {
+        throw new BadRequestError(translate('missingClanId', user));
       }
 
-      await traced('clans.adminUpdate.updateClan', () => prisma.clan.update({
-        where: { id: req.params.id },
-        data: req.body,
+      const data = readAdminPatch<ClanAdminUpdateRequest>(req.body, clanAdminFields);
+
+      const result = await traced('clans.adminUpdate.updateClan', () => prisma.clan.updateMany({
+        where: {
+          id,
+          deletedAt: null,
+        },
+        data,
       }));
+
+      if (!result.count) {
+        throw new NotFoundError(translate('clanNotFound', user));
+      }
 
       res.status(200).send({ message: 'ok' });
     } catch (error) {
@@ -2529,48 +2537,52 @@ export const Clans = {
         throw new InvalidAPIUseError(user, translate('missingParameters', user));
       }
 
-      const { brute: bruteId, id: clanId } = req.params;
-
-      const brute = await traced('clans.transferOwnership.findBrute', () => prisma.brute.findFirst({
-        where: {
-          id: bruteId,
-          deletedAt: null,
-        },
-        select: {
-          id: true,
-          clanId: true,
-        },
-      }));
-
-      if (!brute) {
-        throw new NotFoundError(translate('bruteNotFound', user));
-      }
-
-      // Disallow if the brute is in a clan
-      if (brute.clanId) {
-        throw new ExpectedError(translate('unauthorized', user));
-      }
+      const bruteId = req.params.brute.toLowerCase();
+      const clanId = req.params.id.toLowerCase();
 
       await prisma.$transaction(async (tx) => {
-        const clan = await lock.Clan(tx, clanId);
+        const clan = await lock.Clan(tx, clanId, ['masterId']);
 
         if (!clan) {
           throw new NotFoundError(translate('clanNotFound', user));
         }
 
-        // Add brute to clan and make it master
-        await traced('clans.transferOwnership.updateBrute', () => tx.brute.update({
+        const brute = await traced('clans.transferOwnership.findBrute', () => tx.brute.findFirst({
           where: {
             id: bruteId,
-            clanId: null,
             deletedAt: null,
+          },
+          select: { clanId: true },
+        }));
+
+        if (!brute) {
+          throw new NotFoundError(translate('bruteNotFound', user));
+        }
+
+        if (brute.clanId && brute.clanId !== clanId) {
+          throw new ExpectedError(translate('unauthorized', user));
+        }
+
+        if (clan.masterId === bruteId && brute.clanId === clanId) {
+          return;
+        }
+
+        // Check membership again when writing because the brute can join another clan.
+        const result = await traced('clans.transferOwnership.updateBrute', () => tx.brute.updateMany({
+          where: {
+            id: bruteId,
+            deletedAt: null,
+            OR: [{ clanId: null }, { clanId }],
           },
           data: {
             clanId,
             clanRoleId: null,
           },
-          select: { id: true },
         }));
+
+        if (!result.count) {
+          throw new ExpectedError(translate('unauthorized', user));
+        }
 
         await traced('clans.transferOwnership.updateClan', () => tx.clan.update({
           where: {
@@ -2578,6 +2590,17 @@ export const Clans = {
             deletedAt: null,
           },
           data: { masterId: bruteId },
+          select: { id: true },
+        }));
+
+        await traced('clans.transferOwnership.audit', () => tx.securityAction.create({
+          data: {
+            subjectType: 'clan',
+            subjectId: clanId,
+            actorId: user.id,
+            action: 'ownership_transfer',
+            reason: `Master: ${clan.masterId ?? 'none'} to ${bruteId}`,
+          },
           select: { id: true },
         }));
       });

@@ -5,7 +5,7 @@ import {
   Config, DestinyChoice, DestinyChoiceSide, DestinyChoiceType, Event, Fight, FightModifier, Gender,
   InventoryItem, InventoryItemType, KnownFingerprint, Log, MultipleAccountCase,
   MultipleAccountCaseReview, MultipleAccountCaseAction, Notification,
-  PetName, Prisma, SecurityAction, SharedBrowser, SharedBrowserExemption, SkillName, Tournament,
+  PetName, SecurityAction, SharedBrowser, SharedBrowserExemption, SkillName, Tournament,
   User, UserLog, UserLogType, UserStats, WeaponName,
 } from '@labrute/prisma';
 import { SkillId } from './brute/skills.js';
@@ -708,9 +708,27 @@ export type BruteRestoreResponse = {
   success: boolean,
 };
 export type UsersAdminUpdateRequest = {
-  user: Prisma.UserUncheckedUpdateInput,
+  user: Partial<Pick<User, 'lang' | 'bruteLimit' | 'gold' | 'fightSpeed'
+  | 'backgroundMusic' | 'transferedBrutesCount'>>,
   achievements: Pick<Achievement, 'count' | 'name'>[],
 };
+export type UsersAdminUpdateRolesRequest = Pick<User, 'admin' | 'moderator'>;
+
+export type ClanAdminUpdateRequest = Partial<Pick<Clan,
+  'name' | 'limit' | 'points' | 'elo' | 'boss' | 'damageOnBoss' | 'participateInClanWar'
+>>;
+
+export const bruteAdminEditableFields = [
+  'destinyPath', 'level', 'xp', 'ranking', 'gender', 'userId', 'masterId', 'clanId', 'eventId',
+  'hpStat', 'hpModifier', 'hpValue', 'strengthStat', 'strengthModifier', 'strengthValue',
+  'agilityStat', 'agilityModifier', 'agilityValue', 'speedStat', 'speedModifier', 'speedValue',
+  'weapons', 'skills', 'pets', 'pupilsCount', 'registeredForTournament', 'nextTournamentDate',
+  'currentTournamentDate', 'currentTournamentStepWatched', 'lastFight', 'fightsLeft', 'victories',
+  'opponentsGeneratedAt', 'canRankUpSince', 'tournamentWins', 'body', 'colors',
+  'ascendedWeapons', 'ascendedSkills', 'ascendedPets',
+] as const satisfies readonly (keyof Brute)[];
+
+export type BruteAdminUpdateRequest = Partial<Pick<Brute, typeof bruteAdminEditableFields[number]>>;
 export type OAuthTokenRequest = {
   code: string;
   state: string;

@@ -39,6 +39,19 @@ const button = label => [...document.querySelectorAll('button')].find(b => b.tex
 const check = (value, message) => {if (!value) throw new Error(message);};
 (async () => {
   await wait(() => button('Delete clan'));
+  button('Save').click();
+  await wait(() => fixture.saved);
+  check(Object.keys(fixture.saved).sort().join(',') ===
+    'boss,damageOnBoss,elo,limit,name,participateInClanWar,points', 'Unexpected clan settings fields');
+  document.querySelector('[role="combobox"][aria-labelledby~="current-member-label"]').dispatchEvent(
+    new MouseEvent('mousedown', {bubbles:true, button:0}),
+  );
+  await wait(() => document.querySelector('[role="option"]'));
+  document.querySelector('[role="option"]').click();
+  await wait(() => !button('Transfer').disabled);
+  button('Transfer').click();
+  await wait(() => [...document.querySelectorAll('input')].some(input => input.value === 'Member'));
+  check(fixture.transferred === fixture.member.id, 'Wrong clan master');
   button('Delete clan').click();
   await wait(() => document.querySelector('[role="dialog"]'));
   check(fixture.deletes === 0, 'Deleted before confirmation');
@@ -65,10 +78,20 @@ const check = (value, message) => {if (!value) throw new Error(message);};
 `;
 
 const data = `
+const member = {id:'11111111-1111-4111-8111-111111111111',name:'Member'};
 const clan = {id:'ghost',name:'Ghost clan',deletedAt:null,masterId:'deleted-brute',
-  limit:10,points:0,elo:1000,boss:'GoldClaw',damageOnBoss:0,participateInClanWar:false,brutes:[]};
-const fixture = {deletes:0,alerts:[],Clan:{
+  limit:10,points:0,elo:1000,boss:'GoldClaw',damageOnBoss:0,participateInClanWar:false,brutes:[member]};
+const fixture = {deletes:0,alerts:[],member,Clan:{
   async getForAdmin() {return clan;},
+  async adminUpdate(id, data) {
+    if (id !== clan.id) throw new Error('Wrong clan');
+    fixture.saved = data;
+  },
+  async transferOwnership({id, brute}) {
+    if (id !== clan.id) throw new Error('Wrong clan');
+    clan.masterId = brute;
+    fixture.transferred = brute;
+  },
   async adminDelete(id) {
     if (id !== clan.id) throw new Error('Wrong clan');
     fixture.deletes++;
@@ -163,7 +186,7 @@ try {
   const result = html.match(/<pre id="result">([\s\S]*?)<\/pre>/)?.[1];
 
   assert.equal(result, 'passed', result || errors.slice(-1500));
-  console.log('Clan admin browser: confirmation, cancellation, failure retry and deletion passed');
+  console.log('Clan admin browser: settings, ownership transfer, confirmation, cancellation, failure retry and deletion passed');
 } finally {
   await server.close();
   const target = realpathSync(browserDirectory);

@@ -127,8 +127,6 @@ export const UserAdminView = () => {
     Server.User.adminUpdate(user.id, {
       user: {
         lang: user.lang,
-        admin: user.admin,
-        moderator: user.moderator,
         bruteLimit: user.bruteLimit,
         gold: user.gold,
         fightSpeed: user.fightSpeed,
@@ -140,6 +138,19 @@ export const UserAdminView = () => {
       Alert.open('success', 'User saved');
     }).catch(catchError(Alert));
   }, [Alert, Server.User, achievements, initialAchievements, user]);
+
+  const saveRoles = useCallback(() => {
+    if (!user) {
+      return;
+    }
+
+    Server.User.adminUpdateRoles(user.id, {
+      admin: user.admin,
+      moderator: user.moderator,
+    }).then(() => {
+      Alert.open('success', 'Roles saved');
+    }).catch(catchError(Alert));
+  }, [Alert, Server.User, user]);
 
   // Unban user
   const unban = () => {
@@ -414,6 +425,9 @@ export const UserAdminView = () => {
                       )}
                       label="Moderator"
                     />
+                  </Grid>
+                  <Grid item xs={12} sm={6} lg={3}>
+                    <Button color="success" onClick={saveRoles}>Save roles</Button>
                   </Grid>
                   <Grid item xs={12} sm={6} lg={3}>
                     <FormControlLabel

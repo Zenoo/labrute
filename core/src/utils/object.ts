@@ -16,3 +16,7 @@ export const entries = <K extends string, V>(obj: Partial<Record<K, V>>): [K, V]
 export const keys = <K extends string, V>(
   obj: Partial<Record<K, V>>,
 ): K[] => Object.keys(obj) as K[];
+
+export const pickFields = <T, K extends keyof T>(source: T, fields: readonly K[]): Pick<T, K> => (
+  Object.fromEntries(fields.map((field) => [field, source[field]])) as Pick<T, K>
+);
