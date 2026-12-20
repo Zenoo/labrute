@@ -1,10 +1,8 @@
 import express from 'express';
-import {
-  CSRF_COOKIE_NAME, CSRF_TOKEN_MAX_AGE, Version,
-} from '@labrute/core';
+import { Version } from '@labrute/core';
 import bodyParser from 'body-parser';
 import cookieParser from 'cookie-parser';
-import { doubleCsrf } from 'csrf-csrf';
+import { installCsrf } from './utils/middlewares/csrf.js';
 import schedule from 'node-schedule';
 import { GLOBAL, ServerContext } from './context.js';
 import { syncTitleRequirements } from './syncTitleRequirements.js';
@@ -44,45 +42,7 @@ export async function main(cx: ServerContext) {
     next();
   });
 
-  // CSRF config
-  const {
-    generateToken,
-    doubleCsrfProtection,
-  } = doubleCsrf({
-    getSecret: () => cx.config.csrfSecret,
-    cookieName: CSRF_COOKIE_NAME,
-    cookieOptions: {
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/',
-      maxAge: CSRF_TOKEN_MAX_AGE,
-    },
-    ignoredMethods: ['HEAD', 'OPTIONS'],
-    // Disable CSRF for /api/user/:userId/done since it's used externally by other games
-    skipCsrfProtection: (req) => req.path.startsWith('/api/user/') && req.path.endsWith('/done'),
-  });
-
-  // CSRF getter
-  app.get('/api/csrf', (req, res) => {
-    const csrfToken = generateToken(req, res);
-
-    res.set('Cache-Control', 'no-store');
-    res.json({ csrfToken });
-  });
-
-  // CSRF middleware
-  app.use(doubleCsrfProtection);
-
-  // Silence CSRF errors
-  const csrfErrorSilencer: express.ErrorRequestHandler = (err: Error, _req, res, next) => {
-    if (err && err.name === 'ForbiddenError' && err.message === 'invalid csrf token') {
-      return res.status(403).json({ message: 'Invalid CSRF token' });
-    }
-
-    return next(err);
-  };
-
-  app.use(csrfErrorSilencer);
+  installCsrf(app, () => cx.config.csrfSecret);
 
   app.use(bodyParser.json({
     limit: '1mb',
