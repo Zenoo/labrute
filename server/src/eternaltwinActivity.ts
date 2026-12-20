@@ -210,7 +210,9 @@ export const syncActivityBatch = async (
     throw error;
   }
 
-  if (result.items.length !== users.size || result.items.some((item) => !users.has(item.user_id)
+  if (result.items.length !== users.size
+    || new Set(result.items.map((item) => item.user_id)).size !== users.size
+    || result.items.some((item) => !users.has(item.user_id)
     || (item.status !== 'Ok' && item.status !== 'UnknownUser'))) {
     throw new Error('Invalid Eternaltwin activity response');
   }
@@ -227,18 +229,17 @@ export const syncActivityBatch = async (
     unknownUsers: users.size - accepted.size,
   });
 
-  // Acknowledge only the revisions sent. Unknown users may authorize the game later.
+  // UnknownUser ends delivery, including silent imports. Preserve concurrent revisions.
   const values = batch.map(({
     id, revision, userId,
   }) => Prisma.sql`(${id}::uuid, ${revision}::int, ${accepted.has(userId ?? '')})`);
 
   await prisma.$executeRaw`
     UPDATE "TitleProgress" p SET
-      initial = CASE WHEN sent.ok THEN NULL ELSE p.initial END,
-      "initialTier" = CASE WHEN sent.ok THEN NULL ELSE p."initialTier" END,
+      initial = NULL,
+      "initialTier" = NULL,
       pending = CASE
-        WHEN NOT sent.ok THEN now() + interval '1 day'
-        WHEN p.initial IS NOT NULL AND p.revision > 0 THEN now()
+        WHEN sent.ok AND p.initial IS NOT NULL AND p.revision > 0 THEN now()
         ELSE NULL END
     FROM (VALUES ${Prisma.join(values)}) AS sent(id, revision, ok)
     WHERE p.id = sent.id AND p.revision = sent.revision

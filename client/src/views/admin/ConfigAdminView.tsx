@@ -49,21 +49,19 @@ export const ConfigAdminView = () => {
       setEditingConfigKey('');
       setEditingConfigValue('');
 
-      if (updatedConfig.key !== 'CRYPTR_SECRET') {
-        setConfigs((prev) => {
-          const index = prev.findIndex((c) => c.key === updatedConfig.key);
+      setConfigs((prev) => {
+        const index = prev.findIndex((c) => c.key === updatedConfig.key);
 
-          if (index === -1) {
-            return [...prev, updatedConfig];
-          }
+        if (index === -1) {
+          return [...prev, updatedConfig];
+        }
 
-          const newConfigs = [...prev];
+        const newConfigs = [...prev];
 
-          newConfigs[index] = updatedConfig;
+        newConfigs[index] = updatedConfig;
 
-          return newConfigs;
-        });
-      }
+        return newConfigs;
+      });
 
       Alert.open('success', 'Config saved');
     }).catch(catchError(Alert));

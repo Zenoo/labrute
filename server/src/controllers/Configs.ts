@@ -5,16 +5,18 @@ import {
   ConfigsSetRequest,
   ConfigsSetResponse,
   ForbiddenError,
-  LimitError,
-  MissingElementError,
 } from '@labrute/core';
 import { PrismaClient } from '@labrute/prisma';
-import Cryptr from 'cryptr';
 import type { Request, Response } from 'express';
 import { GLOBAL } from '../context.js';
 import { auth } from '../utils/auth.js';
 import { sendError } from '../utils/sendError.js';
 import { traced } from '../utils/trace.js';
+import { loadConfig } from '../config.js';
+import {
+  configCipher, legacyConfigKey, validateConfigOverride,
+} from '../configOverrides.js';
+import { BadRequestError } from '../utils/requestValidation.js';
 
 export const Configs = {
   list: (prisma: PrismaClient) => async (
@@ -28,7 +30,7 @@ export const Configs = {
       const configs = await traced('configs.list.findConfigs', () => prisma.config.findMany({
         where: {
           key: {
-            not: 'CRYPTR_SECRET',
+            not: legacyConfigKey,
           },
         },
       }));
@@ -45,42 +47,39 @@ export const Configs = {
     try {
       await auth(prisma, req, { admin: true });
 
-      const { key, value } = req.body;
+      const { key, value } = req.body ?? {};
 
-      if (!key || !value) {
-        throw new MissingElementError('Missing key or value');
+      if (key === legacyConfigKey) {
+        throw new ForbiddenError('Configure CRYPTR_SECRET in the environment.');
       }
 
-      // Get CRYPTR_SECRET
-      const cryptrSecret = await traced('configs.set.findCryptrSecret', () => prisma.config.findFirst({
-        where: { key: 'CRYPTR_SECRET' },
-      }));
-
-      if (key === 'CRYPTR_SECRET' && cryptrSecret) {
-        throw new LimitError('CRYPTR_SECRET already exists');
+      if (!key || !value || !validateConfigOverride(key, value, process.env.NODE_ENV === 'production')) {
+        throw new BadRequestError('Invalid setting or value.');
       }
 
-      if (key !== 'CRYPTR_SECRET' && !cryptrSecret) {
-        throw new MissingElementError('CRYPTR_SECRET is missing');
-      }
+      const encryptedValue = configCipher().encrypt(value);
 
-      const cryptr = new Cryptr(cryptrSecret?.value ?? 'dev');
-      const encryptedValue = key === 'CRYPTR_SECRET' ? value : cryptr.encrypt(value);
+      const config = await prisma.$transaction(async (tx) => {
+        await tx.$executeRaw`LOCK TABLE "Config" IN SHARE ROW EXCLUSIVE MODE`;
 
-      // Update config
-      const config = await traced('configs.set.upsertConfig', () => prisma.config.upsert({
-        where: { key },
-        update: {
-          value: encryptedValue,
-          updatedAt: new Date(),
-        },
-        create: {
-          key,
-          value: encryptedValue,
-        },
-      }));
+        const saved = await traced('configs.set.upsertConfig', () => tx.config.upsert({
+          where: { key },
+          update: {
+            value: encryptedValue,
+            updatedAt: new Date(),
+          },
+          create: {
+            key,
+            value: encryptedValue,
+          },
+        }));
 
-      // Re-init global context
+        // Re-init global context
+        await loadConfig(tx);
+
+        return saved;
+      });
+
       await GLOBAL.init();
 
       res.status(200).send(config);
@@ -95,23 +94,22 @@ export const Configs = {
     try {
       await auth(prisma, req, { admin: true });
 
-      const { value } = req.body;
+      const { value } = req.body ?? {};
 
-      if (!value) {
-        throw new MissingElementError('Missing value');
+      if (typeof value !== 'string' || !value || value.length > 33_000) {
+        throw new BadRequestError('Invalid encrypted config value.');
       }
 
-      // Get CRYPTR_SECRET
-      const cryptrSecret = await traced('configs.decrypt.findCryptrSecret', () => prisma.config.findFirst({
-        where: { key: 'CRYPTR_SECRET' },
-      }));
+      const cryptr = configCipher();
+      let decrypted;
 
-      if (!cryptrSecret) {
-        throw new MissingElementError('CRYPTR_SECRET is missing');
+      try {
+        decrypted = cryptr.decrypt(value);
+      } catch {
+        throw new BadRequestError('Invalid encrypted config value.');
       }
 
-      const cryptr = new Cryptr(cryptrSecret.value);
-      const decrypted = cryptr.decrypt(value);
+      res.set('Cache-Control', 'no-store');
 
       res.status(200).send({ decrypted });
     } catch (error) {
@@ -125,20 +123,28 @@ export const Configs = {
     try {
       await auth(prisma, req, { admin: true });
 
-      const { key } = req.body;
+      const { key } = req.body ?? {};
 
-      if (!key) {
-        throw new MissingElementError('Missing key');
+      if (typeof key !== 'string' || !key || key.length > 255) {
+        throw new BadRequestError('Invalid config key.');
       }
 
-      if (key === 'CRYPTR_SECRET') {
-        throw new ForbiddenError('CRYPTR_SECRET cannot be deleted');
+      if (key === legacyConfigKey) {
+        throw new ForbiddenError('The server should have migrated the legacy encryption key on startup.');
       }
 
-      // Delete config
-      await traced('configs.delete.deleteConfig', () => prisma.config.delete({ where: { key } }));
+      if (key === 'FP_AES_SECRET'
+        && process.env.NODE_ENV === 'production'
+        && !validateConfigOverride(key, process.env.FP_AES_SECRET, true)) {
+        throw new BadRequestError('Set a production FP_AES_SECRET in the environment before deleting this override.');
+      }
 
-      // Re-init global context
+      await prisma.$transaction(async (tx) => {
+        await tx.$executeRaw`LOCK TABLE "Config" IN SHARE ROW EXCLUSIVE MODE`;
+        await traced('configs.delete.deleteConfig', () => tx.config.delete({ where: { key } }));
+        await loadConfig(tx);
+      });
+
       await GLOBAL.init();
 
       res.status(200).send({

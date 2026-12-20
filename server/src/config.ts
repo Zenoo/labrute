@@ -1,6 +1,10 @@
-import { PrismaClient } from '@labrute/prisma';
+import type { Prisma, PrismaClient } from '@labrute/prisma';
 import * as dotenv from 'dotenv';
-import Cryptr from 'cryptr';
+import {
+  configCipher, configOverrideKeys, defaultFingerprintSecret, legacyConfigKey,
+  requireProductionSecret, validateConfigOverride,
+} from './configOverrides.js';
+import { migrateConfigEncryption } from './utils/migrateConfigEncryption.js';
 
 /**
  * Configuration for the Eternaltwin client.
@@ -165,7 +169,7 @@ export const emptyConfig: Config = {
   discordKnownIssues: null,
   discordKnownIssuesMessageId: '1310056621774471241',
   dinoRpgUrl: 'https://dinorpg.eternaltwin.org',
-  fpAesSecret: 'default_secret_key_32bytes!',
+  fpAesSecret: defaultFingerprintSecret,
 };
 
 /**
@@ -260,25 +264,46 @@ export function readTelemetryConfig(env: Record<string, string | undefined>): Te
  */
 export async function readConfig(
   env: Record<string, string | undefined>,
-  prisma?: PrismaClient,
+  prisma?: PrismaClient | Prisma.TransactionClient,
 ): Promise<Config> {
   const { isProduction, eternaltwin } = readTelemetryConfig(env);
   const port = readPort(env.PORT);
   const selfUrl = readSelfUrl(env.SELF_URL);
   let corsRegex = readCorsRegex(env.CORS_REGEX);
-  const cookieSecret = readStringEnv(env.COOKIE_SECRET, emptyConfig.cookieSecret);
-  const csrfSecret = readStringEnv(env.CSRF_SECRET, emptyConfig.csrfSecret);
+
+  const cookieSecret = isProduction
+    ? requireProductionSecret('COOKIE_SECRET', env.COOKIE_SECRET, emptyConfig.cookieSecret)
+    : readStringEnv(env.COOKIE_SECRET, emptyConfig.cookieSecret);
+
+  const csrfSecret = isProduction
+    ? requireProductionSecret('CSRF_SECRET', env.CSRF_SECRET, emptyConfig.csrfSecret)
+    : readStringEnv(env.CSRF_SECRET, emptyConfig.csrfSecret);
+
   let fpAesSecret = readStringEnv(env.FP_AES_SECRET, emptyConfig.fpAesSecret);
 
+  const legacy = await prisma?.config.findUnique({
+    where: { key: legacyConfigKey },
+    select: { key: true },
+  });
+
+  if (legacy && prisma) {
+    // Admin edits validate inside an existing transaction. Only startup can rotate the key.
+    if (!('$transaction' in prisma)) {
+      throw new Error('Config encryption migration requires server startup.');
+    }
+
+    await migrateConfigEncryption(prisma, env.CRYPTR_SECRET);
+  }
+
   const configVars = await prisma?.config.findMany({
+    where: { key: { in: [...configOverrideKeys] } },
     select: {
       key: true,
       value: true,
     },
   }) ?? [];
 
-  const cryptrSecret = configVars.find((v) => v.key === 'CRYPTR_SECRET')?.value ?? 'dev';
-  const cryptr = new Cryptr(cryptrSecret);
+  const cryptr = configVars.length ? configCipher(env) : undefined;
 
   let rawDiscordNotifId = env.DISCORD_WEBHOOK_ID;
   let rawDiscordNotifToken = env.DISCORD_WEBHOOK_TOKEN;
@@ -295,7 +320,21 @@ export async function readConfig(
   let dinoRpgUrl = env.DINORPG_URL ?? emptyConfig.dinoRpgUrl;
 
   for (const { key, value } of configVars) {
-    const decryptedValue = key === 'CRYPTR_SECRET' ? value : cryptr.decrypt(value);
+    let decryptedValue;
+
+    try {
+      decryptedValue = cryptr?.decrypt(value);
+    } catch {
+      // Log the key only. Neither stored values nor decryption errors belong in the logs.
+      process.emitWarning(`Ignoring unreadable config override: ${key}`);
+      continue;
+    }
+
+    if (decryptedValue === undefined
+      || !validateConfigOverride(key, decryptedValue, isProduction)) {
+      process.emitWarning(`Ignoring invalid config override: ${key}`);
+      continue;
+    }
 
     switch (key) {
       case 'DISCORD_WEBHOOK_ID':
@@ -427,7 +466,9 @@ export function loadTelemetryConfig(): TelemetryConfig {
  * As part of this resolution, if a `.env` file is present in the current
  * working directory, it is loaded and applied to the process environment.
  */
-export async function loadConfig(prisma?: PrismaClient): Promise<Config> {
+export async function loadConfig(
+  prisma?: PrismaClient | Prisma.TransactionClient,
+): Promise<Config> {
   dotenv.config();
 
   return readConfig(process.env, prisma);

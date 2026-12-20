@@ -5,8 +5,41 @@ import {
   emptyConfig, readConfig, readTelemetryConfig,
 } from '../lib/config.js';
 
+const envSecrets = {
+  NODE_ENV: 'production',
+  COOKIE_SECRET: 'test cookie secret used only by fixtures',
+  CSRF_SECRET: 'test csrf secret used only by fixtures',
+  CRYPTR_SECRET: 'test config key used only by fixtures',
+};
+
+const configDatabase = (rows, legacy = null) => ({
+  config: {
+    findUnique: async () => legacy,
+    findMany: async () => rows,
+  },
+});
+
+test('production rejects missing and development signing secrets before using the database', async () => {
+  for (const [key, values] of [
+    ['COOKIE_SECRET', [undefined, '', emptyConfig.cookieSecret]],
+    ['CSRF_SECRET', [undefined, ' '.repeat(32), emptyConfig.csrfSecret]],
+  ]) {
+    for (const value of values) {
+      await assert.rejects(readConfig({
+        ...envSecrets,
+        [key]: value,
+      }, {}), new RegExp(key));
+    }
+  }
+
+  const development = await readConfig({});
+
+  assert.equal(development.cookieSecret, emptyConfig.cookieSecret);
+  assert.equal(development.csrfSecret, emptyConfig.csrfSecret);
+});
+
 test('production telemetry boots before the database fingerprint secret is available', async () => {
-  const env = { NODE_ENV: 'production' };
+  const env = envSecrets;
   const telemetry = readTelemetryConfig(env);
 
   assert.equal(telemetry.isProduction, true);
@@ -14,22 +47,12 @@ test('production telemetry boots before the database fingerprint secret is avail
   await assert.rejects(readConfig(env), /FP_AES_SECRET/);
 
   const secret = 'synthetic-fingerprint-secret-32!!';
-  const cryptr = new Cryptr('synthetic-config-key');
+  const cryptr = new Cryptr(env.CRYPTR_SECRET);
 
-  const database = {
-    config: {
-      findMany: async () => [
-        {
-          key: 'CRYPTR_SECRET',
-          value: 'synthetic-config-key',
-        },
-        {
-          key: 'FP_AES_SECRET',
-          value: cryptr.encrypt(secret),
-        },
-      ],
-    },
-  };
+  const database = configDatabase([{
+    key: 'FP_AES_SECRET',
+    value: cryptr.encrypt(secret),
+  }]);
 
   const config = await readConfig(env, database);
 
@@ -40,18 +63,44 @@ test('production telemetry boots before the database fingerprint secret is avail
   });
 
   // A successful telemetry bootstrap must not bypass full production validation.
-  database.config.findMany = async () => [
+  database.config.findMany = async () => [{
+    key: 'FP_AES_SECRET',
+    value: cryptr.encrypt('short'),
+  }];
+
+  await assert.rejects(readConfig(env, database), /FP_AES_SECRET/);
+});
+
+test('legacy keys require migration and invalid overrides preserve environment settings', async () => {
+  const env = {
+    ...envSecrets,
+    CORS_REGEX: '^https://local\\.example$',
+    FP_AES_SECRET: 'fallback fingerprint secret for fixtures',
+  };
+
+  const cipher = new Cryptr(env.CRYPTR_SECRET);
+
+  const database = configDatabase([
     {
-      key: 'CRYPTR_SECRET',
-      value: 'synthetic-config-key',
+      key: 'CORS_REGEX',
+      value: cipher.encrypt('['),
     },
     {
       key: 'FP_AES_SECRET',
-      value: cryptr.encrypt('short'),
+      value: 'unreadable',
     },
-  ];
+  ]);
 
-  await assert.rejects(readConfig(env, database), /FP_AES_SECRET/);
+  const config = await readConfig(env, database);
+
+  assert.equal(config.fpAesSecret, env.FP_AES_SECRET);
+  assert.equal(config.corsRegex.source, new RegExp(env.CORS_REGEX).source);
+
+  await assert.rejects(readConfig({
+    ...env,
+    CRYPTR_SECRET: undefined,
+  }, database), /CRYPTR_SECRET/);
+  await assert.rejects(readConfig(env, configDatabase([], { key: 'CRYPTR_SECRET' })), /migration/);
 });
 
 test('telemetry preserves legacy Eternaltwin environment aliases and modern precedence', async () => {
@@ -71,6 +120,7 @@ test('telemetry preserves legacy Eternaltwin environment aliases and modern prec
 
   const env = {
     ...legacyEnv,
+    ...envSecrets,
     ETERNALTWIN_URL: 'https://modern.example/',
     ETERNALTWIN_CLIENT_REF: 'modern-client',
     ETERNALTWIN_SECRET: 'modern-secret',

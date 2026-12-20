@@ -8,12 +8,12 @@ import {
   SkillName, StatsGranularity, TournamentType, UserLogType, WeaponName,
 } from '@labrute/prisma';
 import { createHash } from 'node:crypto';
-import Cryptr from 'cryptr';
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc.js';
 import { generateBot } from '../utils/brute/generateBot.js';
 import { createPlayableBrute } from './progression.js';
 import type { generateFight } from '../utils/fight/generateFight.js';
+import { configCipher } from '../configOverrides.js';
 
 dayjs.extend(utc);
 
@@ -966,20 +966,10 @@ export const seedWorld = async (
     update: {},
   });
 
-  // Startup decrypts every Config value, including our marker; plaintext would break the next boot.
-  const secret = await db.config.upsert({
-    where: { key: 'CRYPTR_SECRET' },
-    create: {
-      key: 'CRYPTR_SECRET',
-      value: 'dev',
-    },
-    update: {},
-  });
-
   await db.config.create({
     data: {
       key: SEED_MARKER,
-      value: new Cryptr(secret.value).encrypt(JSON.stringify({
+      value: configCipher().encrypt(JSON.stringify({
         userId,
         at: now,
       })),

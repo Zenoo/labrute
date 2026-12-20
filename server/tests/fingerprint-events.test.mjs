@@ -134,31 +134,35 @@ test('changing the existing secret invalidates earlier receipts immediately', ()
 });
 
 test('configuration uses the existing fingerprint secret and validates its resolved production value', async () => {
-  await assert.rejects(readConfig({ NODE_ENV: 'production' }), /FP_AES_SECRET/);
-  await assert.rejects(readConfig({
+  const env = {
     NODE_ENV: 'production',
+    COOKIE_SECRET: 'fixture cookie secret for production checks',
+    CSRF_SECRET: 'fixture csrf secret for production checks',
+    CRYPTR_SECRET: 'synthetic-config-encryption-secret',
+  };
+
+  await assert.rejects(readConfig(env), /FP_AES_SECRET/);
+  await assert.rejects(readConfig({
+    ...env,
     FP_AES_SECRET: 'short',
   }), /FP_AES_SECRET/);
 
   const resolved = await readConfig({
-    NODE_ENV: 'production',
+    ...env,
     FP_AES_SECRET: config.fpAesSecret,
   });
 
   assert.equal(resolved.fpAesSecret, config.fpAesSecret);
   const databaseSecret = 'stored-database-test-secret-'.repeat(2);
-  const cryptr = new Cryptr('synthetic-config-encryption-secret');
+  const cryptr = new Cryptr(env.CRYPTR_SECRET);
 
   const stored = await readConfig({
-    NODE_ENV: 'production',
+    ...env,
     FP_AES_SECRET: 'overridden-env-value',
   }, {
     config: {
+      findUnique: async () => null,
       findMany: async () => [
-        {
-          key: 'CRYPTR_SECRET',
-          value: 'synthetic-config-encryption-secret',
-        },
         {
           key: 'FP_AES_SECRET',
           value: cryptr.encrypt(databaseSecret),

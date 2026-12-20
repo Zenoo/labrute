@@ -261,6 +261,80 @@ test('compiled activity catalog matches the game requirements', () => {
   assert.equal(stats.find(({ key }) => key === 'wins.tier').goals[0].title['en-US'], 'Scrapper');
 });
 
+test('one unknown user leaves all 24 accepted users queued for their live updates', {
+  skip: !process.env.OBSERVATION_TEST_DATABASE_URL,
+}, async (t) => {
+  const fixture = await createSecurityDatabase();
+
+  t.after(() => fixture.close());
+
+  const { prisma } = fixture;
+  const ids = Array.from({ length: 25 }, () => randomUUID());
+  const unknown = ids[7];
+
+  await prisma.user.createMany({
+    data: ids.map((id, index) => ({
+      id,
+      name: `Activity${index}`,
+    })),
+  });
+
+  // Every account earned a new tier while its historical import was pending.
+  await prisma.titleProgress.createMany({
+    data: ids.map((userId) => ({
+      userId,
+      name: 'wins',
+      initial: 1,
+      initialTier: 0,
+      total: 250,
+      tier: 2,
+      revision: 1,
+      pending: new Date(0),
+    })),
+  });
+
+  const requests = [];
+
+  t.mock.method(globalThis, 'fetch', async (_url, { body }) => {
+    const request = JSON.parse(body);
+
+    requests.push(request);
+
+    // Responses need not arrive in request order.
+    return Response.json({
+      items: request.items.map(({ user_id: id }) => ({
+        user_id: id,
+        status: id === unknown ? 'UnknownUser' : 'Ok',
+      })).reverse(),
+    });
+  });
+
+  const sync = () => syncActivityBatch(prisma, {
+    url: 'https://example.org/',
+    clientRef: 'test',
+    secret: 'test',
+  });
+
+  assert.equal(await sync(), true);
+  assert.equal(requests[0].silent, true);
+  assert.deepEqual(requests[0].items.map((item) => item.user_id).sort(), [...ids].sort());
+
+  assert.equal(await sync(), true);
+  assert.equal(requests[1].silent, false);
+  assert.deepEqual(requests[1].items.map((item) => item.user_id).sort(),
+    ids.filter((id) => id !== unknown).sort());
+
+  for (const { stats } of requests[1].items) {
+    assert.deepEqual(stats, {
+      wins: 250,
+      'wins.tier': 2,
+    });
+  }
+
+  assert.equal(await sync(), false);
+  assert.equal(await prisma.titleProgress.count({ where: { pending: { not: null } } }), 0);
+});
+
 test('migration, account and brute awards, retries and silent import', {
   skip: !process.env.OBSERVATION_TEST_DATABASE_URL,
 }, async (t) => {
@@ -472,7 +546,13 @@ test('migration, account and brute awards, retries and silent import', {
     },
   });
 
-  assert.ok(unknown.pending > new Date());
+  assert.equal(unknown.pending, null);
+  assert.equal(await prisma.titleProgress.count({
+    where: {
+      userId: recipient,
+      pending: { not: null },
+    },
+  }), 0);
   assert.equal(await sync(), false);
 
   // Even a changed threshold must not rebuild totals or requeue old awards.
