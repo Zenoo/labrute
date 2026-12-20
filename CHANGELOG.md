@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [2.104.5](https://github.com/Zenoo/labrute/compare/labrute-v2.104.4...labrute-v2.104.5) (2026-12-20)
+
+
+### Bug Fixes
+
+* Bound ranking endpoint ([da0fb30](https://github.com/Zenoo/labrute/commit/da0fb302b248f6108a3476166c491f4094c43d74))
+* Extract cryptr secret from DB ([8e71b55](https://github.com/Zenoo/labrute/commit/8e71b55c8cff53549b040391c9e0b6b5d6bd5b7a))
+* Limit fields returned in clan queries ([2fd8fe6](https://github.com/Zenoo/labrute/commit/2fd8fe6ea3f4f5a30b43d1cf446a624b46477dcc))
+* Limit friendly fights to 100 per day ([345e0ec](https://github.com/Zenoo/labrute/commit/345e0ec4615cfd5fbcb570b2869c5ee4b3ab0013))
+* Prevent unlimited global tournament fights from being accessed early ([c25c743](https://github.com/Zenoo/labrute/commit/c25c743666e3009c802b05950081ab4943beeeb1))
+* Require recent sign in before account deletion ([ec401a9](https://github.com/Zenoo/labrute/commit/ec401a91ee649ed220c689f691f0bbb95f2880a8))
+* Restrict admin update fields ([3b04d54](https://github.com/Zenoo/labrute/commit/3b04d545b36e8b2c9b57bfa2486c644c16039f3f))
+* Sanitize forum requests ([1958804](https://github.com/Zenoo/labrute/commit/1958804c18923ef6140533d994077c4195a3201d))
+
 ## [2.104.4](https://github.com/Zenoo/labrute/compare/labrute-v2.104.3...labrute-v2.104.4) (2026-12-19)
 
 
