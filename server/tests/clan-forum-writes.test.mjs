@@ -46,7 +46,7 @@ before(async () => {
 });
 after(async () => fixture?.close());
 
-const invoke = async (handler, params, body) => {
+const invoke = async (handler, params, body, query = {}) => {
   const res = {
     statusCode: 200,
     status(code) {
@@ -63,6 +63,7 @@ const invoke = async (handler, params, body) => {
     user,
     params,
     body,
+    query,
   }, res);
 
   return res;
@@ -143,6 +144,7 @@ const openThread = async () => {
 
   return {
     title,
+    bruteId: brute.id,
     threadId: created.body.id,
     editParams: {
       id: clan.id,
@@ -155,6 +157,111 @@ const openThread = async () => {
     },
   };
 };
+
+test('public clan reads and accepted members use explicit brute projections', { skip }, async () => {
+  const { editParams, bruteId } = await openThread();
+  const { id: clanId } = editParams;
+
+  const applicant = await db.brute.create({
+    data: {
+      name: randomUUID().slice(0, 12),
+      gender: 'male',
+      userId: user.id,
+      wantToJoinClanId: clanId,
+    },
+  });
+
+  const role = await db.clanRole.create({
+    data: {
+      clanId,
+      name: 'Test role',
+      permissions: ['canPinThreads'],
+    },
+  });
+
+  const master = await db.brute.update({
+    where: { id: bruteId },
+    data: {
+      clanRoleId: role.id,
+      deletionReason: 'Test fixture value',
+    },
+    include: { user: { select: { lastSeen: true } } },
+  });
+
+  const detail = await invoke(Clans.get(db), { id: clanId });
+
+  assert.equal(detail.statusCode, 200);
+  assert.deepEqual(detail.body.brutes, [{
+    id: master.id,
+    name: master.name,
+    gender: master.gender,
+    body: master.body,
+    colors: master.colors,
+    level: master.level,
+    ranking: master.ranking,
+    pupilsCount: master.pupilsCount,
+    victories: master.victories,
+    user: master.user,
+    clanRole: {
+      id: role.id,
+      clanId,
+      permissions: role.permissions,
+    },
+  }]);
+  assert.deepEqual(detail.body.joinRequests, [{
+    id: applicant.id,
+    name: applicant.name,
+    gender: applicant.gender,
+    body: applicant.body,
+    colors: applicant.colors,
+    level: applicant.level,
+    ranking: applicant.ranking,
+  }]);
+
+  const accepted = await invoke(Clans.accept(db), {
+    id: clanId,
+    brute: applicant.name,
+  });
+
+  assert.equal(accepted.statusCode, 200);
+  assert.deepEqual(accepted.body.member, {
+    ...detail.body.joinRequests[0],
+    pupilsCount: applicant.pupilsCount,
+    victories: applicant.victories,
+    user: master.user,
+    clanRole: null,
+  });
+});
+
+test('forum reads return author display fields and preserve posts without an author', { skip }, async () => {
+  const {
+    editParams, bruteId, threadId,
+  } = await openThread();
+
+  const master = await db.brute.findUniqueOrThrow({ where: { id: bruteId } });
+
+  const anonymous = await db.clanPost.create({
+    data: {
+      threadId,
+      message: '<p>Former member</p>',
+    },
+  });
+
+  const thread = await invoke(Clans.getThread(db), editParams, undefined, { page: '1' });
+
+  assert.equal(thread.statusCode, 200);
+  assert.equal(thread.body.posts.length, 2);
+  assert.equal(thread.body.posts.find(({ id }) => id === anonymous.id).author, null);
+  assert.deepEqual(thread.body.posts.find(({ id }) => id !== anonymous.id).author, {
+    id: master.id,
+    name: master.name,
+    gender: master.gender,
+    body: master.body,
+    colors: master.colors,
+    eventId: master.eventId,
+    ranking: master.ranking,
+  });
+});
 
 test('edits roll back when the post is missing, and moderation blocks further writes', { skip }, async () => {
   const {

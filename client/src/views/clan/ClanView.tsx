@@ -1,8 +1,8 @@
 import { gameEffectColor } from '../../theme/gameColors';
 import {
   BruteRanking, BrutesGetClanIdAsMasterResponse,
-  CalculatedBrute, ClanGetResponse, ClanGetRolesResponse,
-  ClanPermission, bosses, canManageClanRole, getCalculatedBrute, getFightsLeft, hasPermission,
+  ClanGetResponse, ClanGetRolesResponse,
+  ClanPermission, bosses, canManageClanRole, getFightsLeft, hasPermission,
 } from '@labrute/core';
 import {
   BossName, ClanWarStatus, ClanWarType,
@@ -40,11 +40,6 @@ import { useServer } from '../../hooks/useServer';
 import { catchError } from '../../utils/catchError';
 import { BruteName } from '../../components/Brute/BruteName';
 
-type CalculatedClanGetResponse = Omit<ClanGetResponse, 'brutes' | 'joinRequests'> & {
-  brutes: ReturnType<typeof getCalculatedBrute<ClanGetResponse['brutes'][number]>>[];
-  joinRequests: ReturnType<typeof getCalculatedBrute<ClanGetResponse['joinRequests'][number]>>[];
-};
-
 enum SortOption { Default = 'default', Level = 'level', Rank = 'ranking', Victories = 'victories', Damage = 'damage' }
 
 export const ClanView = () => {
@@ -52,9 +47,7 @@ export const ClanView = () => {
   const { bruteName, id } = useParams();
   const Alert = useAlert();
 
-  const {
-    user, updateData, modifiers,
-  } = useAuth();
+  const { user, updateData } = useAuth();
 
   const navigate = useNavigate();
   const Confirm = useConfirm();
@@ -66,7 +59,7 @@ export const ClanView = () => {
   const { palette: { mode } } = useTheme();
   const Server = useServer();
 
-  const [clan, setClan] = useState<CalculatedClanGetResponse | null>(null);
+  const [clan, setClan] = useState<ClanGetResponse | null>(null);
   const [damageDisplayed, setDamageDisplayed] = useState(false);
   const [sort, setSort] = useState<SortOption>(SortOption.Default);
   const [warEnabled, setWarEnabled] = useState(false);
@@ -76,6 +69,11 @@ export const ClanView = () => {
   const [roleAssignmentOpen, setRoleAssignmentOpen] = useState(false);
   const [editingRole, setEditingRole] = useState<ClanGetRolesResponse[number] | null>(null);
   const [assigningRole, setAssigningRole] = useState<{ id: string; name: string } | null>(null);
+
+  const ownedBruteIds = useMemo(
+    () => new Set(user?.brutes.map((entry) => entry.id)),
+    [user?.brutes],
+  );
 
   const boss = useMemo(() => clan && bosses.find((b) => b.name === clan.boss), [clan]);
 
@@ -109,17 +107,10 @@ export const ClanView = () => {
     }
 
     Server.Clan.get(id).then((data) => {
-      const clanBrutes = data.brutes.map((b) => getCalculatedBrute(b, modifiers));
-      const clanJoinRequests = data.joinRequests.map((b) => getCalculatedBrute(b, modifiers));
-
-      setClan({
-        ...data,
-        brutes: clanBrutes,
-        joinRequests: clanJoinRequests,
-      });
+      setClan(data);
       setWarEnabled(data.participateInClanWar);
     }).catch(catchError(Alert));
-  }, [id, Alert, modifiers, Server.Clan]);
+  }, [id, Alert, Server.Clan]);
 
   // Fetch brute master of clan id
   useEffect(() => {
@@ -241,27 +232,24 @@ export const ClanView = () => {
   };
 
   // Accept join request
-  const acceptJoin = (requester: CalculatedClanGetResponse['joinRequests'][number]) => () => {
+  const acceptJoin = (requester: ClanGetResponse['joinRequests'][number]) => () => {
     if (!user || !clan) {
       return;
     }
 
     Confirm.open(t('acceptJoinRequest'), t('confirmAcceptRequest'), () => {
-      Server.Clan.accept(requester.name, clan.id).then(() => {
+      Server.Clan.accept(requester.name, clan.id).then(({ member }) => {
         Alert.open('success', t('requestAccepted'));
 
         // Update clan
         setClan((prevClan) => (prevClan ? ({
           ...prevClan,
           joinRequests: prevClan.joinRequests.filter((br) => br.id !== requester.id),
-          brutes: [...prevClan.brutes, {
-            ...requester,
-            clanRole: null,
-          }],
+          brutes: [...prevClan.brutes, member],
         }) : null));
 
         // Update user data if it's an own brute
-        if (user.brutes.find((b) => b.id === requester.id)) {
+        if (ownedBruteIds.has(requester.id)) {
           updateData((data) => (data ? ({
             ...data,
             brutes: data.brutes.map((b) => (b.name === requester.name ? {
@@ -275,7 +263,7 @@ export const ClanView = () => {
   };
 
   // Reject join request
-  const rejectJoin = (requester: CalculatedBrute) => () => {
+  const rejectJoin = (requester: ClanGetResponse['joinRequests'][number]) => () => {
     if (!clan) {
       return;
     }
@@ -294,7 +282,7 @@ export const ClanView = () => {
   };
 
   // Remove brute from clan
-  const removeFromClan = (clanBrute: CalculatedBrute) => (e: React.MouseEvent) => {
+  const removeFromClan = (clanBrute: ClanGetResponse['brutes'][number]) => (e: React.MouseEvent) => {
     e.stopPropagation();
 
     if (!clan) {
@@ -315,7 +303,7 @@ export const ClanView = () => {
   };
 
   // Set as clan master
-  const setMaster = (clanBrute: CalculatedClanGetResponse['brutes'][number]) => (e: React.MouseEvent) => {
+  const setMaster = (clanBrute: ClanGetResponse['brutes'][number]) => (e: React.MouseEvent) => {
     e.stopPropagation();
 
     if (!clan) {
@@ -1195,8 +1183,8 @@ export const ClanView = () => {
             open={roleListOpen}
             onClose={onCloseRoleList}
             clanId={clan.id}
-            heldRoleIds={clan.brutes.filter((member) => member.userId === user?.id)
-              .map((member) => member.clanRoleId)}
+            heldRoleIds={clan.brutes.filter((member) => ownedBruteIds.has(member.id))
+              .map((member) => member.clanRole?.id ?? null)}
             onEditRole={handleEditRole}
             onAssignRole={handleAssignRole}
           />

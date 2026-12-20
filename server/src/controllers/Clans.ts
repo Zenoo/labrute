@@ -1,6 +1,7 @@
 import {
   bosses,
   canManageClanRole,
+  ClanAcceptResponse,
   ClanAdminUpdateRequest,
   ClanAssignRoleResponse,
   ClanChallengeBossResponse,
@@ -12,6 +13,7 @@ import {
   ClanGetResponse,
   ClanGetThreadResponse,
   ClanGetThreadsResponse, ClanListResponse,
+  ClanMemberResponse,
   ClanRemoveRoleResponse, ClanSort, ClanUpdateRoleResponse, ExpectedError,
   ForbiddenError,
   getCalculatedBrute,
@@ -43,6 +45,34 @@ import { BadRequestError, pageOffset } from '../utils/requestValidation.js';
 import { ServerState } from '../utils/ServerState.js';
 import { translate } from '../utils/translate.js';
 import { traced } from '../utils/trace.js';
+
+const brutePortraitSelect = {
+  id: true,
+  name: true,
+  gender: true,
+  body: true,
+  colors: true,
+} satisfies Prisma.BruteSelect;
+
+const clanBruteCardSelect = {
+  ...brutePortraitSelect,
+  level: true,
+  ranking: true,
+} satisfies Prisma.BruteSelect;
+
+const clanMemberSelect = {
+  ...clanBruteCardSelect,
+  pupilsCount: true,
+  victories: true,
+  user: { select: { lastSeen: true } },
+  clanRole: {
+    select: {
+      id: true,
+      clanId: true,
+      permissions: true,
+    },
+  },
+} satisfies { [Field in keyof ClanMemberResponse]-?: NonNullable<Prisma.BruteSelect[Field]> };
 
 const getClanRoleActors = async (tx: Prisma.TransactionClient, id: string, user: Pick<User, 'id' | 'lang'>) => {
   const clan = await lock.Clan(tx, id, ['masterId']);
@@ -309,44 +339,16 @@ export const Clans = {
           deletedAt: null,
         },
         include: {
-          master: {
-            select: {
-              id: true,
-              gender: true,
-              name: true,
-              body: true,
-              colors: true,
-            },
-          },
+          master: { select: brutePortraitSelect },
           brutes: {
-            include: {
-              user: {
-                select: {
-                  lastSeen: true,
-                },
-              },
-              clanRole: {
-                select: {
-                  id: true,
-                  name: true,
-                  clanId: true,
-                  permissions: true,
-                },
-              },
-            },
+            select: clanMemberSelect,
             orderBy: [
               { ranking: 'asc' },
               { level: 'desc' },
             ],
           },
           joinRequests: {
-            include: {
-              user: {
-                select: {
-                  lastSeen: true,
-                },
-              },
-            },
+            select: clanBruteCardSelect,
             orderBy: [
               { ranking: 'asc' },
               { level: 'desc' },
@@ -373,15 +375,7 @@ export const Clans = {
                 select: {
                   id: true,
                   name: true,
-                  master: {
-                    select: {
-                      id: true,
-                      gender: true,
-                      name: true,
-                      body: true,
-                      colors: true,
-                    },
-                  },
+                  master: { select: brutePortraitSelect },
                 },
               },
             },
@@ -400,15 +394,7 @@ export const Clans = {
                 select: {
                   id: true,
                   name: true,
-                  master: {
-                    select: {
-                      id: true,
-                      gender: true,
-                      name: true,
-                      body: true,
-                      colors: true,
-                    },
-                  },
+                  master: { select: brutePortraitSelect },
                 },
               },
             },
@@ -587,7 +573,7 @@ export const Clans = {
   },
   accept: (prisma: PrismaClient) => async (
     req: Request<{ id: string; brute: string }>,
-    res: Response,
+    res: Response<ClanAcceptResponse>,
   ) => {
     try {
       const user = await auth(prisma, req);
@@ -598,7 +584,7 @@ export const Clans = {
 
       const { id } = req.params;
 
-      await prisma.$transaction(async (tx) => {
+      const member = await prisma.$transaction(async (tx) => {
         const clan = await lock.Clan(tx, id, ['limit', 'masterId']);
 
         if (!clan) {
@@ -690,18 +676,24 @@ export const Clans = {
         }));
 
         // Clear old brute role if any
-        await traced('clans.accept.clearOldBruteRole', () => tx.brute.update({
+        const joined = await traced('clans.accept.clearOldBruteRole', () => tx.brute.update({
           where: {
             id: brute.id,
           },
           data: { clanRoleId: null },
+          select: clanMemberSelect,
         }));
 
         // Update clan points
         await updateClanPoints(tx, clan.id, 'add', brute);
+
+        return joined;
       });
 
-      res.status(200).send({ message: 'ok' });
+      res.status(200).send({
+        message: 'ok',
+        member,
+      });
     } catch (error) {
       sendError(res, error);
     }
@@ -1543,7 +1535,13 @@ export const Clans = {
             skip: offset,
             orderBy: { date: 'asc' },
             include: {
-              author: true,
+              author: {
+                select: {
+                  ...brutePortraitSelect,
+                  eventId: true,
+                  ranking: true,
+                },
+              },
             },
           },
           clan: {

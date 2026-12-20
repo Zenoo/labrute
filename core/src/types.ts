@@ -823,15 +823,22 @@ export type ClanListResponse = (Clan & {
   master: Pick<Brute, 'name'>,
 })[];
 export type ClanCreateResponse = Pick<Clan, 'id' | 'name'>;
+type ClanBruteCard = BruteForRender & Pick<Brute, 'level' | 'ranking'>;
+
+export type ClanMemberResponse = ClanBruteCard & Pick<Brute, 'pupilsCount' | 'victories'> & {
+  user: Pick<User, 'lastSeen'> | null,
+  clanRole: Pick<ClanRole, 'id' | 'clanId' | 'permissions'> | null,
+};
+
+export type ClanAcceptResponse = {
+  message: string,
+  member: ClanMemberResponse,
+};
+
 export type ClanGetResponse = Clan & {
   master: BruteForRender | null,
-  brutes: (Brute & {
-    user: Pick<User, 'lastSeen'> | null,
-    clanRole: Pick<ClanRole, 'id' | 'name' | 'clanId' | 'permissions'> | null,
-  })[],
-  joinRequests: (Brute & {
-    user: Pick<User, 'lastSeen'> | null,
-  })[],
+  brutes: ClanMemberResponse[],
+  joinRequests: ClanBruteCard[],
   bossDamages: (Pick<BossDamage, 'damage'> & {
     brute: Pick<Brute, 'id' | 'name'> | null,
   })[],
@@ -857,7 +864,7 @@ export type ClanGetThreadsResponse = {
 };
 export type ClanGetThreadResponse = ClanThread & {
   posts: (ClanPost & {
-    author: Brute | null,
+    author: (BruteForRender & Pick<Brute, 'eventId' | 'ranking'>) | null,
   })[],
   clan: Pick<Clan, 'id' | 'masterId' | 'name'>,
 };
