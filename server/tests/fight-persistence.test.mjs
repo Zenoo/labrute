@@ -3,7 +3,9 @@ import { randomUUID } from 'node:crypto';
 import {
   after, before, mock, test,
 } from 'node:test';
-import { ExpectedError, getXPNeeded } from '@labrute/core';
+import {
+  ExpectedError, getXPNeeded, LimitError,
+} from '@labrute/core';
 import i18next from 'i18next';
 import { createSecurityDatabase } from './helpers/securityDatabase.mjs';
 
@@ -39,6 +41,7 @@ mock.module('../lib/utils/fight/generateFight.js', {
 
 const { Fights } = await import('../lib/controllers/Fights.js');
 const { Clans } = await import('../lib/controllers/Clans.js');
+const { claimFriendlyFight } = await import('../lib/utils/fight/claimFriendlyFight.js');
 const enabled = Boolean(process.env.OBSERVATION_TEST_DATABASE_URL);
 let fixture;
 let db;
@@ -99,6 +102,103 @@ const fightData = (brute, opponent) => ({
   loser: opponent?.name ?? 'GoldClaw',
   steps: '[]',
   fighters: '[]',
+});
+
+test('friendly fight allowances reset lazily per brute on the next UTC day', {
+  skip: !enabled,
+}, async () => {
+  const user = await createUser();
+  const brute = await createBrute(user);
+  const secondBrute = await createBrute(user);
+
+  await db.$transaction(async (tx) => {
+    await claimFriendlyFight(tx, brute.id, user);
+    await tx.$executeRaw`
+      UPDATE "Brute" SET "friendlyFightsLeft" = 0 WHERE id = ${brute.id}::uuid
+    `;
+    await assert.rejects(claimFriendlyFight(tx, brute.id, user), LimitError);
+    await claimFriendlyFight(tx, secondBrute.id, user);
+
+    await tx.$executeRaw`
+      UPDATE "Brute"
+      SET "lastFriendlyFight" = "lastFriendlyFight" - 1
+      WHERE id = ${brute.id}::uuid
+    `;
+    await claimFriendlyFight(tx, brute.id, user);
+    await claimFriendlyFight(tx, brute.id, user);
+
+    const [quota] = await tx.$queryRaw`
+      SELECT "friendlyFightsLeft",
+        "lastFriendlyFight" = (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')::date AS "currentDay"
+      FROM "Brute"
+      WHERE id = ${brute.id}::uuid
+    `;
+
+    assert.deepEqual(quota, {
+      friendlyFightsLeft: 98,
+      currentDay: true,
+    });
+  });
+});
+
+test('friendly fights enforce the quota before simulation and keep both logs and the replay', {
+  skip: !enabled,
+}, async () => {
+  const user = await createUser();
+  const brute = await createBrute(user);
+  const secondBrute = await createBrute(user);
+  const opponent = await createBrute(await createUser());
+  let simulations = 0;
+
+  simulate.mock.mockImplementation(async ({ team1, achievements }) => {
+    assert.equal(achievements, false);
+    simulations++;
+
+    return { data: fightData(team1.brutes[0], opponent) };
+  });
+
+  const challenge = (fighter) => (
+    invoke(Fights.create(db), {
+      user,
+      body: {
+        brute1: fighter.name,
+        brute2: opponent.name,
+      },
+    })
+  );
+
+  const firstResults = await Promise.all([brute, brute, brute, brute].map(challenge));
+
+  assert.deepEqual(firstResults.map(({ statusCode }) => statusCode), [200, 200, 200, 200]);
+  await db.$executeRaw`
+    UPDATE "Brute" SET "friendlyFightsLeft" = 1 WHERE id = ${brute.id}::uuid
+  `;
+
+  const lastResults = await Promise.all([brute, secondBrute, brute, brute].map(challenge));
+
+  assert.deepEqual(lastResults.map(({ statusCode }) => statusCode).sort(), [200, 200, 409, 409]);
+  assert.equal(lastResults[1].statusCode, 200);
+  assert.equal(simulations, 6);
+
+  const saved = [...firstResults, ...lastResults].filter(({ statusCode }) => statusCode === 200);
+
+  for (const { body } of saved) {
+    const replay = await invoke(Fights.get(db), { params: { id: body.id } });
+
+    assert.equal(replay.statusCode, 200);
+    assert.equal(replay.body.brute2Id, opponent.id);
+    assert.equal(body.xpWon, 0);
+    assert.equal(body.fightsLeft, 1);
+
+    const logs = await db.log.findMany({
+      where: { fightId: body.id },
+      select: { currentBruteId: true },
+    });
+
+    assert.deepEqual(new Set(logs.map(({ currentBruteId }) => currentBruteId)), new Set([
+      replay.body.brute1Id, opponent.id,
+    ]));
+  }
 });
 
 test('arena rollback restores the credit and all writes when achievement persistence fails', {

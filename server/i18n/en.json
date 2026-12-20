@@ -29,6 +29,7 @@
   "noFirstBonus": "Brute has no first bonus",
   "bruteNotFoundOrNotDeleted": "Brute not found or not deleted",
   "noFightsLeft": "No fights left",
+  "friendlyFightLimit": "This brute can start up to {{max}} friendly fights per day.",
   "rankUpBeforeTournament": "Rank up before participating in a tournament",
   "tournamentNotFound": "Tournament not found",
   "userNotFound": "User not found",

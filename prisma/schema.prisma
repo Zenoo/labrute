@@ -336,6 +336,9 @@ model Brute {
   eventTournamentRoundWatched  Int?
   lastFight                    DateTime?               @db.Date
   fightsLeft                   Int                     @default(6)
+  // The friendly fight claim updates this pair lazily.
+  lastFriendlyFight            DateTime?               @ignore @db.Date
+  friendlyFightsLeft           Int                     @default(100) @ignore
   victories                    Int                     @default(0)
   losses                       Int                     @default(0)
   fights                       Fight[]

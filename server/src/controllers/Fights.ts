@@ -17,6 +17,7 @@ import { auth } from '../utils/auth.js';
 import { getOpponents } from '../utils/brute/getOpponents.js';
 import { consumeInventoryItem } from '../utils/consumeInventoryItem.js';
 import { claimFightCredit } from '../utils/fight/claimFightCredit.js';
+import { claimFriendlyFight } from '../utils/fight/claimFriendlyFight.js';
 import { generateFightWithRetry } from '../utils/fight/generateFight.js';
 import { updateAchievements } from '../utils/fight/updateAchievements.js';
 import { lock } from '../utils/lock.js';
@@ -133,6 +134,10 @@ export const Fights = {
 
       if (canLevelUp(brute1)) {
         throw new LimitError(translate('cantFightBeforeLevelingUp', user));
+      }
+
+      if (!arenaFight) {
+        await claimFriendlyFight(prisma, brute1.id, user);
       }
 
       // Simulation collects the achievement result without writing it.
