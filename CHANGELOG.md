@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [2.104.6](https://github.com/Zenoo/labrute/compare/labrute-v2.104.5...labrute-v2.104.6) (2026-12-20)
+
+
+### Bug Fixes
+
+* Generate new csrf token on outdated ([643c936](https://github.com/Zenoo/labrute/commit/643c9368649e936fa834be89fbfa44a1fa033ae1))
+
 ## [2.104.5](https://github.com/Zenoo/labrute/compare/labrute-v2.104.4...labrute-v2.104.5) (2026-12-20)
 
 
