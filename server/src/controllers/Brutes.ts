@@ -95,12 +95,28 @@ type RankCache = {
   updatedAt: string; // YYYY-MM-DD
 };
 
-const rankCache: Map<number, RankCache> = new Map();
+// The event leaderboard uses -1 alongside the regular ranks.
+const rankSelectors = [-1, ...BruteRankings] as const;
+
+type RankSelector = typeof rankSelectors[number];
+
+const rankByParameter = new Map(rankSelectors.map((rank) => [String(rank), rank]));
+const rankCache = new Map<RankSelector, RankCache>();
+
+const readRankingRank = (parameter: string) => {
+  const rank = rankByParameter.get(parameter);
+
+  if (rank === undefined) {
+    throw new BadRequestError(translate('invalidParameters'));
+  }
+
+  return rank;
+};
 
 /**
  * Cache top 15 brutes and total count for a specific rank
  */
-const getTop15AndTotalForRank = async (prisma: PrismaClient, rank: number) => {
+const getTop15AndTotalForRank = async (prisma: PrismaClient, rank: RankSelector) => {
   const today = dayjs.utc().format('YYYY-MM-DD');
 
   // Check if already cached today
@@ -176,10 +192,7 @@ const getTop15AndTotalForRank = async (prisma: PrismaClient, rank: number) => {
 
 // Cache top 15 for all ranks (used in daily job)
 export const cacheAllTop15Rankings = async (prisma: PrismaClient) => {
-  // Calculate for all standard ranks (0-11) and event brutes (-1)
-  const ranks = [-1, ...BruteRankings];
-
-  for (const rank of ranks) {
+  for (const rank of rankSelectors) {
     await getTop15AndTotalForRank(prisma, rank);
   }
 };
@@ -1165,13 +1178,7 @@ export const Brutes = {
         throw new ExpectedError('Missing name');
       }
 
-      let rank: number;
-
-      if (Number.isNaN(+req.params.rank)) {
-        throw new ExpectedError(translate('invalidParameters'));
-      } else {
-        rank = +req.params.rank;
-      }
+      const rank = readRankingRank(req.params.rank);
 
       // Get top 15 and total from cache (calculated daily)
       const { brutes: topBrutes, total } = await getTop15AndTotalForRank(prisma, rank);
@@ -1197,13 +1204,7 @@ export const Brutes = {
         throw new ExpectedError('Missing name');
       }
 
-      let rank: number;
-
-      if (Number.isNaN(+req.params.rank)) {
-        throw new ExpectedError(translate('invalidParameters'));
-      } else {
-        rank = +req.params.rank;
-      }
+      const rank = readRankingRank(req.params.rank);
 
       // Find the brute
       const bruteWithRanking = await traced('brutes.getNeighborsForRank.findCurrentBrute', () => prisma.bruteRanking.findFirst({

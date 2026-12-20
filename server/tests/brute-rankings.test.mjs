@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { mock, test } from 'node:test';
+import { BruteRankings } from '@labrute/core';
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc.js';
 
@@ -16,7 +17,7 @@ mock.module('../lib/context.js', {
   },
 });
 
-const { Brutes } = await import('../lib/controllers/Brutes.js');
+const { Brutes, cacheAllTop15Rankings } = await import('../lib/controllers/Brutes.js');
 
 for (const rank of [-1, 11]) {
   const rows = Array.from({ length: 50 }, (_, index) => ({
@@ -82,3 +83,94 @@ for (const rank of [-1, 11]) {
     });
   }
 }
+
+test('ranking endpoints reject unsupported selectors before accessing Prisma', async () => {
+  const prisma = new Proxy({}, {
+    get() {
+      assert.fail('Invalid rank reached the database');
+    },
+  });
+
+  for (const rank of ['', ' ', '-2', '12', '1.5', 'Infinity', 'NaN', '01', '0x1', '1e0']) {
+    for (const handler of [Brutes.getForRank, Brutes.getNeighborsForRank]) {
+      let status;
+
+      await handler(prisma)({
+        params: {
+          name: 'Brute1',
+          rank,
+        },
+      }, {
+        status(code) {
+          status = code;
+
+          return this;
+        },
+        send() {},
+      });
+
+      assert.equal(status, 400, JSON.stringify(rank));
+    }
+  }
+});
+
+test('daily warmup and the public endpoints use every supported rank', async (t) => {
+  // Use a different cache day so this test can run on its own or after the tests above.
+  t.mock.timers.enable({
+    apis: ['Date'],
+    now: Date.now() + 24 * 60 * 60 * 1000,
+  });
+
+  const ranks = [-1, ...BruteRankings];
+  const queriedRanks = [];
+
+  await cacheAllTop15Rankings({
+    brute: { count: async () => 50 },
+    bruteRanking: {
+      findMany: async ({ where }) => {
+        queriedRanks.push(where.ranking);
+
+        return [];
+      },
+    },
+  });
+
+  assert.deepEqual(queriedRanks, ranks);
+
+  for (const rank of ranks) {
+    const req = {
+      params: {
+        name: 'Brute1',
+        rank: String(rank),
+      },
+    };
+
+    let top;
+    let queriedRank;
+    let nearby;
+
+    await Brutes.getForRank({})(req, {
+      send(data) {
+        top = data;
+      },
+    });
+
+    await Brutes.getNeighborsForRank({
+      bruteRanking: {
+        findFirst: async ({ where }) => {
+          queriedRank = where.ranking;
+
+          return { position: 1 };
+        },
+      },
+    })(req, {
+      send(data) {
+        nearby = data;
+      },
+    });
+
+    assert.equal(queriedRank, rank);
+    assert.equal(top.total, 50);
+    assert.equal(nearby.position, 1);
+  }
+});
