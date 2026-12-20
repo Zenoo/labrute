@@ -3,7 +3,7 @@ import { type LockedModels, selectLockedRows } from './selectLockedRows.js';
 
 type ExtraField<Model extends keyof LockedModels> = Exclude<keyof LockedModels[Model] & string, 'id'>;
 
-const byId = <Model extends 'User' | 'Clan' | 'ClanWar' | 'Fight'>(
+const byId = <Model extends 'User' | 'Clan' | 'ClanThread' | 'ClanWar' | 'Fight'>(
   model: Model,
   filter: Prisma.Sql = Prisma.empty,
   options: { forUpdate?: boolean } = {},
@@ -27,6 +27,7 @@ const activeOwnedBrutes = (userId: string) => Prisma.sql`
 export const lock = {
   User: byId('User'),
   Fight: byId('Fight'),
+  ClanThread: byId('ClanThread'),
   ClanWar: byId('ClanWar'),
   // Clan membership and role changes serialize against an active clan.
   Clan: byId('Clan', Prisma.sql`AND "deletedAt" IS NULL`, { forUpdate: true }),

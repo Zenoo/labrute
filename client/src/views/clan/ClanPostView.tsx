@@ -57,8 +57,7 @@ export const ClanPostView = () => {
       return;
     }
 
-    // Check if title is not empty if creating a new thread
-    if (!title && tid === '0') {
+    if (!title.trim() && (tid === '0' || editing)) {
       Alert.open('error', t('missingTitle'));
 
       return;
@@ -109,21 +108,42 @@ export const ClanPostView = () => {
   }, [mode]);
 
   useEffect(() => {
-    if (bruteName && id && tid && editing && tid !== '0') {
-      Server.Clan.getThread(bruteName, id, tid, 1)
-        .then((thread) => {
-          const firstPost = thread.posts[0];
-
-          if (firstPost) {
-            setPost(firstPost);
-            setContent(firstPost.message);
-          }
-
-          setTitle(thread.title);
-        })
-        .catch(catchError(Alert));
+    if (!bruteName || !id || !tid || !editing || tid === '0') {
+      return undefined;
     }
-  }, [Alert, Server.Clan, bruteName, editing, id, tid]);
+
+    let active = true;
+
+    Server.Clan.getThread(bruteName, id, tid, 1).then((thread) => {
+      if (!active) {
+        return;
+      }
+
+      if (thread.locked) {
+        Alert.open('error', t('threadLocked'));
+        navigate(`/${bruteName}/clan/${id}/thread/${tid}`, { replace: true });
+
+        return;
+      }
+
+      const firstPost = thread.posts[0];
+
+      if (firstPost) {
+        setPost(firstPost);
+        setContent(firstPost.message);
+      }
+
+      setTitle(thread.title);
+    }).catch((error) => {
+      if (active) {
+        catchError(Alert, error);
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [Alert, Server.Clan, bruteName, editing, id, navigate, t, tid]);
 
   return (
     <Page headerUrl={`/${bruteName || ''}/cell`}>

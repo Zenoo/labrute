@@ -182,7 +182,7 @@ export const ClanThreadView = () => {
                     <Text bold smallCaps>{t('deleteThread')}</Text>
                   </Link>
                 )}
-              {brute.id === thread.creatorId && (
+              {brute.id === thread.creatorId && !thread.locked && (
                 <Link to={`/${bruteName}/clan/${id}/post/${thread.id}/edit`}>
                   <Text bold smallCaps>{t('editThread')}</Text>
                 </Link>
