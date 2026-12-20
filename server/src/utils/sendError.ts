@@ -5,7 +5,7 @@ import {
 import { Prisma } from '@labrute/prisma';
 import type { ErrorRequestHandler, Response } from 'express';
 import { DISCORD } from '../context.js';
-import { BadRequestError } from './requestValidation.js';
+import { BadRequestError, RecentSignInRequiredError } from './requestValidation.js';
 
 export enum ErrorCodeStatus {
   UnexpectedServerError = 500,
@@ -13,6 +13,7 @@ export enum ErrorCodeStatus {
   Forbidden = 403,
   NotFound = 404,
   Conflict = 409,
+  PreconditionRequired = 428,
   HeaderRangeNotSatisfiable = 416,
   NotImplemented = 501,
   WrongHeaderAccept = 406,
@@ -21,6 +22,7 @@ export enum ErrorCodeStatus {
 
 const expectedStatuses = [
   [BadRequestError, ErrorCodeStatus.BadRequest],
+  [RecentSignInRequiredError, ErrorCodeStatus.PreconditionRequired],
   [InvalidAPIUseError, ErrorCodeStatus.BadRequest],
   [ExpectedError, ErrorCodeStatus.UnexpectedServerError],
   [ForbiddenError, ErrorCodeStatus.Forbidden],

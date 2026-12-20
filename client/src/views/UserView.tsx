@@ -29,6 +29,7 @@ import { Text } from '../components/Text';
 import { useAlert } from '../hooks/useAlert';
 import { useAuth } from '../hooks/useAuth';
 import { useConfirm } from '../hooks/useConfirm';
+import { useDeleteAccount } from '../hooks/useDeleteAccount';
 import { useServer } from '../hooks/useServer';
 import { catchError } from '../utils/catchError';
 
@@ -47,6 +48,7 @@ export const UserView = () => {
   } = useAuth();
 
   const Confirm = useConfirm();
+  const confirmDeleteAccount = useDeleteAccount();
   const navigate = useNavigate();
   const Server = useServer();
 
@@ -114,14 +116,12 @@ export const UserView = () => {
       return;
     }
 
-    Confirm.open(t('deleteAccount'), t('deleteAccountConfirm'), () => {
-      Server.User.deleteAccount().then(async () => {
-        Alert.open('success', t('accountDeleted'));
-        await signout({ sessionCleared: true });
-        navigate('/');
-      }).catch(catchError(Alert));
+    confirmDeleteAccount(async () => {
+      Alert.open('success', t('accountDeleted'));
+      await signout({ sessionCleared: true });
+      navigate('/');
     });
-  }, [user, authedUser?.id, Confirm, t, Server.User, Alert, signout, navigate]);
+  }, [user, authedUser?.id, confirmDeleteAccount, t, Alert, signout, navigate]);
 
   return (
     <Page

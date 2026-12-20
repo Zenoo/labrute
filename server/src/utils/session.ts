@@ -6,9 +6,11 @@ import type {
   CookieOptions, Request, Response,
 } from 'express';
 import { traced } from './trace.js';
+import { getBrowserId } from './browserId.js';
 
 const sessionCookie = '__Host-labrute-session';
 const sessionLifetime = 7 * 24 * 60 * 60 * 1000;
+const recentSignInWindow = 5 * 60 * 1000;
 
 const cookieOptions = {
   httpOnly: true,
@@ -97,6 +99,33 @@ export const issueSession = async (
 
 export const clearSessionCookie = (res: Response) => {
   res.clearCookie(sessionCookie, cookieOptions);
+};
+
+// Call while holding the account row. Only a completed OAuth exchange can
+// set the fixed session lifetime. Session restoration never extends it.
+export const hasRecentSession = async (
+  tx: Prisma.TransactionClient,
+  req: Pick<Request, 'cookies' | 'signedCookies'>,
+  userId: string,
+) => {
+  const hash = getSessionHash(req);
+  const browserId = getBrowserId(req);
+
+  if (!hash || !browserId) {
+    return false;
+  }
+
+  const minExpiresAt = new Date(Date.now() + sessionLifetime - recentSignInWindow);
+
+  const [session] = await traced('session.checkRecent', () => tx.$queryRaw<{ id: string }[]>`
+    SELECT id FROM "User"
+    WHERE id = ${userId}::uuid
+      AND "sessionTokenHash" = ${hash}
+      AND "sessionBrowserId" = ${browserId}::uuid
+      AND "sessionExpiresAt" > ${minExpiresAt}
+  `);
+
+  return Boolean(session);
 };
 
 export const revokeSession = async (

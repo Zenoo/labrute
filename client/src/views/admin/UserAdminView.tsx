@@ -25,6 +25,7 @@ import { useServer } from '../../hooks/useServer';
 import { catchError } from '../../utils/catchError';
 import dayjs from 'dayjs';
 import { useConfirm } from '../../hooks/useConfirm';
+import { useDeleteAccount } from '../../hooks/useDeleteAccount';
 import { useParams } from 'react-router';
 import { Link } from '../../components/Link';
 import { UserBanPanel } from '../../components/admin/UserBanPanel';
@@ -37,6 +38,7 @@ export const UserAdminView = () => {
   const { user: admin } = useAuth();
   const Server = useServer();
   const Confirm = useConfirm();
+  const confirmDeleteAccount = useDeleteAccount();
 
   const [userIdOrName, setUserIdOrName] = useState(urlUserId ?? '');
   const [duplicates, setDuplicates] = useState<UserGetAdminResponse['duplicates']>([]);
@@ -192,12 +194,10 @@ export const UserAdminView = () => {
       return;
     }
 
-    Confirm.open(t('user:deleteAccount'), t('user:deleteAccountConfirm'), () => {
-      Server.User.deleteAccount({ id: user.id }).then(() => {
-        Alert.open('success', t('user:accountDeleted'));
-        updateUser();
-      }).catch(catchError(Alert));
-    });
+    confirmDeleteAccount(() => {
+      Alert.open('success', t('user:managedAccountDeleted'));
+      updateUser();
+    }, user);
   };
 
   // Give item

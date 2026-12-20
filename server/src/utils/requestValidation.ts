@@ -1,5 +1,7 @@
 export class BadRequestError extends Error {}
 
+export class RecentSignInRequiredError extends Error {}
+
 export const pageOffset = (value: unknown, pageSize: number, firstPage = 1) => {
   if (typeof value !== 'string' || !value || /\D/.test(value)) {
     return undefined;

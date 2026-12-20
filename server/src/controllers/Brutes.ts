@@ -457,10 +457,15 @@ export const Brutes = {
         const user = await lock.User(tx, authed.id, [
           'gold',
           'bruteLimit',
+          'bannedAt',
         ]);
 
         if (!user) {
           throw new Error(translate('userNotFound', authed));
+        }
+
+        if (user.bannedAt) {
+          throw new ForbiddenError(translate('unauthorized', authed));
         }
 
         const brutes = await traced('brutes.create.findUserBrutes', () => tx.brute.findMany({

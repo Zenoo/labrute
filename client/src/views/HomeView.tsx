@@ -27,7 +27,6 @@ import { useAlert } from '../hooks/useAlert';
 import { LoggedInUser, useAuth } from '../hooks/useAuth';
 import { useLanguage } from '../hooks/useLanguage';
 import { getRandomAd } from '../utils/ads';
-import { Fetch } from '../utils/Fetch';
 import { HomeMobileView } from './mobile/HomeMobileView';
 import { useServer } from '../hooks/useServer';
 import { useFingerprint } from '../hooks/useFingerprint';
@@ -293,10 +292,10 @@ export const HomeView = () => {
 
   // Login
   const login = useCallback(() => {
-    Fetch<{ url: string }>('/api/oauth/redirect').then(({ url }) => {
+    Server.OAuth.redirect().then(({ url }) => {
       window.location.href = url;
     }).catch(catchError(Alert));
-  }, [Alert]);
+  }, [Alert, Server.OAuth]);
 
   // Event toggle button for creating a brute for the current event
   const toggleEvent = () => {

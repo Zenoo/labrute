@@ -77,6 +77,7 @@ export const Server = {
   csrf: () => Fetch<{ csrfToken: string }>('/api/csrf'),
   fpe: (data: GetResult) => Fetch<GetFingerprintResponse>('/api/fpe', { data: formatFP(data) }, 'POST'),
   OAuth: {
+    redirect: () => Fetch<{ url: string }>('/api/oauth/redirect'),
     token: (body: OAuthTokenRequest) => Fetch<UsersAuthenticateResponse>('/api/oauth/token', body, 'POST'),
   },
   Admin: {

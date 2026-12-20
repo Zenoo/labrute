@@ -48,7 +48,7 @@ import fetch from 'node-fetch';
 import { DISCORD, GLOBAL } from '../context.js';
 import { dailyJob } from '../dailyJob.js';
 import {
-  clearSessionCookie, revokeAccountSession, revokeSession,
+  clearSessionCookie, hasRecentSession, revokeAccountSession, revokeSession,
 } from '../utils/session.js';
 import { ServerState } from '../utils/ServerState.js';
 import { auth } from '../utils/auth.js';
@@ -60,7 +60,7 @@ import { editSharedBrowserExemptions, setIdentifierRestriction } from '../utils/
 import { ilike } from '../utils/ilike.js';
 import { sendError } from '../utils/sendError.js';
 import { authenticatedUserSelect, toAuthenticatedUser } from '../utils/user/authenticatedUser.js';
-import { BadRequestError } from '../utils/requestValidation.js';
+import { BadRequestError, RecentSignInRequiredError } from '../utils/requestValidation.js';
 import { ALL_TIME_STATS_DATE } from '../utils/stats/computeDailyStats.js';
 import { traced } from '../utils/trace.js';
 import { translate } from '../utils/translate.js';
@@ -69,6 +69,7 @@ import { lockMultipleAccountPolicy } from '../utils/multipleAccountPolicyLock.js
 import { unbanUser } from '../utils/user/unbanUser.js';
 import { deleteBrutes } from '../utils/user/deleteUserBrutes.js';
 import { lock } from '../utils/lock.js';
+import { lockAccountSanction } from '../utils/user/accountSanctionLock.js';
 import { findRelatedAccounts } from '../utils/relatedAccounts.js';
 
 const formatLevelUpStats = (rows: Pick<UserLevelUpStat, 'choiceType' | 'choice' | 'offered' | 'picked'>[]) => {
@@ -1137,67 +1138,90 @@ export const Users = {
     try {
       const authed = await auth(prisma, req);
 
-      if (req.body.id && !authed.admin) {
+      const requestedId = req.body?.id;
+
+      if (requestedId !== undefined && !authed.admin) {
         throw new ForbiddenError(translate('unauthorized', authed));
       }
 
-      if (req.body.id && !isUuid(req.body.id)) {
+      if (requestedId !== undefined && !isUuid(requestedId)) {
         throw new InvalidAPIUseError(authed, translate('invalidParameters', authed));
       }
 
-      const userId = req.body.id || authed.id;
+      const userId = (requestedId ?? authed.id).toLowerCase();
 
-      const user = await traced('users.deleteAccount.getUser', () => prisma.user.findFirst({
-        where: { id: userId },
-        select: {
-          id: true,
-          createdAt: true,
-          brutes: {
-            where: {
-              deletedAt: null,
-            },
-            select: {
-              id: true,
-              clanId: true,
-              level: true,
-              ranking: true,
-              ascensions: true,
-              masterOfClan: { select: { id: true } },
-            },
+      await traced('users.deleteAccount', () => prisma.$transaction(async (tx) => {
+        await lockAccountSanction(tx, userId);
+
+        // Keep authorization, session rotation and target ownership stable through the delete.
+        const fields = [
+          'admin', 'bannedAt', 'banReason', 'createdAt',
+        ] as const;
+
+        const accounts = authed.id === userId
+          ? [await lock.User(tx, userId, fields)]
+          : await lock.Users(tx, [authed.id, userId], fields);
+
+        const actor = accounts.find((account) => account?.id === authed.id);
+
+        if (!actor || actor.bannedAt || (requestedId !== undefined && !actor.admin)) {
+          throw new ForbiddenError(translate('unauthorized', authed));
+        }
+
+        if (!await hasRecentSession(tx, req, actor.id)) {
+          throw new RecentSignInRequiredError(translate('deleteAccountSignInRequired', authed));
+        }
+
+        const user = accounts.find((account) => account?.id === userId);
+
+        if (!user) {
+          throw new NotFoundError(translate('userNotFound', authed));
+        }
+
+        if (user.bannedAt && user.banReason === 'account_deleted') {
+          return;
+        }
+
+        if (dayjs.utc().isSame(dayjs.utc(user.createdAt), 'day')) {
+          throw new ForbiddenError(translate('cannotDeleteSameDay', authed));
+        }
+
+        const brutes = await traced('users.deleteAccount.getBrutes', () => tx.brute.findMany({
+          where: {
+            userId,
+            deletedAt: null,
           },
-        },
-      }));
+          select: {
+            id: true,
+            clanId: true,
+            level: true,
+            ranking: true,
+            ascensions: true,
+            masterOfClan: { select: { id: true } },
+          },
+        }));
 
-      if (!user) {
-        throw new NotFoundError(translate('userNotFound', authed));
-      }
-
-      // Prevent deleting the day of creation
-      if (dayjs.utc().isSame(dayjs.utc(user.createdAt), 'day')) {
-        throw new ForbiddenError(translate('cannotDeleteSameDay', authed));
-      }
-
-      await deleteBrutes(prisma, user.brutes);
-
-      // Delete account (soft delete)
-      await traced('users.deleteAccount.revokeAccess', () => prisma.$transaction(async (tx) => {
+        await deleteBrutes(tx, brutes);
         await tx.user.update({
           where: { id: user.id },
           data: {
             bannedAt: new Date(),
             banReason: 'account_deleted',
           },
+          select: { id: true },
         });
 
         await revokeAccountSession(tx, user.id);
-      }));
+        await tx.userLog.create({
+          data: {
+            type: UserLogType.DELETED,
+            userId: user.id,
+          },
+          select: { id: true },
+        });
+      }, { timeout: 30000 }));
 
-      createUserLog(prisma, {
-        type: UserLogType.DELETED,
-        userId: user.id,
-      });
-
-      if (user.id === authed.id) {
+      if (userId === authed.id) {
         clearSessionCookie(res);
       }
 
