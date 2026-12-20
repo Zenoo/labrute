@@ -1,6 +1,6 @@
 import {
   FightCreateResponse, FightGetResponse, FightLogTemplateCount,
-  GLOBAL_TOURNAMENT_START_HOUR, InvalidAPIUseError, LimitError, NotFoundError,
+  InvalidAPIUseError, LimitError, NotFoundError,
   canLevelUp, getCalculatedBrute, getFightsLeft,
   getXPNeeded,
   isUuid,
@@ -9,7 +9,7 @@ import {
 } from '@labrute/core';
 import {
   InventoryItemType,
-  LogType, Prisma, PrismaClient, TournamentType,
+  LogType, Prisma, PrismaClient,
 } from '@labrute/prisma';
 import dayjs from 'dayjs';
 import type { Request, Response } from 'express';
@@ -20,6 +20,7 @@ import { claimFightCredit } from '../utils/fight/claimFightCredit.js';
 import { claimFriendlyFight } from '../utils/fight/claimFriendlyFight.js';
 import { generateFightWithRetry } from '../utils/fight/generateFight.js';
 import { updateAchievements } from '../utils/fight/updateAchievements.js';
+import { getGlobalTournamentRoundLimit, globalTournamentTypes } from '../utils/globalTournamentVisibility.js';
 import { lock } from '../utils/lock.js';
 import { sendError } from '../utils/sendError.js';
 import { BadRequestError } from '../utils/requestValidation.js';
@@ -44,6 +45,12 @@ export const Fights = {
           id: req.params.id,
         },
         include: {
+          tournament: {
+            select: {
+              date: true,
+              type: true,
+            },
+          },
           favoritedBy: {
             select: { id: true },
           },
@@ -54,23 +61,17 @@ export const Fights = {
         throw new NotFoundError(translate('fightNotFound'));
       }
 
-      // Limit viewing if the fight is from a global tournament round not yet reached
-      const tournament = await traced('fights.get.findTournament', () => prisma.tournament.findFirst({
-        where: {
-          type: TournamentType.GLOBAL,
-          date: { gte: new Date() },
-          fights: { some: { id: fight.id } },
-        },
-      }));
+      const { tournament, ...replay } = fight;
 
-      const now = dayjs.utc();
-      const hour = now.hour();
+      if (tournament && globalTournamentTypes.includes(tournament.type)) {
+        const roundLimit = getGlobalTournamentRoundLimit(dayjs.utc(tournament.date));
 
-      if (tournament && fight.tournamentStep > hour - GLOBAL_TOURNAMENT_START_HOUR + 1) {
-        throw new LimitError('Fight unavailable for now');
-      } else {
-        res.send(fight);
+        if (roundLimit !== undefined && replay.tournamentStep > roundLimit) {
+          throw new LimitError('Fight unavailable for now');
+        }
       }
+
+      res.send(replay);
     } catch (error) {
       sendError(res, error);
     }

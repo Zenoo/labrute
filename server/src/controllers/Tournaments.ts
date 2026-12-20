@@ -1,5 +1,5 @@
 import {
-  ExpectedError, ForbiddenError, GLOBAL_TOURNAMENT_START_HOUR,
+  ExpectedError, ForbiddenError,
   InvalidAPIUseError,
   NotFoundError,
   TournamentHistoryResponse, TournamentsGetDailyResponse, TournamentsGetGlobalResponse,
@@ -14,6 +14,7 @@ import dayjs from 'dayjs';
 import type { Request, Response } from 'express';
 import { ServerState } from '../utils/ServerState.js';
 import { auth } from '../utils/auth.js';
+import { getGlobalTournamentRoundLimit, globalTournamentTypes } from '../utils/globalTournamentVisibility.js';
 import { sendError } from '../utils/sendError.js';
 import { translate } from '../utils/translate.js';
 import { traced } from '../utils/trace.js';
@@ -301,7 +302,7 @@ export const Tournaments = {
         where: {
           date: { equals: date.toDate() },
           type: {
-            in: [TournamentType.GLOBAL, TournamentType.UNLIMITED_GLOBAL],
+            in: globalTournamentTypes,
           },
           participants: {
             some: {
@@ -328,16 +329,14 @@ export const Tournaments = {
         return;
       }
 
-      const now = dayjs.utc();
-      const hour = now.hour();
+      const roundLimit = getGlobalTournamentRoundLimit(date);
 
-      // Get brute fights (round 1 at 11h, round 2 at 12h, etc...)
+      // Only include rounds whose scheduled UTC hour has started.
       const fights = await traced('tournaments.getGlobal.findFights', () => prisma.fight.findMany({
         where: {
           tournamentId: tournament.id,
           tournamentStep: {
-            // Only limit if same day
-            lte: now.isSame(date, 'day') ? hour - GLOBAL_TOURNAMENT_START_HOUR + 1 : undefined,
+            lte: roundLimit,
           },
           OR: [
             { brute1Id: brute.id },
@@ -364,8 +363,7 @@ export const Tournaments = {
           tournamentId: tournament.id,
           tournamentStep: {
             gte: tournament.rounds - 2,
-            // Only limit if same day
-            lte: now.isSame(date, 'day') ? hour - GLOBAL_TOURNAMENT_START_HOUR + 1 : undefined,
+            lte: roundLimit,
           },
         },
         orderBy: {
@@ -383,17 +381,16 @@ export const Tournaments = {
       }));
 
       // Check if current time has reached the end of the tournament
-      const tournamentEnded = !now.isSame(date, 'day')
-        || hour >= GLOBAL_TOURNAMENT_START_HOUR - 1 + tournament.rounds;
+      const tournamentEnded = roundLimit === undefined || roundLimit >= tournament.rounds;
 
       // Get next opponent if exists
       let nextFight;
 
-      if (!tournamentEnded) {
+      if (!tournamentEnded && roundLimit >= 0) {
         nextFight = await traced('tournaments.getGlobal.findNextFight', () => prisma.fight.findFirst({
           where: {
             tournamentId: tournament.id,
-            tournamentStep: hour - GLOBAL_TOURNAMENT_START_HOUR + 2,
+            tournamentStep: roundLimit + 1,
             OR: [
               { brute1Id: brute.id },
               { brute2Id: brute.id },

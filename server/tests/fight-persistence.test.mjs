@@ -4,8 +4,9 @@ import {
   after, before, mock, test,
 } from 'node:test';
 import {
-  ExpectedError, getXPNeeded, LimitError,
+  ExpectedError, getXPNeeded, GLOBAL_TOURNAMENT_START_HOUR, LimitError,
 } from '@labrute/core';
+import { TournamentType } from '@labrute/prisma';
 import i18next from 'i18next';
 import { createSecurityDatabase } from './helpers/securityDatabase.mjs';
 
@@ -41,6 +42,7 @@ mock.module('../lib/utils/fight/generateFight.js', {
 
 const { Fights } = await import('../lib/controllers/Fights.js');
 const { Clans } = await import('../lib/controllers/Clans.js');
+const { Tournaments } = await import('../lib/controllers/Tournaments.js');
 const { claimFriendlyFight } = await import('../lib/utils/fight/claimFriendlyFight.js');
 const enabled = Boolean(process.env.OBSERVATION_TEST_DATABASE_URL);
 let fixture;
@@ -102,6 +104,117 @@ const fightData = (brute, opponent) => ({
   loser: opponent?.name ?? 'GoldClaw',
   steps: '[]',
   fighters: '[]',
+});
+
+for (const type of [TournamentType.GLOBAL, TournamentType.UNLIMITED_GLOBAL]) {
+  test(`${type} round listings and replays agree on UTC visibility`, { skip: !enabled }, async (t) => {
+    const user = await createUser();
+    const brute = await createBrute(user);
+    const opponent = await createBrute(await createUser());
+    const date = '2026-12-15';
+    const midnight = new Date(`${date}T00:00:00.000Z`);
+
+    const tournament = await db.tournament.create({
+      data: {
+        type,
+        date: midnight,
+        rounds: 2,
+        participants: { connect: [{ id: brute.id }, { id: opponent.id }] },
+      },
+    });
+
+    const fights = await Promise.all([1, 2].map((tournamentStep) => db.fight.create({
+      data: {
+        ...fightData(brute, opponent),
+        tournament: { connect: { id: tournament.id } },
+        tournamentStep,
+        favoritedBy: { connect: { id: user.id } },
+      },
+    })));
+
+    const hourMs = 60 * 60 * 1000;
+    const roundStart = midnight.getTime() + GLOBAL_TOURNAMENT_START_HOUR * hourMs;
+
+    const cases = [
+      [midnight.getTime() - 1, 0],
+      [roundStart - 1, 0],
+      [roundStart, 1],
+      [roundStart + hourMs, 2],
+      [midnight.getTime() + 24 * hourMs, 2],
+    ];
+
+    t.mock.timers.enable({
+      apis: ['Date'],
+      now: cases[0][0],
+    });
+
+    for (const [time, visibleRounds] of cases) {
+      t.mock.timers.setTime(time);
+
+      const listing = await invoke(Tournaments.getGlobal(db), {
+        params: {
+          name: brute.name,
+          date,
+        },
+      });
+
+      assert.equal(listing.statusCode, 200);
+
+      const {
+        tournament: listedTournament, lastRounds, done,
+      } = listing.body;
+
+      const expectedRounds = [1, 2].slice(0, visibleRounds);
+      const fightRounds = listedTournament.fights.map(({ tournamentStep }) => tournamentStep);
+
+      assert.equal(done, visibleRounds === 2);
+      assert.deepEqual(fightRounds, expectedRounds);
+      assert.deepEqual(lastRounds.map(({ tournamentStep }) => tournamentStep), expectedRounds);
+
+      for (const fight of fights) {
+        const replay = await invoke(Fights.get(db), { params: { id: fight.id } });
+
+        if (fight.tournamentStep <= visibleRounds) {
+          assert.equal(replay.statusCode, 200);
+          assert.deepEqual(replay.body, {
+            ...fight,
+            favoritedBy: [{ id: user.id }],
+          });
+        } else {
+          assert.equal(replay.statusCode, 409);
+          assert.equal(replay.body, 'Fight unavailable for now');
+        }
+      }
+    }
+  });
+}
+
+test('daily tournament replays remain available regardless of the global round clock', {
+  skip: !enabled,
+}, async () => {
+  const tournament = await db.tournament.create({
+    data: {
+      type: TournamentType.DAILY,
+      date: new Date(),
+      rounds: 6,
+    },
+  });
+
+  const brute = await createBrute(await createUser());
+  const opponent = await createBrute(await createUser());
+
+  const fight = await db.fight.create({
+    data: {
+      ...fightData(brute, opponent),
+      tournament: { connect: { id: tournament.id } },
+      tournamentStep: 63,
+    },
+  });
+
+  const replay = await invoke(Fights.get(db), { params: { id: fight.id } });
+
+  assert.equal(replay.statusCode, 200);
+  assert.equal(replay.body.id, fight.id);
 });
 
 test('friendly fight allowances reset lazily per brute on the next UTC day', {
