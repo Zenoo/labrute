@@ -62,7 +62,7 @@ export const activityCatalog = (base: URL) => {
           const title = text(`${key}.title.${index + 1}`);
 
           return {
-            score: index + 1,
+            score: threshold,
             description: Object.fromEntries(Object.entries(name).map(([locale, label]) => [
               locale, `${label} x ${threshold}`,
             ])),
