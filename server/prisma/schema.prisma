@@ -56,6 +56,7 @@ model User {
   lastSeen                DateTime                 @default(now()) @db.Date
   brutes                  Brute[]
   achievements            Achievement[]
+  pendingAchievements     TournamentAchievement[]
   titles                  TitleProgress[]
   reports                 BruteReport[]
   tournamentGolds         TournamentGold[]
@@ -573,14 +574,18 @@ model Tournament {
 
 model TournamentAchievement {
   id               String          @id @unique @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
-  brute            Brute           @relation(fields: [bruteId], references: [id], onDelete: Cascade)
-  bruteId          String          @db.Uuid
+  brute            Brute?          @relation(fields: [bruteId], references: [id], onDelete: Cascade)
+  bruteId          String?         @db.Uuid
+  // Only detached rewards need an explicit recipient.
+  user             User?           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId           String?         @db.Uuid
   date             DateTime        @db.Date
   achievement      AchievementName
   achievementCount Int
 
   @@unique([achievement, bruteId])
   @@index([bruteId])
+  @@index([userId])
 }
 
 model TournamentGold {

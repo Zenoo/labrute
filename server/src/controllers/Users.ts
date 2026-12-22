@@ -1326,17 +1326,6 @@ export const Users = {
           throw new NotFoundError(translate('bruteNotFound', authed));
         }
 
-        // Transfer achievements related to the brute
-        await traced('users.transferBrute.updateAchievements', () => tx.achievement.updateMany({
-          where: {
-            userId: authed.id,
-            bruteId: brute.id,
-          },
-          data: {
-            userId: targetUser.id,
-          },
-        }));
-
         // Transfer inventory items related to the brute
         await traced('users.transferBrute.updateInventoryItems', () => tx.inventoryItem.updateMany({
           where: {

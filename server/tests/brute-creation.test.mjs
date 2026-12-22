@@ -8,6 +8,8 @@ import {
 } from '@labrute/core';
 import i18next from 'i18next';
 import { createSecurityDatabase } from './helpers/securityDatabase.mjs';
+import { applyAchievementMigration, applyTitleMigration } from './helpers/titleMigration.mjs';
+import { awardTournamentAchievements } from '../lib/utils/awardTournamentAchievements.js';
 
 mock.module('../lib/context.js', {
   namedExports: {
@@ -22,6 +24,8 @@ mock.module('../lib/utils/auth.js', {
 
 const { Brutes } = await import('../lib/controllers/Brutes.js');
 const { Users } = await import('../lib/controllers/Users.js');
+const { increaseAchievement } = await import('../lib/controllers/Achievements.js');
+const { syncTitleRequirements } = await import('../lib/syncTitleRequirements.js');
 const enabled = Boolean(process.env.OBSERVATION_TEST_DATABASE_URL);
 let fixture;
 let db;
@@ -34,6 +38,9 @@ before(async () => {
     });
     fixture = await createSecurityDatabase();
     db = fixture.prisma;
+    await applyTitleMigration(db);
+    await syncTitleRequirements(db);
+    await applyAchievementMigration(db);
   }
 });
 after(async () => fixture?.close());
@@ -146,6 +153,253 @@ test('a concurrent name collision rolls back payment for the losing account', { 
 
   assert.ok(saved.startingStats);
   assert.equal(saved.destinyChoices.length, 1);
+});
+
+const accountCounts = (client, userId) => client.achievement.findMany({
+  where: {
+    userId,
+    bruteId: null,
+  },
+  select: {
+    name: true,
+    count: true,
+  },
+});
+
+test('migration merges historical duplicates without requeuing player titles', { skip: !enabled }, async (t) => {
+  const legacy = await createSecurityDatabase();
+  const client = legacy.prisma;
+
+  t.after(() => legacy.close());
+  await applyTitleMigration(client);
+  await syncTitleRequirements(client);
+  const userId = randomUUID();
+
+  await client.user.create({
+    data: {
+      id: userId,
+      name: randomName(),
+    },
+  });
+
+  const brute = await client.brute.create({
+    data: {
+      userId,
+      gender: 'male',
+      name: randomName(),
+      deletedAt: new Date(),
+    },
+  });
+
+  await client.achievement.createMany({
+    data: [
+      {
+        userId,
+        name: 'wins',
+        count: 100,
+      },
+      {
+        userId,
+        name: 'wins',
+        count: 125,
+      },
+      {
+        userId,
+        name: 'wins',
+        count: 25,
+        bruteId: brute.id,
+      },
+      {
+        userId,
+        name: 'maxDamage',
+        count: 120,
+      },
+      {
+        userId,
+        name: 'maxDamage',
+        count: 150,
+        bruteId: brute.id,
+      },
+    ],
+  });
+  const progress = () => client.titleProgress.findMany({ orderBy: { id: 'asc' } });
+  const before = await progress();
+
+  await applyAchievementMigration(client);
+  assert.deepEqual(await progress(), before);
+  const counts = await accountCounts(client, userId);
+
+  assert.equal(counts.length, 2);
+  assert.deepEqual(Object.fromEntries(counts.map(({ name, count }) => [name, count])), {
+    wins: 250,
+    maxDamage: 150,
+  });
+});
+
+test('bulk and permanent deletion consolidate counters and personal bests', { skip: !enabled }, async () => {
+  const user = await createUser();
+  const userId = user.id;
+  const first = await createBrute(user);
+  const second = await createBrute(user);
+  const last = await createBrute(user);
+
+  for (const [bruteId, count] of [[null, 100], [first.id, 125], [second.id, 50], [last.id, 25]]) {
+    await db.achievement.createMany({
+      data: [
+        {
+          userId,
+          bruteId,
+          name: 'wins',
+          count,
+        },
+        {
+          userId,
+          bruteId,
+          name: 'maxDamage',
+          count,
+        },
+      ],
+    });
+  }
+
+  const accountProgress = () => db.titleProgress.findMany({
+    where: { userId },
+    orderBy: { name: 'asc' },
+  });
+
+  const before = await accountProgress();
+
+  await db.brute.updateMany({
+    where: { id: { in: [first.id, second.id] } },
+    data: { deletedAt: new Date() },
+  });
+  await db.brute.delete({ where: { id: last.id } });
+  // Consolidation must not change pending deliveries or revision numbers.
+  assert.deepEqual(await accountProgress(), before);
+  const counts = await accountCounts(db, userId);
+
+  assert.equal(counts.length, 2);
+  assert.deepEqual(Object.fromEntries(counts.map(({ name, count }) => [name, count])), {
+    wins: 300,
+    maxDamage: 125,
+  });
+
+  const wins = await db.titleProgress.findFirstOrThrow({
+    where: {
+      userId,
+      name: 'wins',
+    },
+  });
+
+  assert.equal(wins.total, 300);
+  assert.equal(wins.tier, 1);
+});
+
+test('a transfer keeps achievements with the sender and earned titles with the brute', { skip: !enabled }, async () => {
+  const fingerprints = ['shared-device'];
+
+  const sender = await createUser({
+    fingerprints,
+    createdAt: new Date('2026-04-19'),
+  });
+
+  const recipient = await createUser({ fingerprints });
+  const brute = await createBrute(sender);
+
+  const owner = {
+    userId: sender.id,
+    bruteId: brute.id,
+  };
+
+  await db.achievement.createMany({
+    data: [
+      {
+        ...owner,
+        name: 'wins',
+        count: 500,
+      },
+      {
+        ...owner,
+        name: 'maxDamage',
+        count: 200,
+      },
+      {
+        userId: sender.id,
+        name: 'maxDamage',
+        count: 300,
+      },
+    ],
+  });
+
+  const progress = () => db.titleProgress.findMany({
+    where: {
+      OR: [
+        { userId: { in: [sender.id, recipient.id] } },
+        { bruteId: brute.id },
+      ],
+    },
+    orderBy: { id: 'asc' },
+  });
+
+  const before = await progress();
+
+  assert.ok(before.some((row) => row.bruteId === brute.id && row.tier > 0));
+
+  const queueWin = (achievementCount) => db.tournamentAchievement.create({
+    data: {
+      bruteId: brute.id,
+      achievement: 'wins',
+      date: new Date('2026-04-20'),
+      achievementCount,
+    },
+  });
+
+  await queueWin(5);
+
+  const result = await invoke(Users.transferBrute(db), {
+    user: sender,
+    body: {
+      bruteId: brute.id,
+      targetUserId: recipient.id,
+    },
+  });
+
+  assert.equal(result.statusCode, 200);
+  assert.deepEqual(await progress(), before);
+  assert.equal((await accountCounts(db, sender.id)).find((row) => row.name === 'maxDamage').count, 300);
+  assert.equal(await db.achievement.count({
+    where: {
+      userId: sender.id,
+      bruteId: null,
+    },
+  }), 2);
+
+  await increaseAchievement(db, recipient.id, brute.id, 'wins');
+
+  const wins = await db.achievement.findFirstOrThrow({
+    where: {
+      bruteId: brute.id,
+      name: 'wins',
+    },
+  });
+
+  assert.equal(wins.userId, recipient.id);
+  assert.equal(wins.count, 1);
+  await queueWin(2);
+  await awardTournamentAchievements(db, '2026-04-20');
+  assert.equal(await db.tournamentAchievement.count(), 2);
+  await awardTournamentAchievements(db, '2026-04-21');
+  assert.equal((await accountCounts(db, sender.id)).find((row) => row.name === 'wins').count, 505);
+  assert.equal((await db.achievement.findUniqueOrThrow({ where: { id: wins.id } })).count, 3);
+
+  const recipientProgress = await db.titleProgress.findFirstOrThrow({
+    where: {
+      userId: recipient.id,
+      name: 'wins',
+    },
+  });
+
+  assert.equal(recipientProgress.total, 3);
 });
 
 test('a transfer and a creation share the recipient slot check', { skip: !enabled }, async () => {
@@ -367,6 +621,17 @@ test('a failed sacrifice log rolls back the deletion and reward', { skip: !enabl
     level: 10,
   });
 
+  const original = await db.achievement.create({
+    data: {
+      userId: user.id,
+      bruteId: brute.id,
+      name: 'wins',
+      count: 100,
+    },
+  });
+
+  const saved = () => db.achievement.findUniqueOrThrow({ where: { id: original.id } });
+
   const rejectingClient = db.$extends({
     query: {
       userLog: {
@@ -385,6 +650,7 @@ test('a failed sacrifice log rolls back the deletion and reward', { skip: !enabl
   const result = await invoke(Brutes.sacrifice(rejectingClient), request);
 
   assert.equal(result.statusCode, 500);
+  assert.deepEqual(await saved(), original);
   assert.equal((await db.user.findUniqueOrThrow({ where: { id: user.id } })).gold, 0);
   assert.equal((await db.brute.findUniqueOrThrow({ where: { id: brute.id } })).deletedAt, null);
   assert.equal(await db.userLog.count({ where: { userId: user.id } }), 0);
@@ -395,4 +661,8 @@ test('a failed sacrifice log rolls back the deletion and reward', { skip: !enabl
     },
   }), 0);
   assert.equal((await invoke(Brutes.sacrifice(db), request)).statusCode, 200);
+  assert.deepEqual(await saved(), {
+    ...original,
+    bruteId: null,
+  });
 });

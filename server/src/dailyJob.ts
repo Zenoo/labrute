@@ -38,6 +38,7 @@ import { publishReleaseNews } from './eternaltwinActivity.js';
 import { calculateAchievementRankings, increaseAchievement } from './controllers/Achievements.js';
 import { cacheAllTop15Rankings } from './controllers/Brutes.js';
 import { ServerState } from './utils/ServerState.js';
+import { awardTournamentAchievements } from './utils/awardTournamentAchievements.js';
 import { resetBrute } from './utils/brute/resetBrute.js';
 import { updateClanPoints } from './utils/clan/updateClanPoints.js';
 import { processClanWarFight } from './utils/clan/processClanWarFight.js';
@@ -1168,26 +1169,7 @@ const handleTournamentEarnings = async (prisma: PrismaClient) => {
   }
 
   await prisma.$transaction([
-    // Upsert achievements
-    prisma.$executeRaw`
-      INSERT INTO "Achievement" ("name", "count", "bruteId", "userId")
-      (SELECT ta."achievement" "name", ta."achievementCount" "count", b.id "bruteId", b."userId" "userId"
-      FROM (
-          SELECT SUM("achievementCount") "achievementCount", "achievement", "bruteId"
-          FROM "TournamentAchievement"
-          WHERE date < ${today}::date
-          GROUP BY "bruteId", "achievement"
-      ) ta
-      LEFT JOIN "Brute" b
-      ON ta."bruteId" = b.id)
-      ON CONFLICT ("name", "bruteId") DO UPDATE
-      SET "count" = "Achievement"."count" + EXCLUDED."count";
-    `,
-    // Delete tournament achievements
-    prisma.$executeRaw`
-      DELETE FROM "TournamentAchievement"
-      WHERE date < ${today}::date;
-    `,
+    awardTournamentAchievements(prisma, today),
     // Add Gold to users
     prisma.$executeRaw`
       UPDATE "User" u

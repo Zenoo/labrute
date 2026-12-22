@@ -5622,6 +5622,7 @@ export namespace Prisma {
     sharedBrowserExemptions: number
     brutes: number
     achievements: number
+    pendingAchievements: number
     titles: number
     reports: number
     tournamentGolds: number
@@ -5641,6 +5642,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: boolean | UserCountOutputTypeCountSharedBrowserExemptionsArgs
     brutes?: boolean | UserCountOutputTypeCountBrutesArgs
     achievements?: boolean | UserCountOutputTypeCountAchievementsArgs
+    pendingAchievements?: boolean | UserCountOutputTypeCountPendingAchievementsArgs
     titles?: boolean | UserCountOutputTypeCountTitlesArgs
     reports?: boolean | UserCountOutputTypeCountReportsArgs
     tournamentGolds?: boolean | UserCountOutputTypeCountTournamentGoldsArgs
@@ -5698,6 +5700,13 @@ export namespace Prisma {
    */
   export type UserCountOutputTypeCountAchievementsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: AchievementWhereInput
+  }
+
+  /**
+   * UserCountOutputType without action
+   */
+  export type UserCountOutputTypeCountPendingAchievementsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: TournamentAchievementWhereInput
   }
 
   /**
@@ -6881,6 +6890,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: boolean | User$sharedBrowserExemptionsArgs<ExtArgs>
     brutes?: boolean | User$brutesArgs<ExtArgs>
     achievements?: boolean | User$achievementsArgs<ExtArgs>
+    pendingAchievements?: boolean | User$pendingAchievementsArgs<ExtArgs>
     titles?: boolean | User$titlesArgs<ExtArgs>
     reports?: boolean | User$reportsArgs<ExtArgs>
     tournamentGolds?: boolean | User$tournamentGoldsArgs<ExtArgs>
@@ -6989,6 +6999,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: boolean | User$sharedBrowserExemptionsArgs<ExtArgs>
     brutes?: boolean | User$brutesArgs<ExtArgs>
     achievements?: boolean | User$achievementsArgs<ExtArgs>
+    pendingAchievements?: boolean | User$pendingAchievementsArgs<ExtArgs>
     titles?: boolean | User$titlesArgs<ExtArgs>
     reports?: boolean | User$reportsArgs<ExtArgs>
     tournamentGolds?: boolean | User$tournamentGoldsArgs<ExtArgs>
@@ -7018,6 +7029,7 @@ export namespace Prisma {
       sharedBrowserExemptions: Prisma.$SharedBrowserExemptionPayload<ExtArgs>[]
       brutes: Prisma.$BrutePayload<ExtArgs>[]
       achievements: Prisma.$AchievementPayload<ExtArgs>[]
+      pendingAchievements: Prisma.$TournamentAchievementPayload<ExtArgs>[]
       titles: Prisma.$TitleProgressPayload<ExtArgs>[]
       reports: Prisma.$BruteReportPayload<ExtArgs>[]
       tournamentGolds: Prisma.$TournamentGoldPayload<ExtArgs>[]
@@ -7456,6 +7468,7 @@ export namespace Prisma {
     sharedBrowserExemptions<T extends User$sharedBrowserExemptionsArgs<ExtArgs> = {}>(args?: Subset<T, User$sharedBrowserExemptionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SharedBrowserExemptionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     brutes<T extends User$brutesArgs<ExtArgs> = {}>(args?: Subset<T, User$brutesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$BrutePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     achievements<T extends User$achievementsArgs<ExtArgs> = {}>(args?: Subset<T, User$achievementsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AchievementPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    pendingAchievements<T extends User$pendingAchievementsArgs<ExtArgs> = {}>(args?: Subset<T, User$pendingAchievementsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$TournamentAchievementPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     titles<T extends User$titlesArgs<ExtArgs> = {}>(args?: Subset<T, User$titlesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$TitleProgressPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     reports<T extends User$reportsArgs<ExtArgs> = {}>(args?: Subset<T, User$reportsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$BruteReportPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     tournamentGolds<T extends User$tournamentGoldsArgs<ExtArgs> = {}>(args?: Subset<T, User$tournamentGoldsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$TournamentGoldPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -8044,6 +8057,30 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: AchievementScalarFieldEnum | AchievementScalarFieldEnum[]
+  }
+
+  /**
+   * User.pendingAchievements
+   */
+  export type User$pendingAchievementsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the TournamentAchievement
+     */
+    select?: TournamentAchievementSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the TournamentAchievement
+     */
+    omit?: TournamentAchievementOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: TournamentAchievementInclude<ExtArgs> | null
+    where?: TournamentAchievementWhereInput
+    orderBy?: TournamentAchievementOrderByWithRelationInput | TournamentAchievementOrderByWithRelationInput[]
+    cursor?: TournamentAchievementWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: TournamentAchievementScalarFieldEnum | TournamentAchievementScalarFieldEnum[]
   }
 
   /**
@@ -21840,6 +21877,7 @@ export namespace Prisma {
   export type TournamentAchievementMinAggregateOutputType = {
     id: string | null
     bruteId: string | null
+    userId: string | null
     date: Date | null
     achievement: $Enums.AchievementName | null
     achievementCount: number | null
@@ -21848,6 +21886,7 @@ export namespace Prisma {
   export type TournamentAchievementMaxAggregateOutputType = {
     id: string | null
     bruteId: string | null
+    userId: string | null
     date: Date | null
     achievement: $Enums.AchievementName | null
     achievementCount: number | null
@@ -21856,6 +21895,7 @@ export namespace Prisma {
   export type TournamentAchievementCountAggregateOutputType = {
     id: number
     bruteId: number
+    userId: number
     date: number
     achievement: number
     achievementCount: number
@@ -21874,6 +21914,7 @@ export namespace Prisma {
   export type TournamentAchievementMinAggregateInputType = {
     id?: true
     bruteId?: true
+    userId?: true
     date?: true
     achievement?: true
     achievementCount?: true
@@ -21882,6 +21923,7 @@ export namespace Prisma {
   export type TournamentAchievementMaxAggregateInputType = {
     id?: true
     bruteId?: true
+    userId?: true
     date?: true
     achievement?: true
     achievementCount?: true
@@ -21890,6 +21932,7 @@ export namespace Prisma {
   export type TournamentAchievementCountAggregateInputType = {
     id?: true
     bruteId?: true
+    userId?: true
     date?: true
     achievement?: true
     achievementCount?: true
@@ -21984,7 +22027,8 @@ export namespace Prisma {
 
   export type TournamentAchievementGroupByOutputType = {
     id: string
-    bruteId: string
+    bruteId: string | null
+    userId: string | null
     date: Date
     achievement: $Enums.AchievementName
     achievementCount: number
@@ -22012,57 +22056,69 @@ export namespace Prisma {
   export type TournamentAchievementSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     bruteId?: boolean
+    userId?: boolean
     date?: boolean
     achievement?: boolean
     achievementCount?: boolean
-    brute?: boolean | BruteDefaultArgs<ExtArgs>
+    brute?: boolean | TournamentAchievement$bruteArgs<ExtArgs>
+    user?: boolean | TournamentAchievement$userArgs<ExtArgs>
   }, ExtArgs["result"]["tournamentAchievement"]>
 
   export type TournamentAchievementSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     bruteId?: boolean
+    userId?: boolean
     date?: boolean
     achievement?: boolean
     achievementCount?: boolean
-    brute?: boolean | BruteDefaultArgs<ExtArgs>
+    brute?: boolean | TournamentAchievement$bruteArgs<ExtArgs>
+    user?: boolean | TournamentAchievement$userArgs<ExtArgs>
   }, ExtArgs["result"]["tournamentAchievement"]>
 
   export type TournamentAchievementSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     bruteId?: boolean
+    userId?: boolean
     date?: boolean
     achievement?: boolean
     achievementCount?: boolean
-    brute?: boolean | BruteDefaultArgs<ExtArgs>
+    brute?: boolean | TournamentAchievement$bruteArgs<ExtArgs>
+    user?: boolean | TournamentAchievement$userArgs<ExtArgs>
   }, ExtArgs["result"]["tournamentAchievement"]>
 
   export type TournamentAchievementSelectScalar = {
     id?: boolean
     bruteId?: boolean
+    userId?: boolean
     date?: boolean
     achievement?: boolean
     achievementCount?: boolean
   }
 
-  export type TournamentAchievementOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "bruteId" | "date" | "achievement" | "achievementCount", ExtArgs["result"]["tournamentAchievement"]>
+  export type TournamentAchievementOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "bruteId" | "userId" | "date" | "achievement" | "achievementCount", ExtArgs["result"]["tournamentAchievement"]>
   export type TournamentAchievementInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    brute?: boolean | BruteDefaultArgs<ExtArgs>
+    brute?: boolean | TournamentAchievement$bruteArgs<ExtArgs>
+    user?: boolean | TournamentAchievement$userArgs<ExtArgs>
   }
   export type TournamentAchievementIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    brute?: boolean | BruteDefaultArgs<ExtArgs>
+    brute?: boolean | TournamentAchievement$bruteArgs<ExtArgs>
+    user?: boolean | TournamentAchievement$userArgs<ExtArgs>
   }
   export type TournamentAchievementIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    brute?: boolean | BruteDefaultArgs<ExtArgs>
+    brute?: boolean | TournamentAchievement$bruteArgs<ExtArgs>
+    user?: boolean | TournamentAchievement$userArgs<ExtArgs>
   }
 
   export type $TournamentAchievementPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     name: "TournamentAchievement"
     objects: {
-      brute: Prisma.$BrutePayload<ExtArgs>
+      brute: Prisma.$BrutePayload<ExtArgs> | null
+      user: Prisma.$UserPayload<ExtArgs> | null
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
-      bruteId: string
+      bruteId: string | null
+      userId: string | null
       date: Date
       achievement: $Enums.AchievementName
       achievementCount: number
@@ -22460,7 +22516,8 @@ export namespace Prisma {
    */
   export interface Prisma__TournamentAchievementClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
     readonly [Symbol.toStringTag]: "PrismaPromise"
-    brute<T extends BruteDefaultArgs<ExtArgs> = {}>(args?: Subset<T, BruteDefaultArgs<ExtArgs>>): Prisma__BruteClient<$Result.GetResult<Prisma.$BrutePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    brute<T extends TournamentAchievement$bruteArgs<ExtArgs> = {}>(args?: Subset<T, TournamentAchievement$bruteArgs<ExtArgs>>): Prisma__BruteClient<$Result.GetResult<Prisma.$BrutePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+    user<T extends TournamentAchievement$userArgs<ExtArgs> = {}>(args?: Subset<T, TournamentAchievement$userArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -22492,6 +22549,7 @@ export namespace Prisma {
   interface TournamentAchievementFieldRefs {
     readonly id: FieldRef<"TournamentAchievement", 'String'>
     readonly bruteId: FieldRef<"TournamentAchievement", 'String'>
+    readonly userId: FieldRef<"TournamentAchievement", 'String'>
     readonly date: FieldRef<"TournamentAchievement", 'DateTime'>
     readonly achievement: FieldRef<"TournamentAchievement", 'AchievementName'>
     readonly achievementCount: FieldRef<"TournamentAchievement", 'Int'>
@@ -22897,6 +22955,44 @@ export namespace Prisma {
      * Limit how many TournamentAchievements to delete.
      */
     limit?: number
+  }
+
+  /**
+   * TournamentAchievement.brute
+   */
+  export type TournamentAchievement$bruteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Brute
+     */
+    select?: BruteSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Brute
+     */
+    omit?: BruteOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BruteInclude<ExtArgs> | null
+    where?: BruteWhereInput
+  }
+
+  /**
+   * TournamentAchievement.user
+   */
+  export type TournamentAchievement$userArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the User
+     */
+    select?: UserSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the User
+     */
+    omit?: UserOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserInclude<ExtArgs> | null
+    where?: UserWhereInput
   }
 
   /**
@@ -62428,6 +62524,7 @@ export namespace Prisma {
   export const TournamentAchievementScalarFieldEnum: {
     id: 'id',
     bruteId: 'bruteId',
+    userId: 'userId',
     date: 'date',
     achievement: 'achievement',
     achievementCount: 'achievementCount'
@@ -63395,6 +63492,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionListRelationFilter
     brutes?: BruteListRelationFilter
     achievements?: AchievementListRelationFilter
+    pendingAchievements?: TournamentAchievementListRelationFilter
     titles?: TitleProgressListRelationFilter
     reports?: BruteReportListRelationFilter
     tournamentGolds?: TournamentGoldListRelationFilter
@@ -63440,6 +63538,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionOrderByRelationAggregateInput
     brutes?: BruteOrderByRelationAggregateInput
     achievements?: AchievementOrderByRelationAggregateInput
+    pendingAchievements?: TournamentAchievementOrderByRelationAggregateInput
     titles?: TitleProgressOrderByRelationAggregateInput
     reports?: BruteReportOrderByRelationAggregateInput
     tournamentGolds?: TournamentGoldOrderByRelationAggregateInput
@@ -63488,6 +63587,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionListRelationFilter
     brutes?: BruteListRelationFilter
     achievements?: AchievementListRelationFilter
+    pendingAchievements?: TournamentAchievementListRelationFilter
     titles?: TitleProgressListRelationFilter
     reports?: BruteReportListRelationFilter
     tournamentGolds?: TournamentGoldListRelationFilter
@@ -64716,20 +64816,24 @@ export namespace Prisma {
     OR?: TournamentAchievementWhereInput[]
     NOT?: TournamentAchievementWhereInput | TournamentAchievementWhereInput[]
     id?: UuidFilter<"TournamentAchievement"> | string
-    bruteId?: UuidFilter<"TournamentAchievement"> | string
+    bruteId?: UuidNullableFilter<"TournamentAchievement"> | string | null
+    userId?: UuidNullableFilter<"TournamentAchievement"> | string | null
     date?: DateTimeFilter<"TournamentAchievement"> | Date | string
     achievement?: EnumAchievementNameFilter<"TournamentAchievement"> | $Enums.AchievementName
     achievementCount?: IntFilter<"TournamentAchievement"> | number
-    brute?: XOR<BruteScalarRelationFilter, BruteWhereInput>
+    brute?: XOR<BruteNullableScalarRelationFilter, BruteWhereInput> | null
+    user?: XOR<UserNullableScalarRelationFilter, UserWhereInput> | null
   }
 
   export type TournamentAchievementOrderByWithRelationInput = {
     id?: SortOrder
-    bruteId?: SortOrder
+    bruteId?: SortOrderInput | SortOrder
+    userId?: SortOrderInput | SortOrder
     date?: SortOrder
     achievement?: SortOrder
     achievementCount?: SortOrder
     brute?: BruteOrderByWithRelationInput
+    user?: UserOrderByWithRelationInput
   }
 
   export type TournamentAchievementWhereUniqueInput = Prisma.AtLeast<{
@@ -64738,16 +64842,19 @@ export namespace Prisma {
     AND?: TournamentAchievementWhereInput | TournamentAchievementWhereInput[]
     OR?: TournamentAchievementWhereInput[]
     NOT?: TournamentAchievementWhereInput | TournamentAchievementWhereInput[]
-    bruteId?: UuidFilter<"TournamentAchievement"> | string
+    bruteId?: UuidNullableFilter<"TournamentAchievement"> | string | null
+    userId?: UuidNullableFilter<"TournamentAchievement"> | string | null
     date?: DateTimeFilter<"TournamentAchievement"> | Date | string
     achievement?: EnumAchievementNameFilter<"TournamentAchievement"> | $Enums.AchievementName
     achievementCount?: IntFilter<"TournamentAchievement"> | number
-    brute?: XOR<BruteScalarRelationFilter, BruteWhereInput>
+    brute?: XOR<BruteNullableScalarRelationFilter, BruteWhereInput> | null
+    user?: XOR<UserNullableScalarRelationFilter, UserWhereInput> | null
   }, "id" | "id" | "achievement_bruteId">
 
   export type TournamentAchievementOrderByWithAggregationInput = {
     id?: SortOrder
-    bruteId?: SortOrder
+    bruteId?: SortOrderInput | SortOrder
+    userId?: SortOrderInput | SortOrder
     date?: SortOrder
     achievement?: SortOrder
     achievementCount?: SortOrder
@@ -64763,7 +64870,8 @@ export namespace Prisma {
     OR?: TournamentAchievementScalarWhereWithAggregatesInput[]
     NOT?: TournamentAchievementScalarWhereWithAggregatesInput | TournamentAchievementScalarWhereWithAggregatesInput[]
     id?: UuidWithAggregatesFilter<"TournamentAchievement"> | string
-    bruteId?: UuidWithAggregatesFilter<"TournamentAchievement"> | string
+    bruteId?: UuidNullableWithAggregatesFilter<"TournamentAchievement"> | string | null
+    userId?: UuidNullableWithAggregatesFilter<"TournamentAchievement"> | string | null
     date?: DateTimeWithAggregatesFilter<"TournamentAchievement"> | Date | string
     achievement?: EnumAchievementNameWithAggregatesFilter<"TournamentAchievement"> | $Enums.AchievementName
     achievementCount?: IntWithAggregatesFilter<"TournamentAchievement"> | number
@@ -67123,6 +67231,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionCreateNestedManyWithoutUserInput
     brutes?: BruteCreateNestedManyWithoutUserInput
     achievements?: AchievementCreateNestedManyWithoutUserInput
+    pendingAchievements?: TournamentAchievementCreateNestedManyWithoutUserInput
     titles?: TitleProgressCreateNestedManyWithoutUserInput
     reports?: BruteReportCreateNestedManyWithoutUsersInput
     tournamentGolds?: TournamentGoldCreateNestedManyWithoutUserInput
@@ -67168,6 +67277,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionUncheckedCreateNestedManyWithoutUserInput
     brutes?: BruteUncheckedCreateNestedManyWithoutUserInput
     achievements?: AchievementUncheckedCreateNestedManyWithoutUserInput
+    pendingAchievements?: TournamentAchievementUncheckedCreateNestedManyWithoutUserInput
     titles?: TitleProgressUncheckedCreateNestedManyWithoutUserInput
     reports?: BruteReportUncheckedCreateNestedManyWithoutUsersInput
     tournamentGolds?: TournamentGoldUncheckedCreateNestedManyWithoutUserInput
@@ -67211,6 +67321,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionUpdateManyWithoutUserNestedInput
     brutes?: BruteUpdateManyWithoutUserNestedInput
     achievements?: AchievementUpdateManyWithoutUserNestedInput
+    pendingAchievements?: TournamentAchievementUpdateManyWithoutUserNestedInput
     titles?: TitleProgressUpdateManyWithoutUserNestedInput
     reports?: BruteReportUpdateManyWithoutUsersNestedInput
     tournamentGolds?: TournamentGoldUpdateManyWithoutUserNestedInput
@@ -67256,6 +67367,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionUncheckedUpdateManyWithoutUserNestedInput
     brutes?: BruteUncheckedUpdateManyWithoutUserNestedInput
     achievements?: AchievementUncheckedUpdateManyWithoutUserNestedInput
+    pendingAchievements?: TournamentAchievementUncheckedUpdateManyWithoutUserNestedInput
     titles?: TitleProgressUncheckedUpdateManyWithoutUserNestedInput
     reports?: BruteReportUncheckedUpdateManyWithoutUsersNestedInput
     tournamentGolds?: TournamentGoldUncheckedUpdateManyWithoutUserNestedInput
@@ -68651,12 +68763,14 @@ export namespace Prisma {
     date: Date | string
     achievement: $Enums.AchievementName
     achievementCount: number
-    brute: BruteCreateNestedOneWithoutTournamentAchievementsInput
+    brute?: BruteCreateNestedOneWithoutTournamentAchievementsInput
+    user?: UserCreateNestedOneWithoutPendingAchievementsInput
   }
 
   export type TournamentAchievementUncheckedCreateInput = {
     id?: string
-    bruteId: string
+    bruteId?: string | null
+    userId?: string | null
     date: Date | string
     achievement: $Enums.AchievementName
     achievementCount: number
@@ -68667,12 +68781,14 @@ export namespace Prisma {
     date?: DateTimeFieldUpdateOperationsInput | Date | string
     achievement?: EnumAchievementNameFieldUpdateOperationsInput | $Enums.AchievementName
     achievementCount?: IntFieldUpdateOperationsInput | number
-    brute?: BruteUpdateOneRequiredWithoutTournamentAchievementsNestedInput
+    brute?: BruteUpdateOneWithoutTournamentAchievementsNestedInput
+    user?: UserUpdateOneWithoutPendingAchievementsNestedInput
   }
 
   export type TournamentAchievementUncheckedUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
-    bruteId?: StringFieldUpdateOperationsInput | string
+    bruteId?: NullableStringFieldUpdateOperationsInput | string | null
+    userId?: NullableStringFieldUpdateOperationsInput | string | null
     date?: DateTimeFieldUpdateOperationsInput | Date | string
     achievement?: EnumAchievementNameFieldUpdateOperationsInput | $Enums.AchievementName
     achievementCount?: IntFieldUpdateOperationsInput | number
@@ -68680,7 +68796,8 @@ export namespace Prisma {
 
   export type TournamentAchievementCreateManyInput = {
     id?: string
-    bruteId: string
+    bruteId?: string | null
+    userId?: string | null
     date: Date | string
     achievement: $Enums.AchievementName
     achievementCount: number
@@ -68695,7 +68812,8 @@ export namespace Prisma {
 
   export type TournamentAchievementUncheckedUpdateManyInput = {
     id?: StringFieldUpdateOperationsInput | string
-    bruteId?: StringFieldUpdateOperationsInput | string
+    bruteId?: NullableStringFieldUpdateOperationsInput | string | null
+    userId?: NullableStringFieldUpdateOperationsInput | string | null
     date?: DateTimeFieldUpdateOperationsInput | Date | string
     achievement?: EnumAchievementNameFieldUpdateOperationsInput | $Enums.AchievementName
     achievementCount?: IntFieldUpdateOperationsInput | number
@@ -71248,6 +71366,12 @@ export namespace Prisma {
     none?: AchievementWhereInput
   }
 
+  export type TournamentAchievementListRelationFilter = {
+    every?: TournamentAchievementWhereInput
+    some?: TournamentAchievementWhereInput
+    none?: TournamentAchievementWhereInput
+  }
+
   export type TitleProgressListRelationFilter = {
     every?: TitleProgressWhereInput
     some?: TitleProgressWhereInput
@@ -71329,6 +71453,10 @@ export namespace Prisma {
   }
 
   export type AchievementOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type TournamentAchievementOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -71853,12 +71981,6 @@ export namespace Prisma {
     none?: ClanThreadWhereInput
   }
 
-  export type TournamentAchievementListRelationFilter = {
-    every?: TournamentAchievementWhereInput
-    some?: TournamentAchievementWhereInput
-    none?: TournamentAchievementWhereInput
-  }
-
   export type TournamentXpListRelationFilter = {
     every?: TournamentXpWhereInput
     some?: TournamentXpWhereInput
@@ -71944,10 +72066,6 @@ export namespace Prisma {
   }
 
   export type ClanThreadOrderByRelationAggregateInput = {
-    _count?: SortOrder
-  }
-
-  export type TournamentAchievementOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -72676,6 +72794,7 @@ export namespace Prisma {
   export type TournamentAchievementCountOrderByAggregateInput = {
     id?: SortOrder
     bruteId?: SortOrder
+    userId?: SortOrder
     date?: SortOrder
     achievement?: SortOrder
     achievementCount?: SortOrder
@@ -72688,6 +72807,7 @@ export namespace Prisma {
   export type TournamentAchievementMaxOrderByAggregateInput = {
     id?: SortOrder
     bruteId?: SortOrder
+    userId?: SortOrder
     date?: SortOrder
     achievement?: SortOrder
     achievementCount?: SortOrder
@@ -72696,6 +72816,7 @@ export namespace Prisma {
   export type TournamentAchievementMinOrderByAggregateInput = {
     id?: SortOrder
     bruteId?: SortOrder
+    userId?: SortOrder
     date?: SortOrder
     achievement?: SortOrder
     achievementCount?: SortOrder
@@ -74458,6 +74579,13 @@ export namespace Prisma {
     connect?: AchievementWhereUniqueInput | AchievementWhereUniqueInput[]
   }
 
+  export type TournamentAchievementCreateNestedManyWithoutUserInput = {
+    create?: XOR<TournamentAchievementCreateWithoutUserInput, TournamentAchievementUncheckedCreateWithoutUserInput> | TournamentAchievementCreateWithoutUserInput[] | TournamentAchievementUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: TournamentAchievementCreateOrConnectWithoutUserInput | TournamentAchievementCreateOrConnectWithoutUserInput[]
+    createMany?: TournamentAchievementCreateManyUserInputEnvelope
+    connect?: TournamentAchievementWhereUniqueInput | TournamentAchievementWhereUniqueInput[]
+  }
+
   export type TitleProgressCreateNestedManyWithoutUserInput = {
     create?: XOR<TitleProgressCreateWithoutUserInput, TitleProgressUncheckedCreateWithoutUserInput> | TitleProgressCreateWithoutUserInput[] | TitleProgressUncheckedCreateWithoutUserInput[]
     connectOrCreate?: TitleProgressCreateOrConnectWithoutUserInput | TitleProgressCreateOrConnectWithoutUserInput[]
@@ -74571,6 +74699,13 @@ export namespace Prisma {
     connectOrCreate?: AchievementCreateOrConnectWithoutUserInput | AchievementCreateOrConnectWithoutUserInput[]
     createMany?: AchievementCreateManyUserInputEnvelope
     connect?: AchievementWhereUniqueInput | AchievementWhereUniqueInput[]
+  }
+
+  export type TournamentAchievementUncheckedCreateNestedManyWithoutUserInput = {
+    create?: XOR<TournamentAchievementCreateWithoutUserInput, TournamentAchievementUncheckedCreateWithoutUserInput> | TournamentAchievementCreateWithoutUserInput[] | TournamentAchievementUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: TournamentAchievementCreateOrConnectWithoutUserInput | TournamentAchievementCreateOrConnectWithoutUserInput[]
+    createMany?: TournamentAchievementCreateManyUserInputEnvelope
+    connect?: TournamentAchievementWhereUniqueInput | TournamentAchievementWhereUniqueInput[]
   }
 
   export type TitleProgressUncheckedCreateNestedManyWithoutUserInput = {
@@ -74762,6 +74897,20 @@ export namespace Prisma {
     update?: AchievementUpdateWithWhereUniqueWithoutUserInput | AchievementUpdateWithWhereUniqueWithoutUserInput[]
     updateMany?: AchievementUpdateManyWithWhereWithoutUserInput | AchievementUpdateManyWithWhereWithoutUserInput[]
     deleteMany?: AchievementScalarWhereInput | AchievementScalarWhereInput[]
+  }
+
+  export type TournamentAchievementUpdateManyWithoutUserNestedInput = {
+    create?: XOR<TournamentAchievementCreateWithoutUserInput, TournamentAchievementUncheckedCreateWithoutUserInput> | TournamentAchievementCreateWithoutUserInput[] | TournamentAchievementUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: TournamentAchievementCreateOrConnectWithoutUserInput | TournamentAchievementCreateOrConnectWithoutUserInput[]
+    upsert?: TournamentAchievementUpsertWithWhereUniqueWithoutUserInput | TournamentAchievementUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: TournamentAchievementCreateManyUserInputEnvelope
+    set?: TournamentAchievementWhereUniqueInput | TournamentAchievementWhereUniqueInput[]
+    disconnect?: TournamentAchievementWhereUniqueInput | TournamentAchievementWhereUniqueInput[]
+    delete?: TournamentAchievementWhereUniqueInput | TournamentAchievementWhereUniqueInput[]
+    connect?: TournamentAchievementWhereUniqueInput | TournamentAchievementWhereUniqueInput[]
+    update?: TournamentAchievementUpdateWithWhereUniqueWithoutUserInput | TournamentAchievementUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: TournamentAchievementUpdateManyWithWhereWithoutUserInput | TournamentAchievementUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: TournamentAchievementScalarWhereInput | TournamentAchievementScalarWhereInput[]
   }
 
   export type TitleProgressUpdateManyWithoutUserNestedInput = {
@@ -74993,6 +75142,20 @@ export namespace Prisma {
     update?: AchievementUpdateWithWhereUniqueWithoutUserInput | AchievementUpdateWithWhereUniqueWithoutUserInput[]
     updateMany?: AchievementUpdateManyWithWhereWithoutUserInput | AchievementUpdateManyWithWhereWithoutUserInput[]
     deleteMany?: AchievementScalarWhereInput | AchievementScalarWhereInput[]
+  }
+
+  export type TournamentAchievementUncheckedUpdateManyWithoutUserNestedInput = {
+    create?: XOR<TournamentAchievementCreateWithoutUserInput, TournamentAchievementUncheckedCreateWithoutUserInput> | TournamentAchievementCreateWithoutUserInput[] | TournamentAchievementUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: TournamentAchievementCreateOrConnectWithoutUserInput | TournamentAchievementCreateOrConnectWithoutUserInput[]
+    upsert?: TournamentAchievementUpsertWithWhereUniqueWithoutUserInput | TournamentAchievementUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: TournamentAchievementCreateManyUserInputEnvelope
+    set?: TournamentAchievementWhereUniqueInput | TournamentAchievementWhereUniqueInput[]
+    disconnect?: TournamentAchievementWhereUniqueInput | TournamentAchievementWhereUniqueInput[]
+    delete?: TournamentAchievementWhereUniqueInput | TournamentAchievementWhereUniqueInput[]
+    connect?: TournamentAchievementWhereUniqueInput | TournamentAchievementWhereUniqueInput[]
+    update?: TournamentAchievementUpdateWithWhereUniqueWithoutUserInput | TournamentAchievementUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: TournamentAchievementUpdateManyWithWhereWithoutUserInput | TournamentAchievementUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: TournamentAchievementScalarWhereInput | TournamentAchievementScalarWhereInput[]
   }
 
   export type TitleProgressUncheckedUpdateManyWithoutUserNestedInput = {
@@ -76951,16 +77114,34 @@ export namespace Prisma {
     connect?: BruteWhereUniqueInput
   }
 
+  export type UserCreateNestedOneWithoutPendingAchievementsInput = {
+    create?: XOR<UserCreateWithoutPendingAchievementsInput, UserUncheckedCreateWithoutPendingAchievementsInput>
+    connectOrCreate?: UserCreateOrConnectWithoutPendingAchievementsInput
+    connect?: UserWhereUniqueInput
+  }
+
   export type EnumAchievementNameFieldUpdateOperationsInput = {
     set?: $Enums.AchievementName
   }
 
-  export type BruteUpdateOneRequiredWithoutTournamentAchievementsNestedInput = {
+  export type BruteUpdateOneWithoutTournamentAchievementsNestedInput = {
     create?: XOR<BruteCreateWithoutTournamentAchievementsInput, BruteUncheckedCreateWithoutTournamentAchievementsInput>
     connectOrCreate?: BruteCreateOrConnectWithoutTournamentAchievementsInput
     upsert?: BruteUpsertWithoutTournamentAchievementsInput
+    disconnect?: BruteWhereInput | boolean
+    delete?: BruteWhereInput | boolean
     connect?: BruteWhereUniqueInput
     update?: XOR<XOR<BruteUpdateToOneWithWhereWithoutTournamentAchievementsInput, BruteUpdateWithoutTournamentAchievementsInput>, BruteUncheckedUpdateWithoutTournamentAchievementsInput>
+  }
+
+  export type UserUpdateOneWithoutPendingAchievementsNestedInput = {
+    create?: XOR<UserCreateWithoutPendingAchievementsInput, UserUncheckedCreateWithoutPendingAchievementsInput>
+    connectOrCreate?: UserCreateOrConnectWithoutPendingAchievementsInput
+    upsert?: UserUpsertWithoutPendingAchievementsInput
+    disconnect?: UserWhereInput | boolean
+    delete?: UserWhereInput | boolean
+    connect?: UserWhereUniqueInput
+    update?: XOR<XOR<UserUpdateToOneWithWhereWithoutPendingAchievementsInput, UserUpdateWithoutPendingAchievementsInput>, UserUncheckedUpdateWithoutPendingAchievementsInput>
   }
 
   export type UserCreateNestedOneWithoutTournamentGoldsInput = {
@@ -79400,6 +79581,32 @@ export namespace Prisma {
     skipDuplicates?: boolean
   }
 
+  export type TournamentAchievementCreateWithoutUserInput = {
+    id?: string
+    date: Date | string
+    achievement: $Enums.AchievementName
+    achievementCount: number
+    brute?: BruteCreateNestedOneWithoutTournamentAchievementsInput
+  }
+
+  export type TournamentAchievementUncheckedCreateWithoutUserInput = {
+    id?: string
+    bruteId?: string | null
+    date: Date | string
+    achievement: $Enums.AchievementName
+    achievementCount: number
+  }
+
+  export type TournamentAchievementCreateOrConnectWithoutUserInput = {
+    where: TournamentAchievementWhereUniqueInput
+    create: XOR<TournamentAchievementCreateWithoutUserInput, TournamentAchievementUncheckedCreateWithoutUserInput>
+  }
+
+  export type TournamentAchievementCreateManyUserInputEnvelope = {
+    data: TournamentAchievementCreateManyUserInput | TournamentAchievementCreateManyUserInput[]
+    skipDuplicates?: boolean
+  }
+
   export type TitleProgressCreateWithoutUserInput = {
     id?: string
     name: $Enums.AchievementName
@@ -80126,6 +80333,34 @@ export namespace Prisma {
     userId?: UuidNullableFilter<"Achievement"> | string | null
   }
 
+  export type TournamentAchievementUpsertWithWhereUniqueWithoutUserInput = {
+    where: TournamentAchievementWhereUniqueInput
+    update: XOR<TournamentAchievementUpdateWithoutUserInput, TournamentAchievementUncheckedUpdateWithoutUserInput>
+    create: XOR<TournamentAchievementCreateWithoutUserInput, TournamentAchievementUncheckedCreateWithoutUserInput>
+  }
+
+  export type TournamentAchievementUpdateWithWhereUniqueWithoutUserInput = {
+    where: TournamentAchievementWhereUniqueInput
+    data: XOR<TournamentAchievementUpdateWithoutUserInput, TournamentAchievementUncheckedUpdateWithoutUserInput>
+  }
+
+  export type TournamentAchievementUpdateManyWithWhereWithoutUserInput = {
+    where: TournamentAchievementScalarWhereInput
+    data: XOR<TournamentAchievementUpdateManyMutationInput, TournamentAchievementUncheckedUpdateManyWithoutUserInput>
+  }
+
+  export type TournamentAchievementScalarWhereInput = {
+    AND?: TournamentAchievementScalarWhereInput | TournamentAchievementScalarWhereInput[]
+    OR?: TournamentAchievementScalarWhereInput[]
+    NOT?: TournamentAchievementScalarWhereInput | TournamentAchievementScalarWhereInput[]
+    id?: UuidFilter<"TournamentAchievement"> | string
+    bruteId?: UuidNullableFilter<"TournamentAchievement"> | string | null
+    userId?: UuidNullableFilter<"TournamentAchievement"> | string | null
+    date?: DateTimeFilter<"TournamentAchievement"> | Date | string
+    achievement?: EnumAchievementNameFilter<"TournamentAchievement"> | $Enums.AchievementName
+    achievementCount?: IntFilter<"TournamentAchievement"> | number
+  }
+
   export type TitleProgressUpsertWithWhereUniqueWithoutUserInput = {
     where: TitleProgressWhereUniqueInput
     update: XOR<TitleProgressUpdateWithoutUserInput, TitleProgressUncheckedUpdateWithoutUserInput>
@@ -80497,6 +80732,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionCreateNestedManyWithoutUserInput
     brutes?: BruteCreateNestedManyWithoutUserInput
     achievements?: AchievementCreateNestedManyWithoutUserInput
+    pendingAchievements?: TournamentAchievementCreateNestedManyWithoutUserInput
     titles?: TitleProgressCreateNestedManyWithoutUserInput
     reports?: BruteReportCreateNestedManyWithoutUsersInput
     tournamentGolds?: TournamentGoldCreateNestedManyWithoutUserInput
@@ -80541,6 +80777,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionUncheckedCreateNestedManyWithoutUserInput
     brutes?: BruteUncheckedCreateNestedManyWithoutUserInput
     achievements?: AchievementUncheckedCreateNestedManyWithoutUserInput
+    pendingAchievements?: TournamentAchievementUncheckedCreateNestedManyWithoutUserInput
     titles?: TitleProgressUncheckedCreateNestedManyWithoutUserInput
     reports?: BruteReportUncheckedCreateNestedManyWithoutUsersInput
     tournamentGolds?: TournamentGoldUncheckedCreateNestedManyWithoutUserInput
@@ -80599,6 +80836,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionUpdateManyWithoutUserNestedInput
     brutes?: BruteUpdateManyWithoutUserNestedInput
     achievements?: AchievementUpdateManyWithoutUserNestedInput
+    pendingAchievements?: TournamentAchievementUpdateManyWithoutUserNestedInput
     titles?: TitleProgressUpdateManyWithoutUserNestedInput
     reports?: BruteReportUpdateManyWithoutUsersNestedInput
     tournamentGolds?: TournamentGoldUpdateManyWithoutUserNestedInput
@@ -80643,6 +80881,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionUncheckedUpdateManyWithoutUserNestedInput
     brutes?: BruteUncheckedUpdateManyWithoutUserNestedInput
     achievements?: AchievementUncheckedUpdateManyWithoutUserNestedInput
+    pendingAchievements?: TournamentAchievementUncheckedUpdateManyWithoutUserNestedInput
     titles?: TitleProgressUncheckedUpdateManyWithoutUserNestedInput
     reports?: BruteReportUncheckedUpdateManyWithoutUsersNestedInput
     tournamentGolds?: TournamentGoldUncheckedUpdateManyWithoutUserNestedInput
@@ -80685,6 +80924,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionCreateNestedManyWithoutUserInput
     brutes?: BruteCreateNestedManyWithoutUserInput
     achievements?: AchievementCreateNestedManyWithoutUserInput
+    pendingAchievements?: TournamentAchievementCreateNestedManyWithoutUserInput
     titles?: TitleProgressCreateNestedManyWithoutUserInput
     reports?: BruteReportCreateNestedManyWithoutUsersInput
     tournamentGolds?: TournamentGoldCreateNestedManyWithoutUserInput
@@ -80729,6 +80969,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionUncheckedCreateNestedManyWithoutUserInput
     brutes?: BruteUncheckedCreateNestedManyWithoutUserInput
     achievements?: AchievementUncheckedCreateNestedManyWithoutUserInput
+    pendingAchievements?: TournamentAchievementUncheckedCreateNestedManyWithoutUserInput
     titles?: TitleProgressUncheckedCreateNestedManyWithoutUserInput
     reports?: BruteReportUncheckedCreateNestedManyWithoutUsersInput
     tournamentGolds?: TournamentGoldUncheckedCreateNestedManyWithoutUserInput
@@ -80787,6 +81028,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionUpdateManyWithoutUserNestedInput
     brutes?: BruteUpdateManyWithoutUserNestedInput
     achievements?: AchievementUpdateManyWithoutUserNestedInput
+    pendingAchievements?: TournamentAchievementUpdateManyWithoutUserNestedInput
     titles?: TitleProgressUpdateManyWithoutUserNestedInput
     reports?: BruteReportUpdateManyWithoutUsersNestedInput
     tournamentGolds?: TournamentGoldUpdateManyWithoutUserNestedInput
@@ -80831,6 +81073,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionUncheckedUpdateManyWithoutUserNestedInput
     brutes?: BruteUncheckedUpdateManyWithoutUserNestedInput
     achievements?: AchievementUncheckedUpdateManyWithoutUserNestedInput
+    pendingAchievements?: TournamentAchievementUncheckedUpdateManyWithoutUserNestedInput
     titles?: TitleProgressUncheckedUpdateManyWithoutUserNestedInput
     reports?: BruteReportUncheckedUpdateManyWithoutUsersNestedInput
     tournamentGolds?: TournamentGoldUncheckedUpdateManyWithoutUserNestedInput
@@ -80874,6 +81117,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionCreateNestedManyWithoutUserInput
     brutes?: BruteCreateNestedManyWithoutUserInput
     achievements?: AchievementCreateNestedManyWithoutUserInput
+    pendingAchievements?: TournamentAchievementCreateNestedManyWithoutUserInput
     titles?: TitleProgressCreateNestedManyWithoutUserInput
     reports?: BruteReportCreateNestedManyWithoutUsersInput
     tournamentGolds?: TournamentGoldCreateNestedManyWithoutUserInput
@@ -80918,6 +81162,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionUncheckedCreateNestedManyWithoutUserInput
     brutes?: BruteUncheckedCreateNestedManyWithoutUserInput
     achievements?: AchievementUncheckedCreateNestedManyWithoutUserInput
+    pendingAchievements?: TournamentAchievementUncheckedCreateNestedManyWithoutUserInput
     titles?: TitleProgressUncheckedCreateNestedManyWithoutUserInput
     reports?: BruteReportUncheckedCreateNestedManyWithoutUsersInput
     tournamentGolds?: TournamentGoldUncheckedCreateNestedManyWithoutUserInput
@@ -81157,6 +81402,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionUpdateManyWithoutUserNestedInput
     brutes?: BruteUpdateManyWithoutUserNestedInput
     achievements?: AchievementUpdateManyWithoutUserNestedInput
+    pendingAchievements?: TournamentAchievementUpdateManyWithoutUserNestedInput
     titles?: TitleProgressUpdateManyWithoutUserNestedInput
     reports?: BruteReportUpdateManyWithoutUsersNestedInput
     tournamentGolds?: TournamentGoldUpdateManyWithoutUserNestedInput
@@ -81201,6 +81447,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionUncheckedUpdateManyWithoutUserNestedInput
     brutes?: BruteUncheckedUpdateManyWithoutUserNestedInput
     achievements?: AchievementUncheckedUpdateManyWithoutUserNestedInput
+    pendingAchievements?: TournamentAchievementUncheckedUpdateManyWithoutUserNestedInput
     titles?: TitleProgressUncheckedUpdateManyWithoutUserNestedInput
     reports?: BruteReportUncheckedUpdateManyWithoutUsersNestedInput
     tournamentGolds?: TournamentGoldUncheckedUpdateManyWithoutUserNestedInput
@@ -81429,6 +81676,7 @@ export namespace Prisma {
     accountActivitySamples?: AccountActivitySampleCreateNestedManyWithoutUserInput
     sharedBrowserExemptions?: SharedBrowserExemptionCreateNestedManyWithoutUserInput
     achievements?: AchievementCreateNestedManyWithoutUserInput
+    pendingAchievements?: TournamentAchievementCreateNestedManyWithoutUserInput
     titles?: TitleProgressCreateNestedManyWithoutUserInput
     reports?: BruteReportCreateNestedManyWithoutUsersInput
     tournamentGolds?: TournamentGoldCreateNestedManyWithoutUserInput
@@ -81473,6 +81721,7 @@ export namespace Prisma {
     accountActivitySamples?: AccountActivitySampleUncheckedCreateNestedManyWithoutUserInput
     sharedBrowserExemptions?: SharedBrowserExemptionUncheckedCreateNestedManyWithoutUserInput
     achievements?: AchievementUncheckedCreateNestedManyWithoutUserInput
+    pendingAchievements?: TournamentAchievementUncheckedCreateNestedManyWithoutUserInput
     titles?: TitleProgressUncheckedCreateNestedManyWithoutUserInput
     reports?: BruteReportUncheckedCreateNestedManyWithoutUsersInput
     tournamentGolds?: TournamentGoldUncheckedCreateNestedManyWithoutUserInput
@@ -82737,10 +82986,12 @@ export namespace Prisma {
     date: Date | string
     achievement: $Enums.AchievementName
     achievementCount: number
+    user?: UserCreateNestedOneWithoutPendingAchievementsInput
   }
 
   export type TournamentAchievementUncheckedCreateWithoutBruteInput = {
     id?: string
+    userId?: string | null
     date: Date | string
     achievement: $Enums.AchievementName
     achievementCount: number
@@ -82851,6 +83102,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionCreateNestedManyWithoutUserInput
     brutes?: BruteCreateNestedManyWithoutUserInput
     achievements?: AchievementCreateNestedManyWithoutUserInput
+    pendingAchievements?: TournamentAchievementCreateNestedManyWithoutUserInput
     titles?: TitleProgressCreateNestedManyWithoutUserInput
     reports?: BruteReportCreateNestedManyWithoutUsersInput
     tournamentGolds?: TournamentGoldCreateNestedManyWithoutUserInput
@@ -82895,6 +83147,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionUncheckedCreateNestedManyWithoutUserInput
     brutes?: BruteUncheckedCreateNestedManyWithoutUserInput
     achievements?: AchievementUncheckedCreateNestedManyWithoutUserInput
+    pendingAchievements?: TournamentAchievementUncheckedCreateNestedManyWithoutUserInput
     titles?: TitleProgressUncheckedCreateNestedManyWithoutUserInput
     reports?: BruteReportUncheckedCreateNestedManyWithoutUsersInput
     tournamentGolds?: TournamentGoldUncheckedCreateNestedManyWithoutUserInput
@@ -83219,6 +83472,7 @@ export namespace Prisma {
     accountActivitySamples?: AccountActivitySampleUpdateManyWithoutUserNestedInput
     sharedBrowserExemptions?: SharedBrowserExemptionUpdateManyWithoutUserNestedInput
     achievements?: AchievementUpdateManyWithoutUserNestedInput
+    pendingAchievements?: TournamentAchievementUpdateManyWithoutUserNestedInput
     titles?: TitleProgressUpdateManyWithoutUserNestedInput
     reports?: BruteReportUpdateManyWithoutUsersNestedInput
     tournamentGolds?: TournamentGoldUpdateManyWithoutUserNestedInput
@@ -83263,6 +83517,7 @@ export namespace Prisma {
     accountActivitySamples?: AccountActivitySampleUncheckedUpdateManyWithoutUserNestedInput
     sharedBrowserExemptions?: SharedBrowserExemptionUncheckedUpdateManyWithoutUserNestedInput
     achievements?: AchievementUncheckedUpdateManyWithoutUserNestedInput
+    pendingAchievements?: TournamentAchievementUncheckedUpdateManyWithoutUserNestedInput
     titles?: TitleProgressUncheckedUpdateManyWithoutUserNestedInput
     reports?: BruteReportUncheckedUpdateManyWithoutUsersNestedInput
     tournamentGolds?: TournamentGoldUncheckedUpdateManyWithoutUserNestedInput
@@ -83928,17 +84183,6 @@ export namespace Prisma {
   export type TournamentAchievementUpdateManyWithWhereWithoutBruteInput = {
     where: TournamentAchievementScalarWhereInput
     data: XOR<TournamentAchievementUpdateManyMutationInput, TournamentAchievementUncheckedUpdateManyWithoutBruteInput>
-  }
-
-  export type TournamentAchievementScalarWhereInput = {
-    AND?: TournamentAchievementScalarWhereInput | TournamentAchievementScalarWhereInput[]
-    OR?: TournamentAchievementScalarWhereInput[]
-    NOT?: TournamentAchievementScalarWhereInput | TournamentAchievementScalarWhereInput[]
-    id?: UuidFilter<"TournamentAchievement"> | string
-    bruteId?: UuidFilter<"TournamentAchievement"> | string
-    date?: DateTimeFilter<"TournamentAchievement"> | Date | string
-    achievement?: EnumAchievementNameFilter<"TournamentAchievement"> | $Enums.AchievementName
-    achievementCount?: IntFilter<"TournamentAchievement"> | number
   }
 
   export type TournamentXpUpsertWithWhereUniqueWithoutBruteInput = {
@@ -85520,6 +85764,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionCreateNestedManyWithoutUserInput
     brutes?: BruteCreateNestedManyWithoutUserInput
     achievements?: AchievementCreateNestedManyWithoutUserInput
+    pendingAchievements?: TournamentAchievementCreateNestedManyWithoutUserInput
     titles?: TitleProgressCreateNestedManyWithoutUserInput
     reports?: BruteReportCreateNestedManyWithoutUsersInput
     tournamentGolds?: TournamentGoldCreateNestedManyWithoutUserInput
@@ -85564,6 +85809,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionUncheckedCreateNestedManyWithoutUserInput
     brutes?: BruteUncheckedCreateNestedManyWithoutUserInput
     achievements?: AchievementUncheckedCreateNestedManyWithoutUserInput
+    pendingAchievements?: TournamentAchievementUncheckedCreateNestedManyWithoutUserInput
     titles?: TitleProgressUncheckedCreateNestedManyWithoutUserInput
     reports?: BruteReportUncheckedCreateNestedManyWithoutUsersInput
     tournamentGolds?: TournamentGoldUncheckedCreateNestedManyWithoutUserInput
@@ -87576,6 +87822,99 @@ export namespace Prisma {
     create: XOR<BruteCreateWithoutTournamentAchievementsInput, BruteUncheckedCreateWithoutTournamentAchievementsInput>
   }
 
+  export type UserCreateWithoutPendingAchievementsInput = {
+    id: string
+    appealReference?: string
+    lang?: $Enums.Lang
+    name: string
+    admin?: boolean
+    moderator?: boolean
+    bruteLimit?: number
+    gold?: number
+    fightSpeed?: number
+    backgroundMusic?: boolean
+    dinorpgDone?: Date | string | null
+    ips?: UserCreateipsInput | string[]
+    fingerprints?: UserCreatefingerprintsInput | string[]
+    browserIds?: UserCreatebrowserIdsInput | string[]
+    createdAt?: Date | string
+    bannedAt?: Date | string | null
+    banReason?: string | null
+    banAppealCode?: string | null
+    displayVersusPage?: boolean
+    alwaysDisplayScrubber?: boolean
+    displayOpponentDetails?: boolean
+    transferedBrutesCount?: number
+    termsAccepted?: boolean
+    lastSeen?: Date | string
+    accountObservations?: AccountObservationCreateNestedManyWithoutUserInput
+    accountActivitySamples?: AccountActivitySampleCreateNestedManyWithoutUserInput
+    sharedBrowserExemptions?: SharedBrowserExemptionCreateNestedManyWithoutUserInput
+    brutes?: BruteCreateNestedManyWithoutUserInput
+    achievements?: AchievementCreateNestedManyWithoutUserInput
+    titles?: TitleProgressCreateNestedManyWithoutUserInput
+    reports?: BruteReportCreateNestedManyWithoutUsersInput
+    tournamentGolds?: TournamentGoldCreateNestedManyWithoutUserInput
+    inventory?: InventoryItemCreateNestedManyWithoutUserInput
+    favoriteFights?: FightCreateNestedManyWithoutFavoritedByInput
+    following?: BruteCreateNestedManyWithoutFollowersInput
+    notifications?: NotificationCreateNestedManyWithoutUserInput
+    reportsHandled?: BruteReportCreateNestedManyWithoutHandlerInput
+    logs?: UserLogCreateNestedManyWithoutUserInput
+    stats?: UserStatsCreateNestedManyWithoutUserInput
+    levelUpStats?: UserLevelUpStatCreateNestedManyWithoutUserInput
+    sharedBrowser?: SharedBrowserCreateNestedOneWithoutUsersInput
+  }
+
+  export type UserUncheckedCreateWithoutPendingAchievementsInput = {
+    id: string
+    appealReference?: string
+    lang?: $Enums.Lang
+    name: string
+    admin?: boolean
+    moderator?: boolean
+    bruteLimit?: number
+    gold?: number
+    fightSpeed?: number
+    backgroundMusic?: boolean
+    dinorpgDone?: Date | string | null
+    ips?: UserCreateipsInput | string[]
+    fingerprints?: UserCreatefingerprintsInput | string[]
+    browserIds?: UserCreatebrowserIdsInput | string[]
+    createdAt?: Date | string
+    bannedAt?: Date | string | null
+    banReason?: string | null
+    banAppealCode?: string | null
+    displayVersusPage?: boolean
+    alwaysDisplayScrubber?: boolean
+    displayOpponentDetails?: boolean
+    transferedBrutesCount?: number
+    termsAccepted?: boolean
+    lastSeen?: Date | string
+    sharedBrowserId?: string | null
+    accountObservations?: AccountObservationUncheckedCreateNestedManyWithoutUserInput
+    accountActivitySamples?: AccountActivitySampleUncheckedCreateNestedManyWithoutUserInput
+    sharedBrowserExemptions?: SharedBrowserExemptionUncheckedCreateNestedManyWithoutUserInput
+    brutes?: BruteUncheckedCreateNestedManyWithoutUserInput
+    achievements?: AchievementUncheckedCreateNestedManyWithoutUserInput
+    titles?: TitleProgressUncheckedCreateNestedManyWithoutUserInput
+    reports?: BruteReportUncheckedCreateNestedManyWithoutUsersInput
+    tournamentGolds?: TournamentGoldUncheckedCreateNestedManyWithoutUserInput
+    inventory?: InventoryItemUncheckedCreateNestedManyWithoutUserInput
+    favoriteFights?: FightUncheckedCreateNestedManyWithoutFavoritedByInput
+    following?: BruteUncheckedCreateNestedManyWithoutFollowersInput
+    notifications?: NotificationUncheckedCreateNestedManyWithoutUserInput
+    reportsHandled?: BruteReportUncheckedCreateNestedManyWithoutHandlerInput
+    logs?: UserLogUncheckedCreateNestedManyWithoutUserInput
+    stats?: UserStatsUncheckedCreateNestedManyWithoutUserInput
+    levelUpStats?: UserLevelUpStatUncheckedCreateNestedManyWithoutUserInput
+  }
+
+  export type UserCreateOrConnectWithoutPendingAchievementsInput = {
+    where: UserWhereUniqueInput
+    create: XOR<UserCreateWithoutPendingAchievementsInput, UserUncheckedCreateWithoutPendingAchievementsInput>
+  }
+
   export type BruteUpsertWithoutTournamentAchievementsInput = {
     update: XOR<BruteUpdateWithoutTournamentAchievementsInput, BruteUncheckedUpdateWithoutTournamentAchievementsInput>
     create: XOR<BruteCreateWithoutTournamentAchievementsInput, BruteUncheckedCreateWithoutTournamentAchievementsInput>
@@ -87763,6 +88102,105 @@ export namespace Prisma {
     levelUpStats?: BruteLevelUpStatUncheckedUpdateManyWithoutBruteNestedInput
   }
 
+  export type UserUpsertWithoutPendingAchievementsInput = {
+    update: XOR<UserUpdateWithoutPendingAchievementsInput, UserUncheckedUpdateWithoutPendingAchievementsInput>
+    create: XOR<UserCreateWithoutPendingAchievementsInput, UserUncheckedCreateWithoutPendingAchievementsInput>
+    where?: UserWhereInput
+  }
+
+  export type UserUpdateToOneWithWhereWithoutPendingAchievementsInput = {
+    where?: UserWhereInput
+    data: XOR<UserUpdateWithoutPendingAchievementsInput, UserUncheckedUpdateWithoutPendingAchievementsInput>
+  }
+
+  export type UserUpdateWithoutPendingAchievementsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    appealReference?: StringFieldUpdateOperationsInput | string
+    lang?: EnumLangFieldUpdateOperationsInput | $Enums.Lang
+    name?: StringFieldUpdateOperationsInput | string
+    admin?: BoolFieldUpdateOperationsInput | boolean
+    moderator?: BoolFieldUpdateOperationsInput | boolean
+    bruteLimit?: IntFieldUpdateOperationsInput | number
+    gold?: IntFieldUpdateOperationsInput | number
+    fightSpeed?: IntFieldUpdateOperationsInput | number
+    backgroundMusic?: BoolFieldUpdateOperationsInput | boolean
+    dinorpgDone?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    ips?: UserUpdateipsInput | string[]
+    fingerprints?: UserUpdatefingerprintsInput | string[]
+    browserIds?: UserUpdatebrowserIdsInput | string[]
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    bannedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    banReason?: NullableStringFieldUpdateOperationsInput | string | null
+    banAppealCode?: NullableStringFieldUpdateOperationsInput | string | null
+    displayVersusPage?: BoolFieldUpdateOperationsInput | boolean
+    alwaysDisplayScrubber?: BoolFieldUpdateOperationsInput | boolean
+    displayOpponentDetails?: BoolFieldUpdateOperationsInput | boolean
+    transferedBrutesCount?: IntFieldUpdateOperationsInput | number
+    termsAccepted?: BoolFieldUpdateOperationsInput | boolean
+    lastSeen?: DateTimeFieldUpdateOperationsInput | Date | string
+    accountObservations?: AccountObservationUpdateManyWithoutUserNestedInput
+    accountActivitySamples?: AccountActivitySampleUpdateManyWithoutUserNestedInput
+    sharedBrowserExemptions?: SharedBrowserExemptionUpdateManyWithoutUserNestedInput
+    brutes?: BruteUpdateManyWithoutUserNestedInput
+    achievements?: AchievementUpdateManyWithoutUserNestedInput
+    titles?: TitleProgressUpdateManyWithoutUserNestedInput
+    reports?: BruteReportUpdateManyWithoutUsersNestedInput
+    tournamentGolds?: TournamentGoldUpdateManyWithoutUserNestedInput
+    inventory?: InventoryItemUpdateManyWithoutUserNestedInput
+    favoriteFights?: FightUpdateManyWithoutFavoritedByNestedInput
+    following?: BruteUpdateManyWithoutFollowersNestedInput
+    notifications?: NotificationUpdateManyWithoutUserNestedInput
+    reportsHandled?: BruteReportUpdateManyWithoutHandlerNestedInput
+    logs?: UserLogUpdateManyWithoutUserNestedInput
+    stats?: UserStatsUpdateManyWithoutUserNestedInput
+    levelUpStats?: UserLevelUpStatUpdateManyWithoutUserNestedInput
+    sharedBrowser?: SharedBrowserUpdateOneWithoutUsersNestedInput
+  }
+
+  export type UserUncheckedUpdateWithoutPendingAchievementsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    appealReference?: StringFieldUpdateOperationsInput | string
+    lang?: EnumLangFieldUpdateOperationsInput | $Enums.Lang
+    name?: StringFieldUpdateOperationsInput | string
+    admin?: BoolFieldUpdateOperationsInput | boolean
+    moderator?: BoolFieldUpdateOperationsInput | boolean
+    bruteLimit?: IntFieldUpdateOperationsInput | number
+    gold?: IntFieldUpdateOperationsInput | number
+    fightSpeed?: IntFieldUpdateOperationsInput | number
+    backgroundMusic?: BoolFieldUpdateOperationsInput | boolean
+    dinorpgDone?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    ips?: UserUpdateipsInput | string[]
+    fingerprints?: UserUpdatefingerprintsInput | string[]
+    browserIds?: UserUpdatebrowserIdsInput | string[]
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    bannedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    banReason?: NullableStringFieldUpdateOperationsInput | string | null
+    banAppealCode?: NullableStringFieldUpdateOperationsInput | string | null
+    displayVersusPage?: BoolFieldUpdateOperationsInput | boolean
+    alwaysDisplayScrubber?: BoolFieldUpdateOperationsInput | boolean
+    displayOpponentDetails?: BoolFieldUpdateOperationsInput | boolean
+    transferedBrutesCount?: IntFieldUpdateOperationsInput | number
+    termsAccepted?: BoolFieldUpdateOperationsInput | boolean
+    lastSeen?: DateTimeFieldUpdateOperationsInput | Date | string
+    sharedBrowserId?: NullableStringFieldUpdateOperationsInput | string | null
+    accountObservations?: AccountObservationUncheckedUpdateManyWithoutUserNestedInput
+    accountActivitySamples?: AccountActivitySampleUncheckedUpdateManyWithoutUserNestedInput
+    sharedBrowserExemptions?: SharedBrowserExemptionUncheckedUpdateManyWithoutUserNestedInput
+    brutes?: BruteUncheckedUpdateManyWithoutUserNestedInput
+    achievements?: AchievementUncheckedUpdateManyWithoutUserNestedInput
+    titles?: TitleProgressUncheckedUpdateManyWithoutUserNestedInput
+    reports?: BruteReportUncheckedUpdateManyWithoutUsersNestedInput
+    tournamentGolds?: TournamentGoldUncheckedUpdateManyWithoutUserNestedInput
+    inventory?: InventoryItemUncheckedUpdateManyWithoutUserNestedInput
+    favoriteFights?: FightUncheckedUpdateManyWithoutFavoritedByNestedInput
+    following?: BruteUncheckedUpdateManyWithoutFollowersNestedInput
+    notifications?: NotificationUncheckedUpdateManyWithoutUserNestedInput
+    reportsHandled?: BruteReportUncheckedUpdateManyWithoutHandlerNestedInput
+    logs?: UserLogUncheckedUpdateManyWithoutUserNestedInput
+    stats?: UserStatsUncheckedUpdateManyWithoutUserNestedInput
+    levelUpStats?: UserLevelUpStatUncheckedUpdateManyWithoutUserNestedInput
+  }
+
   export type UserCreateWithoutTournamentGoldsInput = {
     id: string
     appealReference?: string
@@ -87793,6 +88231,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionCreateNestedManyWithoutUserInput
     brutes?: BruteCreateNestedManyWithoutUserInput
     achievements?: AchievementCreateNestedManyWithoutUserInput
+    pendingAchievements?: TournamentAchievementCreateNestedManyWithoutUserInput
     titles?: TitleProgressCreateNestedManyWithoutUserInput
     reports?: BruteReportCreateNestedManyWithoutUsersInput
     inventory?: InventoryItemCreateNestedManyWithoutUserInput
@@ -87837,6 +88276,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionUncheckedCreateNestedManyWithoutUserInput
     brutes?: BruteUncheckedCreateNestedManyWithoutUserInput
     achievements?: AchievementUncheckedCreateNestedManyWithoutUserInput
+    pendingAchievements?: TournamentAchievementUncheckedCreateNestedManyWithoutUserInput
     titles?: TitleProgressUncheckedCreateNestedManyWithoutUserInput
     reports?: BruteReportUncheckedCreateNestedManyWithoutUsersInput
     inventory?: InventoryItemUncheckedCreateNestedManyWithoutUserInput
@@ -87895,6 +88335,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionUpdateManyWithoutUserNestedInput
     brutes?: BruteUpdateManyWithoutUserNestedInput
     achievements?: AchievementUpdateManyWithoutUserNestedInput
+    pendingAchievements?: TournamentAchievementUpdateManyWithoutUserNestedInput
     titles?: TitleProgressUpdateManyWithoutUserNestedInput
     reports?: BruteReportUpdateManyWithoutUsersNestedInput
     inventory?: InventoryItemUpdateManyWithoutUserNestedInput
@@ -87939,6 +88380,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionUncheckedUpdateManyWithoutUserNestedInput
     brutes?: BruteUncheckedUpdateManyWithoutUserNestedInput
     achievements?: AchievementUncheckedUpdateManyWithoutUserNestedInput
+    pendingAchievements?: TournamentAchievementUncheckedUpdateManyWithoutUserNestedInput
     titles?: TitleProgressUncheckedUpdateManyWithoutUserNestedInput
     reports?: BruteReportUncheckedUpdateManyWithoutUsersNestedInput
     inventory?: InventoryItemUncheckedUpdateManyWithoutUserNestedInput
@@ -88717,6 +89159,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionCreateNestedManyWithoutUserInput
     brutes?: BruteCreateNestedManyWithoutUserInput
     achievements?: AchievementCreateNestedManyWithoutUserInput
+    pendingAchievements?: TournamentAchievementCreateNestedManyWithoutUserInput
     reports?: BruteReportCreateNestedManyWithoutUsersInput
     tournamentGolds?: TournamentGoldCreateNestedManyWithoutUserInput
     inventory?: InventoryItemCreateNestedManyWithoutUserInput
@@ -88761,6 +89204,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionUncheckedCreateNestedManyWithoutUserInput
     brutes?: BruteUncheckedCreateNestedManyWithoutUserInput
     achievements?: AchievementUncheckedCreateNestedManyWithoutUserInput
+    pendingAchievements?: TournamentAchievementUncheckedCreateNestedManyWithoutUserInput
     reports?: BruteReportUncheckedCreateNestedManyWithoutUsersInput
     tournamentGolds?: TournamentGoldUncheckedCreateNestedManyWithoutUserInput
     inventory?: InventoryItemUncheckedCreateNestedManyWithoutUserInput
@@ -89000,6 +89444,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionUpdateManyWithoutUserNestedInput
     brutes?: BruteUpdateManyWithoutUserNestedInput
     achievements?: AchievementUpdateManyWithoutUserNestedInput
+    pendingAchievements?: TournamentAchievementUpdateManyWithoutUserNestedInput
     reports?: BruteReportUpdateManyWithoutUsersNestedInput
     tournamentGolds?: TournamentGoldUpdateManyWithoutUserNestedInput
     inventory?: InventoryItemUpdateManyWithoutUserNestedInput
@@ -89044,6 +89489,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionUncheckedUpdateManyWithoutUserNestedInput
     brutes?: BruteUncheckedUpdateManyWithoutUserNestedInput
     achievements?: AchievementUncheckedUpdateManyWithoutUserNestedInput
+    pendingAchievements?: TournamentAchievementUncheckedUpdateManyWithoutUserNestedInput
     reports?: BruteReportUncheckedUpdateManyWithoutUsersNestedInput
     tournamentGolds?: TournamentGoldUncheckedUpdateManyWithoutUserNestedInput
     inventory?: InventoryItemUncheckedUpdateManyWithoutUserNestedInput
@@ -89453,6 +89899,7 @@ export namespace Prisma {
     accountActivitySamples?: AccountActivitySampleCreateNestedManyWithoutUserInput
     sharedBrowserExemptions?: SharedBrowserExemptionCreateNestedManyWithoutUserInput
     brutes?: BruteCreateNestedManyWithoutUserInput
+    pendingAchievements?: TournamentAchievementCreateNestedManyWithoutUserInput
     titles?: TitleProgressCreateNestedManyWithoutUserInput
     reports?: BruteReportCreateNestedManyWithoutUsersInput
     tournamentGolds?: TournamentGoldCreateNestedManyWithoutUserInput
@@ -89497,6 +89944,7 @@ export namespace Prisma {
     accountActivitySamples?: AccountActivitySampleUncheckedCreateNestedManyWithoutUserInput
     sharedBrowserExemptions?: SharedBrowserExemptionUncheckedCreateNestedManyWithoutUserInput
     brutes?: BruteUncheckedCreateNestedManyWithoutUserInput
+    pendingAchievements?: TournamentAchievementUncheckedCreateNestedManyWithoutUserInput
     titles?: TitleProgressUncheckedCreateNestedManyWithoutUserInput
     reports?: BruteReportUncheckedCreateNestedManyWithoutUsersInput
     tournamentGolds?: TournamentGoldUncheckedCreateNestedManyWithoutUserInput
@@ -89742,6 +90190,7 @@ export namespace Prisma {
     accountActivitySamples?: AccountActivitySampleUpdateManyWithoutUserNestedInput
     sharedBrowserExemptions?: SharedBrowserExemptionUpdateManyWithoutUserNestedInput
     brutes?: BruteUpdateManyWithoutUserNestedInput
+    pendingAchievements?: TournamentAchievementUpdateManyWithoutUserNestedInput
     titles?: TitleProgressUpdateManyWithoutUserNestedInput
     reports?: BruteReportUpdateManyWithoutUsersNestedInput
     tournamentGolds?: TournamentGoldUpdateManyWithoutUserNestedInput
@@ -89786,6 +90235,7 @@ export namespace Prisma {
     accountActivitySamples?: AccountActivitySampleUncheckedUpdateManyWithoutUserNestedInput
     sharedBrowserExemptions?: SharedBrowserExemptionUncheckedUpdateManyWithoutUserNestedInput
     brutes?: BruteUncheckedUpdateManyWithoutUserNestedInput
+    pendingAchievements?: TournamentAchievementUncheckedUpdateManyWithoutUserNestedInput
     titles?: TitleProgressUncheckedUpdateManyWithoutUserNestedInput
     reports?: BruteReportUncheckedUpdateManyWithoutUsersNestedInput
     tournamentGolds?: TournamentGoldUncheckedUpdateManyWithoutUserNestedInput
@@ -90010,6 +90460,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionCreateNestedManyWithoutUserInput
     brutes?: BruteCreateNestedManyWithoutUserInput
     achievements?: AchievementCreateNestedManyWithoutUserInput
+    pendingAchievements?: TournamentAchievementCreateNestedManyWithoutUserInput
     titles?: TitleProgressCreateNestedManyWithoutUserInput
     tournamentGolds?: TournamentGoldCreateNestedManyWithoutUserInput
     inventory?: InventoryItemCreateNestedManyWithoutUserInput
@@ -90054,6 +90505,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionUncheckedCreateNestedManyWithoutUserInput
     brutes?: BruteUncheckedCreateNestedManyWithoutUserInput
     achievements?: AchievementUncheckedCreateNestedManyWithoutUserInput
+    pendingAchievements?: TournamentAchievementUncheckedCreateNestedManyWithoutUserInput
     titles?: TitleProgressUncheckedCreateNestedManyWithoutUserInput
     tournamentGolds?: TournamentGoldUncheckedCreateNestedManyWithoutUserInput
     inventory?: InventoryItemUncheckedCreateNestedManyWithoutUserInput
@@ -90101,6 +90553,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionCreateNestedManyWithoutUserInput
     brutes?: BruteCreateNestedManyWithoutUserInput
     achievements?: AchievementCreateNestedManyWithoutUserInput
+    pendingAchievements?: TournamentAchievementCreateNestedManyWithoutUserInput
     titles?: TitleProgressCreateNestedManyWithoutUserInput
     reports?: BruteReportCreateNestedManyWithoutUsersInput
     tournamentGolds?: TournamentGoldCreateNestedManyWithoutUserInput
@@ -90145,6 +90598,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionUncheckedCreateNestedManyWithoutUserInput
     brutes?: BruteUncheckedCreateNestedManyWithoutUserInput
     achievements?: AchievementUncheckedCreateNestedManyWithoutUserInput
+    pendingAchievements?: TournamentAchievementUncheckedCreateNestedManyWithoutUserInput
     titles?: TitleProgressUncheckedCreateNestedManyWithoutUserInput
     reports?: BruteReportUncheckedCreateNestedManyWithoutUsersInput
     tournamentGolds?: TournamentGoldUncheckedCreateNestedManyWithoutUserInput
@@ -90406,6 +90860,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionUpdateManyWithoutUserNestedInput
     brutes?: BruteUpdateManyWithoutUserNestedInput
     achievements?: AchievementUpdateManyWithoutUserNestedInput
+    pendingAchievements?: TournamentAchievementUpdateManyWithoutUserNestedInput
     titles?: TitleProgressUpdateManyWithoutUserNestedInput
     reports?: BruteReportUpdateManyWithoutUsersNestedInput
     tournamentGolds?: TournamentGoldUpdateManyWithoutUserNestedInput
@@ -90450,6 +90905,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionUncheckedUpdateManyWithoutUserNestedInput
     brutes?: BruteUncheckedUpdateManyWithoutUserNestedInput
     achievements?: AchievementUncheckedUpdateManyWithoutUserNestedInput
+    pendingAchievements?: TournamentAchievementUncheckedUpdateManyWithoutUserNestedInput
     titles?: TitleProgressUncheckedUpdateManyWithoutUserNestedInput
     reports?: BruteReportUncheckedUpdateManyWithoutUsersNestedInput
     tournamentGolds?: TournamentGoldUncheckedUpdateManyWithoutUserNestedInput
@@ -90492,6 +90948,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionCreateNestedManyWithoutUserInput
     brutes?: BruteCreateNestedManyWithoutUserInput
     achievements?: AchievementCreateNestedManyWithoutUserInput
+    pendingAchievements?: TournamentAchievementCreateNestedManyWithoutUserInput
     titles?: TitleProgressCreateNestedManyWithoutUserInput
     reports?: BruteReportCreateNestedManyWithoutUsersInput
     tournamentGolds?: TournamentGoldCreateNestedManyWithoutUserInput
@@ -90535,6 +90992,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionUncheckedCreateNestedManyWithoutUserInput
     brutes?: BruteUncheckedCreateNestedManyWithoutUserInput
     achievements?: AchievementUncheckedCreateNestedManyWithoutUserInput
+    pendingAchievements?: TournamentAchievementUncheckedCreateNestedManyWithoutUserInput
     titles?: TitleProgressUncheckedCreateNestedManyWithoutUserInput
     reports?: BruteReportUncheckedCreateNestedManyWithoutUsersInput
     tournamentGolds?: TournamentGoldUncheckedCreateNestedManyWithoutUserInput
@@ -90662,6 +91120,7 @@ export namespace Prisma {
     accountActivitySamples?: AccountActivitySampleCreateNestedManyWithoutUserInput
     brutes?: BruteCreateNestedManyWithoutUserInput
     achievements?: AchievementCreateNestedManyWithoutUserInput
+    pendingAchievements?: TournamentAchievementCreateNestedManyWithoutUserInput
     titles?: TitleProgressCreateNestedManyWithoutUserInput
     reports?: BruteReportCreateNestedManyWithoutUsersInput
     tournamentGolds?: TournamentGoldCreateNestedManyWithoutUserInput
@@ -90706,6 +91165,7 @@ export namespace Prisma {
     accountActivitySamples?: AccountActivitySampleUncheckedCreateNestedManyWithoutUserInput
     brutes?: BruteUncheckedCreateNestedManyWithoutUserInput
     achievements?: AchievementUncheckedCreateNestedManyWithoutUserInput
+    pendingAchievements?: TournamentAchievementUncheckedCreateNestedManyWithoutUserInput
     titles?: TitleProgressUncheckedCreateNestedManyWithoutUserInput
     reports?: BruteReportUncheckedCreateNestedManyWithoutUsersInput
     tournamentGolds?: TournamentGoldUncheckedCreateNestedManyWithoutUserInput
@@ -90789,6 +91249,7 @@ export namespace Prisma {
     accountActivitySamples?: AccountActivitySampleUpdateManyWithoutUserNestedInput
     brutes?: BruteUpdateManyWithoutUserNestedInput
     achievements?: AchievementUpdateManyWithoutUserNestedInput
+    pendingAchievements?: TournamentAchievementUpdateManyWithoutUserNestedInput
     titles?: TitleProgressUpdateManyWithoutUserNestedInput
     reports?: BruteReportUpdateManyWithoutUsersNestedInput
     tournamentGolds?: TournamentGoldUpdateManyWithoutUserNestedInput
@@ -90833,6 +91294,7 @@ export namespace Prisma {
     accountActivitySamples?: AccountActivitySampleUncheckedUpdateManyWithoutUserNestedInput
     brutes?: BruteUncheckedUpdateManyWithoutUserNestedInput
     achievements?: AchievementUncheckedUpdateManyWithoutUserNestedInput
+    pendingAchievements?: TournamentAchievementUncheckedUpdateManyWithoutUserNestedInput
     titles?: TitleProgressUncheckedUpdateManyWithoutUserNestedInput
     reports?: BruteReportUncheckedUpdateManyWithoutUsersNestedInput
     tournamentGolds?: TournamentGoldUncheckedUpdateManyWithoutUserNestedInput
@@ -94795,6 +95257,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionCreateNestedManyWithoutUserInput
     brutes?: BruteCreateNestedManyWithoutUserInput
     achievements?: AchievementCreateNestedManyWithoutUserInput
+    pendingAchievements?: TournamentAchievementCreateNestedManyWithoutUserInput
     titles?: TitleProgressCreateNestedManyWithoutUserInput
     reports?: BruteReportCreateNestedManyWithoutUsersInput
     tournamentGolds?: TournamentGoldCreateNestedManyWithoutUserInput
@@ -94839,6 +95302,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionUncheckedCreateNestedManyWithoutUserInput
     brutes?: BruteUncheckedCreateNestedManyWithoutUserInput
     achievements?: AchievementUncheckedCreateNestedManyWithoutUserInput
+    pendingAchievements?: TournamentAchievementUncheckedCreateNestedManyWithoutUserInput
     titles?: TitleProgressUncheckedCreateNestedManyWithoutUserInput
     reports?: BruteReportUncheckedCreateNestedManyWithoutUsersInput
     tournamentGolds?: TournamentGoldUncheckedCreateNestedManyWithoutUserInput
@@ -95084,6 +95548,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionUpdateManyWithoutUserNestedInput
     brutes?: BruteUpdateManyWithoutUserNestedInput
     achievements?: AchievementUpdateManyWithoutUserNestedInput
+    pendingAchievements?: TournamentAchievementUpdateManyWithoutUserNestedInput
     titles?: TitleProgressUpdateManyWithoutUserNestedInput
     reports?: BruteReportUpdateManyWithoutUsersNestedInput
     tournamentGolds?: TournamentGoldUpdateManyWithoutUserNestedInput
@@ -95128,6 +95593,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionUncheckedUpdateManyWithoutUserNestedInput
     brutes?: BruteUncheckedUpdateManyWithoutUserNestedInput
     achievements?: AchievementUncheckedUpdateManyWithoutUserNestedInput
+    pendingAchievements?: TournamentAchievementUncheckedUpdateManyWithoutUserNestedInput
     titles?: TitleProgressUncheckedUpdateManyWithoutUserNestedInput
     reports?: BruteReportUncheckedUpdateManyWithoutUsersNestedInput
     tournamentGolds?: TournamentGoldUncheckedUpdateManyWithoutUserNestedInput
@@ -95792,6 +96258,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionCreateNestedManyWithoutUserInput
     brutes?: BruteCreateNestedManyWithoutUserInput
     achievements?: AchievementCreateNestedManyWithoutUserInput
+    pendingAchievements?: TournamentAchievementCreateNestedManyWithoutUserInput
     titles?: TitleProgressCreateNestedManyWithoutUserInput
     reports?: BruteReportCreateNestedManyWithoutUsersInput
     tournamentGolds?: TournamentGoldCreateNestedManyWithoutUserInput
@@ -95836,6 +96303,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionUncheckedCreateNestedManyWithoutUserInput
     brutes?: BruteUncheckedCreateNestedManyWithoutUserInput
     achievements?: AchievementUncheckedCreateNestedManyWithoutUserInput
+    pendingAchievements?: TournamentAchievementUncheckedCreateNestedManyWithoutUserInput
     titles?: TitleProgressUncheckedCreateNestedManyWithoutUserInput
     reports?: BruteReportUncheckedCreateNestedManyWithoutUsersInput
     tournamentGolds?: TournamentGoldUncheckedCreateNestedManyWithoutUserInput
@@ -95894,6 +96362,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionUpdateManyWithoutUserNestedInput
     brutes?: BruteUpdateManyWithoutUserNestedInput
     achievements?: AchievementUpdateManyWithoutUserNestedInput
+    pendingAchievements?: TournamentAchievementUpdateManyWithoutUserNestedInput
     titles?: TitleProgressUpdateManyWithoutUserNestedInput
     reports?: BruteReportUpdateManyWithoutUsersNestedInput
     tournamentGolds?: TournamentGoldUpdateManyWithoutUserNestedInput
@@ -95938,6 +96407,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionUncheckedUpdateManyWithoutUserNestedInput
     brutes?: BruteUncheckedUpdateManyWithoutUserNestedInput
     achievements?: AchievementUncheckedUpdateManyWithoutUserNestedInput
+    pendingAchievements?: TournamentAchievementUncheckedUpdateManyWithoutUserNestedInput
     titles?: TitleProgressUncheckedUpdateManyWithoutUserNestedInput
     reports?: BruteReportUncheckedUpdateManyWithoutUsersNestedInput
     tournamentGolds?: TournamentGoldUncheckedUpdateManyWithoutUserNestedInput
@@ -96278,6 +96748,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionCreateNestedManyWithoutUserInput
     brutes?: BruteCreateNestedManyWithoutUserInput
     achievements?: AchievementCreateNestedManyWithoutUserInput
+    pendingAchievements?: TournamentAchievementCreateNestedManyWithoutUserInput
     titles?: TitleProgressCreateNestedManyWithoutUserInput
     reports?: BruteReportCreateNestedManyWithoutUsersInput
     tournamentGolds?: TournamentGoldCreateNestedManyWithoutUserInput
@@ -96322,6 +96793,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionUncheckedCreateNestedManyWithoutUserInput
     brutes?: BruteUncheckedCreateNestedManyWithoutUserInput
     achievements?: AchievementUncheckedCreateNestedManyWithoutUserInput
+    pendingAchievements?: TournamentAchievementUncheckedCreateNestedManyWithoutUserInput
     titles?: TitleProgressUncheckedCreateNestedManyWithoutUserInput
     reports?: BruteReportUncheckedCreateNestedManyWithoutUsersInput
     tournamentGolds?: TournamentGoldUncheckedCreateNestedManyWithoutUserInput
@@ -96380,6 +96852,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionUpdateManyWithoutUserNestedInput
     brutes?: BruteUpdateManyWithoutUserNestedInput
     achievements?: AchievementUpdateManyWithoutUserNestedInput
+    pendingAchievements?: TournamentAchievementUpdateManyWithoutUserNestedInput
     titles?: TitleProgressUpdateManyWithoutUserNestedInput
     reports?: BruteReportUpdateManyWithoutUsersNestedInput
     tournamentGolds?: TournamentGoldUpdateManyWithoutUserNestedInput
@@ -96424,6 +96897,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionUncheckedUpdateManyWithoutUserNestedInput
     brutes?: BruteUncheckedUpdateManyWithoutUserNestedInput
     achievements?: AchievementUncheckedUpdateManyWithoutUserNestedInput
+    pendingAchievements?: TournamentAchievementUncheckedUpdateManyWithoutUserNestedInput
     titles?: TitleProgressUncheckedUpdateManyWithoutUserNestedInput
     reports?: BruteReportUncheckedUpdateManyWithoutUsersNestedInput
     tournamentGolds?: TournamentGoldUncheckedUpdateManyWithoutUserNestedInput
@@ -96834,6 +97308,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionCreateNestedManyWithoutUserInput
     brutes?: BruteCreateNestedManyWithoutUserInput
     achievements?: AchievementCreateNestedManyWithoutUserInput
+    pendingAchievements?: TournamentAchievementCreateNestedManyWithoutUserInput
     titles?: TitleProgressCreateNestedManyWithoutUserInput
     reports?: BruteReportCreateNestedManyWithoutUsersInput
     tournamentGolds?: TournamentGoldCreateNestedManyWithoutUserInput
@@ -96878,6 +97353,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionUncheckedCreateNestedManyWithoutUserInput
     brutes?: BruteUncheckedCreateNestedManyWithoutUserInput
     achievements?: AchievementUncheckedCreateNestedManyWithoutUserInput
+    pendingAchievements?: TournamentAchievementUncheckedCreateNestedManyWithoutUserInput
     titles?: TitleProgressUncheckedCreateNestedManyWithoutUserInput
     reports?: BruteReportUncheckedCreateNestedManyWithoutUsersInput
     tournamentGolds?: TournamentGoldUncheckedCreateNestedManyWithoutUserInput
@@ -96936,6 +97412,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionUpdateManyWithoutUserNestedInput
     brutes?: BruteUpdateManyWithoutUserNestedInput
     achievements?: AchievementUpdateManyWithoutUserNestedInput
+    pendingAchievements?: TournamentAchievementUpdateManyWithoutUserNestedInput
     titles?: TitleProgressUpdateManyWithoutUserNestedInput
     reports?: BruteReportUpdateManyWithoutUsersNestedInput
     tournamentGolds?: TournamentGoldUpdateManyWithoutUserNestedInput
@@ -96980,6 +97457,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionUncheckedUpdateManyWithoutUserNestedInput
     brutes?: BruteUncheckedUpdateManyWithoutUserNestedInput
     achievements?: AchievementUncheckedUpdateManyWithoutUserNestedInput
+    pendingAchievements?: TournamentAchievementUncheckedUpdateManyWithoutUserNestedInput
     titles?: TitleProgressUncheckedUpdateManyWithoutUserNestedInput
     reports?: BruteReportUncheckedUpdateManyWithoutUsersNestedInput
     tournamentGolds?: TournamentGoldUncheckedUpdateManyWithoutUserNestedInput
@@ -97456,6 +97934,14 @@ export namespace Prisma {
     bruteId?: string | null
   }
 
+  export type TournamentAchievementCreateManyUserInput = {
+    id?: string
+    bruteId?: string | null
+    date: Date | string
+    achievement: $Enums.AchievementName
+    achievementCount: number
+  }
+
   export type TitleProgressCreateManyUserInput = {
     id?: string
     bruteId?: string | null
@@ -97885,6 +98371,30 @@ export namespace Prisma {
     name?: EnumAchievementNameFieldUpdateOperationsInput | $Enums.AchievementName
     count?: IntFieldUpdateOperationsInput | number
     bruteId?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
+  export type TournamentAchievementUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    date?: DateTimeFieldUpdateOperationsInput | Date | string
+    achievement?: EnumAchievementNameFieldUpdateOperationsInput | $Enums.AchievementName
+    achievementCount?: IntFieldUpdateOperationsInput | number
+    brute?: BruteUpdateOneWithoutTournamentAchievementsNestedInput
+  }
+
+  export type TournamentAchievementUncheckedUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    bruteId?: NullableStringFieldUpdateOperationsInput | string | null
+    date?: DateTimeFieldUpdateOperationsInput | Date | string
+    achievement?: EnumAchievementNameFieldUpdateOperationsInput | $Enums.AchievementName
+    achievementCount?: IntFieldUpdateOperationsInput | number
+  }
+
+  export type TournamentAchievementUncheckedUpdateManyWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    bruteId?: NullableStringFieldUpdateOperationsInput | string | null
+    date?: DateTimeFieldUpdateOperationsInput | Date | string
+    achievement?: EnumAchievementNameFieldUpdateOperationsInput | $Enums.AchievementName
+    achievementCount?: IntFieldUpdateOperationsInput | number
   }
 
   export type TitleProgressUpdateWithoutUserInput = {
@@ -98664,6 +99174,7 @@ export namespace Prisma {
 
   export type TournamentAchievementCreateManyBruteInput = {
     id?: string
+    userId?: string | null
     date: Date | string
     achievement: $Enums.AchievementName
     achievementCount: number
@@ -99850,10 +100361,12 @@ export namespace Prisma {
     date?: DateTimeFieldUpdateOperationsInput | Date | string
     achievement?: EnumAchievementNameFieldUpdateOperationsInput | $Enums.AchievementName
     achievementCount?: IntFieldUpdateOperationsInput | number
+    user?: UserUpdateOneWithoutPendingAchievementsNestedInput
   }
 
   export type TournamentAchievementUncheckedUpdateWithoutBruteInput = {
     id?: StringFieldUpdateOperationsInput | string
+    userId?: NullableStringFieldUpdateOperationsInput | string | null
     date?: DateTimeFieldUpdateOperationsInput | Date | string
     achievement?: EnumAchievementNameFieldUpdateOperationsInput | $Enums.AchievementName
     achievementCount?: IntFieldUpdateOperationsInput | number
@@ -99861,6 +100374,7 @@ export namespace Prisma {
 
   export type TournamentAchievementUncheckedUpdateManyWithoutBruteInput = {
     id?: StringFieldUpdateOperationsInput | string
+    userId?: NullableStringFieldUpdateOperationsInput | string | null
     date?: DateTimeFieldUpdateOperationsInput | Date | string
     achievement?: EnumAchievementNameFieldUpdateOperationsInput | $Enums.AchievementName
     achievementCount?: IntFieldUpdateOperationsInput | number
@@ -99932,6 +100446,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionUpdateManyWithoutUserNestedInput
     brutes?: BruteUpdateManyWithoutUserNestedInput
     achievements?: AchievementUpdateManyWithoutUserNestedInput
+    pendingAchievements?: TournamentAchievementUpdateManyWithoutUserNestedInput
     titles?: TitleProgressUpdateManyWithoutUserNestedInput
     reports?: BruteReportUpdateManyWithoutUsersNestedInput
     tournamentGolds?: TournamentGoldUpdateManyWithoutUserNestedInput
@@ -99976,6 +100491,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionUncheckedUpdateManyWithoutUserNestedInput
     brutes?: BruteUncheckedUpdateManyWithoutUserNestedInput
     achievements?: AchievementUncheckedUpdateManyWithoutUserNestedInput
+    pendingAchievements?: TournamentAchievementUncheckedUpdateManyWithoutUserNestedInput
     titles?: TitleProgressUncheckedUpdateManyWithoutUserNestedInput
     reports?: BruteReportUncheckedUpdateManyWithoutUsersNestedInput
     tournamentGolds?: TournamentGoldUncheckedUpdateManyWithoutUserNestedInput
@@ -100304,6 +100820,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionUpdateManyWithoutUserNestedInput
     brutes?: BruteUpdateManyWithoutUserNestedInput
     achievements?: AchievementUpdateManyWithoutUserNestedInput
+    pendingAchievements?: TournamentAchievementUpdateManyWithoutUserNestedInput
     titles?: TitleProgressUpdateManyWithoutUserNestedInput
     reports?: BruteReportUpdateManyWithoutUsersNestedInput
     tournamentGolds?: TournamentGoldUpdateManyWithoutUserNestedInput
@@ -100348,6 +100865,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionUncheckedUpdateManyWithoutUserNestedInput
     brutes?: BruteUncheckedUpdateManyWithoutUserNestedInput
     achievements?: AchievementUncheckedUpdateManyWithoutUserNestedInput
+    pendingAchievements?: TournamentAchievementUncheckedUpdateManyWithoutUserNestedInput
     titles?: TitleProgressUncheckedUpdateManyWithoutUserNestedInput
     reports?: BruteReportUncheckedUpdateManyWithoutUsersNestedInput
     tournamentGolds?: TournamentGoldUncheckedUpdateManyWithoutUserNestedInput
@@ -100783,6 +101301,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionUpdateManyWithoutUserNestedInput
     brutes?: BruteUpdateManyWithoutUserNestedInput
     achievements?: AchievementUpdateManyWithoutUserNestedInput
+    pendingAchievements?: TournamentAchievementUpdateManyWithoutUserNestedInput
     titles?: TitleProgressUpdateManyWithoutUserNestedInput
     tournamentGolds?: TournamentGoldUpdateManyWithoutUserNestedInput
     inventory?: InventoryItemUpdateManyWithoutUserNestedInput
@@ -100827,6 +101346,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionUncheckedUpdateManyWithoutUserNestedInput
     brutes?: BruteUncheckedUpdateManyWithoutUserNestedInput
     achievements?: AchievementUncheckedUpdateManyWithoutUserNestedInput
+    pendingAchievements?: TournamentAchievementUncheckedUpdateManyWithoutUserNestedInput
     titles?: TitleProgressUncheckedUpdateManyWithoutUserNestedInput
     tournamentGolds?: TournamentGoldUncheckedUpdateManyWithoutUserNestedInput
     inventory?: InventoryItemUncheckedUpdateManyWithoutUserNestedInput
@@ -100931,6 +101451,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionUpdateManyWithoutUserNestedInput
     brutes?: BruteUpdateManyWithoutUserNestedInput
     achievements?: AchievementUpdateManyWithoutUserNestedInput
+    pendingAchievements?: TournamentAchievementUpdateManyWithoutUserNestedInput
     titles?: TitleProgressUpdateManyWithoutUserNestedInput
     reports?: BruteReportUpdateManyWithoutUsersNestedInput
     tournamentGolds?: TournamentGoldUpdateManyWithoutUserNestedInput
@@ -100974,6 +101495,7 @@ export namespace Prisma {
     sharedBrowserExemptions?: SharedBrowserExemptionUncheckedUpdateManyWithoutUserNestedInput
     brutes?: BruteUncheckedUpdateManyWithoutUserNestedInput
     achievements?: AchievementUncheckedUpdateManyWithoutUserNestedInput
+    pendingAchievements?: TournamentAchievementUncheckedUpdateManyWithoutUserNestedInput
     titles?: TitleProgressUncheckedUpdateManyWithoutUserNestedInput
     reports?: BruteReportUncheckedUpdateManyWithoutUsersNestedInput
     tournamentGolds?: TournamentGoldUncheckedUpdateManyWithoutUserNestedInput

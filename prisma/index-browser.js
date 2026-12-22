@@ -326,6 +326,7 @@ exports.Prisma.TournamentScalarFieldEnum = {
 exports.Prisma.TournamentAchievementScalarFieldEnum = {
   id: 'id',
   bruteId: 'bruteId',
+  userId: 'userId',
   date: 'date',
   achievement: 'achievement',
   achievementCount: 'achievementCount'
