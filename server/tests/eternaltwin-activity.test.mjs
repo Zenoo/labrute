@@ -236,7 +236,7 @@ test('production timeouts keep stats pending and retry a smaller batch after bac
 test('compiled activity catalog matches the game requirements', () => {
   const { stats } = activityCatalog(new URL('https://example.org/'));
 
-  assert.equal(stats.length, Object.keys(TitleRequirements).length * 2);
+  assert.equal(stats.length, Object.keys(TitleRequirements).length);
   assert.ok(stats.length <= 500);
   assert.ok(stats.flatMap((stat) => stat.goals).length <= 2000);
 
@@ -251,14 +251,10 @@ test('compiled activity catalog matches the game requirements', () => {
       assert.ok(!title || Object.values(title).every((value) => value.length <= 100));
     }
 
-    const scores = key.endsWith('.tier')
-      ? TitleRequirements[key.slice(0, -5)].map((_, index) => index + 1)
-      : [];
-
-    assert.deepEqual(goals.map(({ score }) => score), scores);
+    assert.deepEqual(goals.map(({ score }) => score), TitleRequirements[key]);
   }
 
-  assert.equal(stats.find(({ key }) => key === 'wins.tier').goals[0].title['en-US'], 'Scrapper');
+  assert.equal(stats.find(({ key }) => key === 'wins').goals[0].title['en-US'], 'Scrapper');
 });
 
 test('one unknown user leaves all 24 accepted users queued for their live updates', {
@@ -327,7 +323,6 @@ test('one unknown user leaves all 24 accepted users queued for their live update
   for (const { stats } of requests[1].items) {
     assert.deepEqual(stats, {
       wins: 250,
-      'wins.tier': 2,
     });
   }
 
@@ -495,9 +490,7 @@ test('migration, account and brute awards, retries and silent import', {
       user_id: userId,
       stats: {
         wins: 250,
-        'wins.tier': 1,
         maxDamage: 200,
-        'maxDamage.tier': 0,
       },
     }],
   });
@@ -505,7 +498,6 @@ test('migration, account and brute awards, retries and silent import', {
   assert.equal(requests[2].silent, false);
   assert.deepEqual(requests[2].items[0].stats, {
     wins: 20,
-    'wins.tier': 2,
   });
   assert.equal(await sync(), false);
 
@@ -606,7 +598,7 @@ test('migration, account and brute awards, retries and silent import', {
   assert.equal((await progressById(unknown.id)).total, 0);
 });
 
-test('raising a title threshold from 50 to 100 retains one goal and one award', {
+test('raising a title threshold from 50 to 100 moves its goal and retains one award', {
   skip: !process.env.OBSERVATION_TEST_DATABASE_URL,
 }, async (t) => {
   const fixture = await createSecurityDatabase();
@@ -655,7 +647,7 @@ test('raising a title threshold from 50 to 100 retains one goal and one award', 
     await syncTitleRequirements(prisma);
     const { stats } = activityCatalog(new URL('https://example.org/'));
 
-    return stats.find(({ key }) => key === 'wins.tier').goals[0];
+    return stats.find(({ key }) => key === 'wins').goals[0];
   };
 
   const sync = () => syncActivityBatch(prisma, {
@@ -678,8 +670,8 @@ test('raising a title threshold from 50 to 100 retains one goal and one award', 
   await sync();
   const raised = await setThreshold(100);
 
-  assert.equal(first.score, 1);
-  assert.equal(raised.score, first.score);
+  assert.equal(first.score, 50);
+  assert.equal(raised.score, 100);
   assert.deepEqual(raised.title, first.title);
   assert.equal(await sync(), false);
 
@@ -692,7 +684,6 @@ test('raising a title threshold from 50 to 100 retains one goal and one award', 
   }
 
   assert.deepEqual(published.map((stats) => stats.wins), [50, 51, 100, 500]);
-  assert.deepEqual(published.map((stats) => stats['wins.tier']), [1, 1, 1, 2]);
   assert.equal(await prisma.titleProgress.count({
     where: {
       name: 'wins',

@@ -11,21 +11,12 @@ import { formatRelease } from './utils/formatRelease.js';
 
 const locales = ['en-US', 'fr-FR', 'es-SP', 'de-DE', 'it-IT', 'pt-PT'];
 
-// EternalTwin identifies a goal by stat key and score. Only the tier is stable
-// when the count required to earn a title changes.
-const tierKey = (name: AchievementName) => `${name}.tier`;
-
 export const activityCatalog = (base: URL) => {
   const translations = locales.map((locale) => {
     // This file is copied to the build by tsconfig.achievements
     const path = new URL(`./locales/${locale.slice(0, 2)}/achievement.json`, import.meta.url);
 
-    const common = JSON.parse(readFileSync(new URL('common.json', path), 'utf8')) as { titles: string };
-
-    return {
-      ...JSON.parse(readFileSync(path, 'utf8')),
-      titles: common.titles,
-    } as Record<string, string>;
+    return JSON.parse(readFileSync(path, 'utf8')) as Record<string, string>;
   });
 
   const text = (key: string) => Object.fromEntries(locales.flatMap((locale, index) => {
@@ -34,30 +25,19 @@ export const activityCatalog = (base: URL) => {
     return value ? [[locale, value]] : [];
   }));
 
-  const titles = text('titles');
-
   return {
-    stats: Object.values(AchievementName).flatMap((key) => {
+    stats: Object.values(AchievementName).map((key) => {
       const { illustration, rarety } = AchievementData[key];
 
       const name = text(key);
 
-      const stat = {
+      return {
         key,
         name,
         description: text(`${key}.description`),
         icon: base.protocol === 'https:' && illustration
           ? new URL(`/images/achievements/${illustration}`, base).href : undefined,
         rarity: RaretyOrder.indexOf(rarety),
-        goals: [],
-      };
-
-      return [stat, {
-        ...stat,
-        key: tierKey(key),
-        name: Object.fromEntries(Object.entries(name).map(([locale, label]) => [
-          locale, `${titles[locale]} - ${label}`,
-        ])),
         goals: TitleRequirements[key].map((threshold, index) => {
           const title = text(`${key}.title.${index + 1}`);
 
@@ -70,14 +50,13 @@ export const activityCatalog = (base: URL) => {
             title: Object.keys(title).length ? title : undefined,
           };
         }),
-      }];
+      };
     }),
   };
 };
 
 class ActivityHtmlResponse extends Error {}
 
-// Each progress row sends two values (total and earned tier).
 const maxBatchRows = 256;
 const statsTimeoutMs = 30000;
 
@@ -169,7 +148,7 @@ export const syncActivityBatch = async (
   const silent = rows[0]?.initial != null;
 
   const batch = rows.filter(({
-    userId, name, initial, initialTier, total, tier,
+    userId, name, initial, total,
   }) => {
     if (!userId || (initial !== null) !== silent || (!users.has(userId) && users.size >= 25)) {
       return false;
@@ -178,7 +157,6 @@ export const syncActivityBatch = async (
     const stats = users.get(userId) ?? {};
 
     stats[name] = initial ?? total;
-    stats[tierKey(name)] = initialTier ?? tier;
     users.set(userId, stats);
 
     return true;
