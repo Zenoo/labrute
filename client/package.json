@@ -1,6 +1,6 @@
 {
   "name": "@labrute/client",
-  "version": "2.104.6",
+  "version": "2.104.7",
   "private": true,
   "type": "module",
   "scripts": {
