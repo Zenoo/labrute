@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [2.104.7](https://github.com/Zenoo/labrute/compare/labrute-v2.104.6...labrute-v2.104.7) (2026-12-22)
+
+
+### Bug Fixes
+
+* Use threshold in activity registration ([83493c1](https://github.com/Zenoo/labrute/commit/83493c1d06f0ce268fd7e18342a80a0a356e3ad1))
+
 ## [2.104.6](https://github.com/Zenoo/labrute/compare/labrute-v2.104.5...labrute-v2.104.6) (2026-12-20)
 
 
