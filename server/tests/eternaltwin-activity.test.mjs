@@ -115,7 +115,7 @@ test('HTML stats responses leave pending deliveries untouched', async (t) => {
   }), /stats returned HTTP 200 .*text\/html/);
 });
 
-test('production timeouts keep stats pending and retry a smaller batch after backoff', async (t) => {
+test('production sync retries catalog registration before sending stats and backs off stats separately', async (t) => {
   const rows = Array.from({ length: 300 }, () => ({
     id: randomUUID(),
     userId: randomUUID(),
@@ -130,8 +130,16 @@ test('production timeouts keep stats pending and retry a smaller batch after bac
   const warnings = [];
   const logs = [];
   const limits = [];
+  const errors = [];
+  const timeouts = [];
   let acknowledged = 0;
   let registrations = 0;
+
+  t.mock.method(AbortSignal, 'timeout', (ms) => {
+    timeouts.push(ms);
+
+    return new AbortController().signal;
+  });
 
   t.mock.method(globalThis, 'setTimeout', (callback, delay) => {
     timers.push({
@@ -144,6 +152,10 @@ test('production timeouts keep stats pending and retry a smaller batch after bac
   t.mock.method(globalThis, 'fetch', async (_url, { method, body }) => {
     if (method === 'PUT') {
       registrations++;
+
+      if (registrations === 1) {
+        throw new DOMException('Timed out', 'TimeoutError');
+      }
 
       return new Response(null, { status: 204 });
     }
@@ -187,7 +199,7 @@ test('production timeouts keep stats pending and retry a smaller batch after bac
     logger: {
       info: (entry) => logs.push(entry),
       warn: (warning) => warnings.push(warning),
-      error: assert.fail,
+      error: (entry) => errors.push(entry),
     },
   });
 
@@ -196,6 +208,18 @@ test('production timeouts keep stats pending and retry a smaller batch after bac
   });
 
   await flush();
+  assert.deepEqual(timeouts, [120000]);
+  assert.equal(errors[0].resource, 'catalog');
+  assert.equal(errors[0].error.name, 'TimeoutError');
+  assert.deepEqual(limits, []);
+  assert.equal(requests.length, 0);
+  assert.equal(acknowledged, 0);
+  const retryCatalog = timers.shift();
+
+  assert.equal(retryCatalog.delay, 30000);
+  retryCatalog.callback();
+  await flush();
+  assert.deepEqual(timeouts, [120000, 120000, 30000]);
   assert.equal(acknowledged, 0);
   assert.equal(requests[0].items.length, 25);
   assert.equal(timers[0].delay, 30000);
@@ -206,7 +230,7 @@ test('production timeouts keep stats pending and retry a smaller batch after bac
   assert.ok(logs[0].durationMs >= 0);
   timers[0].callback();
   await flush();
-  assert.equal(registrations, 1);
+  assert.equal(registrations, 2);
   assert.equal(acknowledged, 1);
   assert.equal(requests[1].silent, true);
   assert.deepEqual(requests[1].items, requests[0].items.slice(0, 12));
@@ -231,6 +255,7 @@ test('production timeouts keep stats pending and retry a smaller batch after bac
   await flush();
   assert.equal(logs.length, 3);
   assert.equal(warnings.length, 1);
+  assert.equal(errors.length, 1);
 });
 
 test('compiled activity catalog matches the game requirements', () => {

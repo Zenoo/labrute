@@ -58,7 +58,13 @@ export const activityCatalog = (base: URL) => {
 class ActivityHtmlResponse extends Error {}
 
 const maxBatchRows = 256;
-const statsTimeoutMs = 30000;
+
+const requestTimeoutMs = {
+  // Registering new goals can require reconciling existing players' totals.
+  catalog: 120_000,
+  stats: 30_000,
+  news: 10_000,
+};
 
 class ActivityStatsTimeout extends Error {
   constructor(
@@ -67,11 +73,15 @@ class ActivityStatsTimeout extends Error {
     readonly silent: boolean,
     readonly cause: unknown,
   ) {
-    super(`Eternaltwin stats timed out after ${statsTimeoutMs}ms`);
+    super(`Eternaltwin stats timed out after ${requestTimeoutMs.stats}ms`);
   }
 }
 
-const send = async (config: EternaltwinConfig, resource: 'catalog' | 'stats' | 'news', body: unknown) => {
+const send = async (
+  config: EternaltwinConfig,
+  resource: keyof typeof requestTimeoutMs,
+  body: unknown,
+) => {
   const credentials = Buffer.from(`${config.clientRef}:${config.secret}`).toString('base64');
 
   const response = await fetch(new URL(`/api/v1/activity/${resource}`, config.url), {
@@ -81,7 +91,7 @@ const send = async (config: EternaltwinConfig, resource: 'catalog' | 'stats' | '
       'content-type': 'application/json',
     },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(resource === 'stats' ? statsTimeoutMs : 10000),
+    signal: AbortSignal.timeout(requestTimeoutMs[resource]),
     redirect: 'error',
   });
 
@@ -249,6 +259,8 @@ export const startActivitySync = ({
 
         await send(et, 'catalog', catalog);
         registered = true;
+        // Catalog failures should not extend the first stats retry delay.
+        retryDelay = 30000;
         logger.info({
           message: 'Eternaltwin activity catalog registered',
           durationMs: Math.round(performance.now() - started),
@@ -260,7 +272,7 @@ export const startActivitySync = ({
 
       if (await syncActivityBatch(prisma, et, batchRows, logger)) {
         // Recover throughput gradually once the upstream service responds quickly.
-        if (batchRows < maxBatchRows && performance.now() - started < statsTimeoutMs / 4) {
+        if (batchRows < maxBatchRows && performance.now() - started < requestTimeoutMs.stats / 4) {
           batchRows = Math.min(maxBatchRows, batchRows + Math.ceil(batchRows / 8));
         }
 
