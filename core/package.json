@@ -1,6 +1,6 @@
 {
   "name": "@labrute/core",
-  "version": "2.104.7",
+  "version": "2.104.8",
   "type": "module",
   "main": "lib/index.js",
   "scripts": {
