@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [2.104.9](https://github.com/Zenoo/labrute/compare/labrute-v2.104.8...labrute-v2.104.9) (2026-12-22)
+
+
+### Bug Fixes
+
+* Increase timeout for catalog update on ET ([32e7b52](https://github.com/Zenoo/labrute/commit/32e7b5207692cd4132d0fde21beb4f533dd063d2))
+
 ## [2.104.8](https://github.com/Zenoo/labrute/compare/labrute-v2.104.7...labrute-v2.104.8) (2026-12-22)
 
 
