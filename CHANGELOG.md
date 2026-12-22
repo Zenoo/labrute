@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [2.104.8](https://github.com/Zenoo/labrute/compare/labrute-v2.104.7...labrute-v2.104.8) (2026-12-22)
+
+
+### Bug Fixes
+
+* Keep achievements after brute transfer/deletion ([016b2db](https://github.com/Zenoo/labrute/commit/016b2db86303c50c572e95b9a418aa15f449821d))
+* Put the title goals on the statistic they count ([#1506](https://github.com/Zenoo/labrute/issues/1506)) ([2723539](https://github.com/Zenoo/labrute/commit/27235391efa66cedd4eda3b19b29c7cdce3a1806))
+
 ## [2.104.7](https://github.com/Zenoo/labrute/compare/labrute-v2.104.6...labrute-v2.104.7) (2026-12-22)
 
 
