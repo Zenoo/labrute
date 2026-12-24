@@ -348,6 +348,8 @@
   "log.fight.31": "{{loser}} a choisi le mauvais moment pour embêter {{winner}}.",
   "log.fight.32": "{{loser}} a marché sur les LEGO de {{winner}}.",
   "log.fight.33": "{{winner}} a froissé les plumes de {{loser}}.",
+  "log.fight.naughty": "{{winner}} has been removed from Santa's nice list.",
+  "log.fight.snowball": "{{winner}} buried {{loser}} in snowballs.",
   "log.fight.34": "{{winner}} a dit à {{loser}} que le Père Noël n'existe pas.",
   "log.fight.35": "{{winner}} a mis une flèche dans le genou de {{loser}}.",
   "log.fight.36": "{{winner}} a montré le chemin à {{loser}}.",
@@ -583,5 +585,7 @@
   "title.clan-thread": "Fil de clan | {{brand}}",
   "title.clan-post": "Message de clan | {{brand}}",
   "title.clan-post-edit": "Modifier un message de clan | {{brand}}",
-  "title.report": "Signaler | {{brand}}"
+  "title.report": "Signaler | {{brand}}",
+  "christmas.claim": "Claim Christmas Gift",
+  "christmas.claimed": "Merry Brutemas ! Check your notifications to see what Santa has brought you."
 }
