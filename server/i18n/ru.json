@@ -124,6 +124,5 @@
   "rankingsNotReady": "Вычисление рейтинга ещё не готово. Пожалуйста, попробуйте позже.",
   "colorAlreadyUnlocked": "Этот цвет уже доступен для данной части тела",
   "sharedBrowserNotFound": "Совместный браузер не найден",
-  "christmas.claimed": "Merry Brutemas! Santa brought you 250 gold, a customization token and 5 extra fights per brute.",
-  "christmas.hiddenFound": "You found the hidden Christmas gift! Santa brought you 100 extra gold!"
+  "christmas.claimed": "Merry Brutemas! Santa brought you 250 gold, a customization token and 5 extra fights per brute."
 }
