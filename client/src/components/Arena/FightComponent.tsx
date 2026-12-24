@@ -1,3 +1,4 @@
+import '../christmas.css';
 import {
   alpha,
   Box, CircularProgress, IconButton, Slider, Stack, Tooltip, useMediaQuery, useTheme,
@@ -36,6 +37,7 @@ import { Spritesheets } from '../../utils/fight/utils/spritesheet';
 import { setFightDisposing } from '../../utils/fight/utils/lifecycle';
 import { FightTooltipTarget, ToggleFightTooltip } from '../../utils/fight/utils/fightTooltip';
 import { FightClock } from '../../utils/fight/utils/FightClock';
+import { isChristmas } from '../../utils/christmas';
 
 const sounds = [
   'arrive',
@@ -621,6 +623,7 @@ export const FightComponent = ({
                 },
               }}
             >
+              {isChristmas() && <div className="brutemas-snow brutemas-arena" aria-hidden />}
               {!ready && !playbackFailed && (
                 <CircularProgress
                   size={24}

@@ -121,6 +121,17 @@ exports.Prisma.TransactionIsolationLevel = makeStrictEnum({
   Serializable: 'Serializable'
 });
 
+exports.Prisma.ChristmasPlayerScalarFieldEnum = {
+  userId: 'userId',
+  year: 'year',
+  opened: 'opened'
+};
+
+exports.Prisma.RelationLoadStrategy = {
+  query: 'query',
+  join: 'join'
+};
+
 exports.Prisma.UserScalarFieldEnum = {
   id: 'id',
   appealReference: 'appealReference',
@@ -147,11 +158,6 @@ exports.Prisma.UserScalarFieldEnum = {
   termsAccepted: 'termsAccepted',
   lastSeen: 'lastSeen',
   sharedBrowserId: 'sharedBrowserId'
-};
-
-exports.Prisma.RelationLoadStrategy = {
-  query: 'query',
-  join: 'join'
 };
 
 exports.Prisma.AccountActivitySampleScalarFieldEnum = {
@@ -1077,6 +1083,7 @@ exports.StatsGranularity = exports.$Enums.StatsGranularity = {
 };
 
 exports.Prisma.ModelName = {
+  ChristmasPlayer: 'ChristmasPlayer',
   User: 'User',
   AccountActivitySample: 'AccountActivitySample',
   AccountObservation: 'AccountObservation',

@@ -1,12 +1,15 @@
 import {
-  BruteRanking, getFightsLeft, getMaxFightsPerDay, getWinsNeededToRankUp, getXPNeeded,
+  BruteRanking, getCalculatedBrute, getFightsLeft, getMaxFightsPerDay,
+  getWinsNeededToRankUp, getXPNeeded,
 } from '@labrute/core';
 import { Lang } from '@labrute/prisma';
 import {
   AlertTitle, Box, BoxProps, Alert as MuiAlert, Stack, Tooltip,
 } from '@mui/material';
 import dayjs from 'dayjs';
-import React, { useCallback, useMemo } from 'react';
+import React, {
+  useCallback, useEffect, useMemo, useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAlert } from '../../hooks/useAlert';
 import { useAuth } from '../../hooks/useAuth';
@@ -23,6 +26,8 @@ import { CellGlobalTournament } from './CellGlobalTournament';
 import { CellTournament } from './CellTournament';
 import { useServer } from '../../hooks/useServer';
 import { catchError } from '../../utils/catchError';
+import { isChristmas } from '../../utils/christmas';
+import { useFingerprint } from '../../hooks/useFingerprint';
 
 export interface CellMainProps extends BoxProps {
   language: Lang;
@@ -42,12 +47,20 @@ export const CellMain = ({
   const Confirm = useConfirm();
   const Alert = useAlert();
   const { brute, owner } = useBrute();
+  const Server = useServer();
+  const fingerprint = useFingerprint();
 
   const {
-    user, authing, currentEvent,
+    user, authing, currentEvent, updateData, signout,
   } = useAuth();
 
-  const Server = useServer();
+
+  const [christmasGiftLoading, setChristmasGiftLoading] = useState(false);
+
+  const [
+    christmasState,
+    setChristmasState,
+  ] = useState<Awaited<ReturnType<typeof Server.User.christmas>>>();
 
   const xpNeededForNextLevel = useMemo(
     () => (brute ? getXPNeeded(brute.level + 1) : 0),
@@ -58,6 +71,28 @@ export const CellMain = ({
     () => (brute ? getFightsLeft(brute) : 0),
     [brute],
   );
+
+  // Fetch Christmas state on mount
+  useEffect(() => {
+    if (!brute || !isChristmas()) {
+      return undefined;
+    }
+
+    let disposed = false;
+
+
+    if (!document.hidden) {
+      Server.User.christmas(brute.id, 'status').then((data) => {
+        if (!disposed) {
+          setChristmasState(data);
+        }
+      }).catch(catchError(Alert));
+    }
+
+    return () => {
+      disposed = true;
+    };
+  }, [Server.User, Alert, brute]);
 
   // Rank up
   const rankUp = useCallback(() => {
@@ -86,6 +121,48 @@ export const CellMain = ({
       catchError(Alert, error);
     }
   }, [Alert]);
+
+  const claimChristmasGift = async () => {
+    if (!brute) {
+      return;
+    }
+
+    setChristmasGiftLoading(true);
+
+    try {
+      const result = await Server.User.christmas(brute?.id ?? '', 'open');
+
+      setChristmasState(result);
+
+      Alert.open('success', t('christmas.claimed'));
+
+      // Refresh user
+      if (!fingerprint.eventId) {
+        Alert.open('error', t('fingerprintError'));
+
+        return;
+      }
+
+      const response = await Server.User.authenticate({
+        eventId: fingerprint.eventId,
+      });
+
+      if (!response.user) {
+        await signout({ sessionCleared: true });
+
+        return;
+      }
+
+      updateData({
+        ...response.user,
+        brutes: response.user.brutes.map((b) => getCalculatedBrute(b, response.modifiers)),
+      });
+    } catch (error) {
+      catchError(Alert, error);
+    } finally {
+      setChristmasGiftLoading(false);
+    }
+  };
 
   const renderArenaAction = () => {
     if (!brute) {
@@ -222,6 +299,18 @@ export const CellMain = ({
           </Tooltip>
         )}
 
+      {/* Christmas */}
+      {isChristmas() && christmasState && !christmasState.opened && (
+        <Box sx={{ mt: 2 }}>
+          <FantasyButton
+            color="success"
+            onClick={claimChristmasGift}
+            disabled={christmasGiftLoading}
+          >
+            {t('christmas.claim')}
+          </FantasyButton>
+        </Box>
+      )}
       {/* Rank up */}
       {owner && brute.canRankUpSince && brute.ranking > 0 && (!dayjs.utc(brute.canRankUpSince).isSame(dayjs.utc(), 'day') || brute.currentTournamentStepWatched === 6) && (
         <FantasyButton color="warning" onClick={rankUp} sx={{ mb: 1 }}>

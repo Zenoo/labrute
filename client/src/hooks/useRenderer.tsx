@@ -1,5 +1,7 @@
 import { Brute } from '@labrute/prisma';
-import { autoDetectRenderer, Renderer } from 'pixi.js';
+import {
+  autoDetectRenderer, Renderer,
+} from 'pixi.js';
 import React, {
   useCallback, useContext, useEffect, useMemo, useRef, useState,
 } from 'react';
@@ -8,6 +10,7 @@ import {
   BruteColor, readBodyString, readColorString,
 } from '@labrute/core';
 import { PORTRAIT_SCALE, PortraitFrame } from '../utils/portraitLayout';
+import { isChristmas } from '../utils/christmas';
 
 const MAX_RENDERERS = 3;
 const EMPTY_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9s8w6f4AAAAASUVORK5CYII=';
@@ -69,12 +72,14 @@ type RendererInstance = {
 };
 
 type Cache = {
+  santaHat: boolean;
   id: string;
   content: string;
   frame: PortraitFrame;
 }[];
 
 export const RendererProvider = ({ children }: RendererProviderProps) => {
+  const santaHat = isChristmas();
   const [queue, setQueue] = useState<BruteData[]>([]);
   const [renderers, setRenderers] = useState<RendererInstance[]>([]);
   const [cache, setCache] = useState<Cache>([]);
@@ -138,7 +143,7 @@ export const RendererProvider = ({ children }: RendererProviderProps) => {
       return;
     }
 
-    const cached = cacheRef.current.find((c) => c.id === id);
+    const cached = cacheRef.current.find((c) => c.id === id && c.santaHat === santaHat);
 
     if (cached) {
       callback(cached.content, cached.frame);
@@ -150,7 +155,7 @@ export const RendererProvider = ({ children }: RendererProviderProps) => {
       ...prev,
       [id]: [...(prev[id] ?? []), callback],
     }));
-  }, []);
+  }, [santaHat]);
 
   const resetCache = useCallback((id: string) => {
     setCache((prev) => prev.filter((c) => c.id !== id));
@@ -177,7 +182,7 @@ export const RendererProvider = ({ children }: RendererProviderProps) => {
       return;
     }
 
-    const cached = cache.find((c) => c.id === request.id);
+    const cached = cache.find((c) => c.id === request.id && c.santaHat === santaHat);
 
     if (cached && !request.skipCache) {
       setQueue((prev) => prev.slice(1));
@@ -239,6 +244,7 @@ export const RendererProvider = ({ children }: RendererProviderProps) => {
           facing: 'left',
           scale: PORTRAIT_SCALE,
           highlightColorName: request.highlightColorName,
+          santaHat,
         });
         await display.ready;
 
@@ -276,6 +282,7 @@ export const RendererProvider = ({ children }: RendererProviderProps) => {
         if (request.id && !request.skipCache) {
           setCache((prev) => [...prev, {
             id: request.id,
+            santaHat,
             content: content.src,
             frame,
           }]);
@@ -318,7 +325,7 @@ export const RendererProvider = ({ children }: RendererProviderProps) => {
       isProcessingRef.current = false;
       setQueue((prev) => [...prev]);
     });
-  }, [queue, renderers, cache, resolveCallbacks]);
+  }, [queue, renderers, cache, resolveCallbacks, santaHat]);
 
   const methods = useMemo(
     () => ({

@@ -22,6 +22,16 @@ enum Lang {
   pt
 }
 
+model ChristmasPlayer {
+  userId   String  @db.Uuid
+  year     Int
+  user     User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  opened   Boolean @default(false)
+
+  @@id([year, userId])
+  @@index([userId, year])
+}
+
 model User {
   id                      String                   @id @unique @db.Uuid
   appealReference         String                   @unique @default(dbgenerated("upper((\"left\"((gen_random_uuid())::text, 8) || \"right\"((gen_random_uuid())::text, 8)))")) @db.VarChar(16)
@@ -71,6 +81,7 @@ model User {
   // Users sharing the same browser (big families) (manually updated)
   sharedBrowser           SharedBrowser?           @relation(fields: [sharedBrowserId], references: [id])
   sharedBrowserId         String?                  @db.VarChar(255)
+  christmas               ChristmasPlayer[]
 
   @@index([lastSeen])
   @@index([bannedAt])

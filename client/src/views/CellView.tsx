@@ -37,6 +37,7 @@ import { getRandomAd } from '../utils/ads';
 import { CellMobileView } from './mobile/CellMobileView';
 import { useServer } from '../hooks/useServer';
 import { catchError } from '../utils/catchError';
+import { isChristmas } from '../utils/christmas';
 
 /**
  * CellView component
@@ -272,78 +273,80 @@ export const CellView = () => {
     </Tooltip>
   );
 
-  return brute && (smallScreen
-    ? (
-      <>
-        {previousBruteArrow}
-        <CellMobileView
-          ad={ad}
-          logs={logs}
-          language={language}
-          confirmReport={confirmReport}
-          confirmSacrifice={confirmSacrifice}
-          confirmReset={confirmReset}
-        />
-        {nextBruteArrow}
-      </>
-    )
-    : (
-      <Page
-        headerUrl={`/${brute.name}/cell`}
-      >
-        {previousBruteArrow}
-        <Box display="flex" zIndex={1}>
-          {/* BRUTE NAME + SOCIALS */}
-          <CellSocials
-            sx={{
+  return brute && <>
+    {isChristmas() && <div className="brutemas-snow" />}
+    {smallScreen
+      ? (
+        <>
+          {previousBruteArrow}
+          <CellMobileView
+            ad={ad}
+            logs={logs}
+            language={language}
+            confirmReport={confirmReport}
+            confirmSacrifice={confirmSacrifice}
+            confirmReset={confirmReset}
+          />
+          {nextBruteArrow}
+        </>
+      )
+      : (
+        <Page
+          headerUrl={`/${brute.name}/cell`}
+        >
+          {previousBruteArrow}
+          <Box display="flex" zIndex={1}>
+            {/* BRUTE NAME + SOCIALS */}
+            <CellSocials
+              sx={{
+                borderTopLeftRadius: 0,
+                borderBottomLeftRadius: 0,
+                borderBottomRightRadius: 0,
+                ml: 3,
+                mr: 1,
+                flexGrow: 1,
+                py: 0,
+                px: 1,
+                mb: '5px',
+              }}
+            />
+            <Paper sx={{
               borderTopLeftRadius: 0,
               borderBottomLeftRadius: 0,
               borderBottomRightRadius: 0,
-              ml: 3,
-              mr: 1,
-              flexGrow: 1,
-              py: 0,
-              px: 1,
-              mb: '5px',
+              borderBottom: 'none',
+              width: 270,
+              bgcolor: 'background.paperLight',
+              mb: 0,
             }}
-          />
+            />
+          </Box>
           <Paper sx={{
-            borderTopLeftRadius: 0,
-            borderBottomLeftRadius: 0,
-            borderBottomRightRadius: 0,
-            borderBottom: 'none',
-            width: 270,
+            borderTopRightRadius: 0,
             bgcolor: 'background.paperLight',
-            mb: 0,
+            zIndex: 2,
+            position: 'relative',
+            mt: 0,
+            '&::before': {
+              content: '""',
+              position: 'absolute',
+              top: -9,
+              right: 0,
+              width: 270,
+              height: '9px',
+              bgcolor: 'background.paperLight',
+            },
           }}
-          />
-        </Box>
-        <Paper sx={{
-          borderTopRightRadius: 0,
-          bgcolor: 'background.paperLight',
-          zIndex: 2,
-          position: 'relative',
-          mt: 0,
-          '&::before': {
-            content: '""',
-            position: 'absolute',
-            top: -9,
-            right: 0,
-            width: 270,
-            height: '9px',
-            bgcolor: 'background.paperLight',
-          },
-        }}
-        >
-          <Box display="flex">
-            <Box sx={{
-              display: 'flex',
-              flexGrow: 1,
-            }}>
-              <Box sx={{ width: 315 }}>
-                <Text bold center sx={{ mb: 0.5 }}>
-                  {/* INVENTORY */}
-                  {owner && (
+          >
+            <Box display="flex">
+              <Box sx={{
+                display: 'flex',
+                flexGrow: 1,
+              }}>
+                <Box sx={{ width: 315 }}>
+                  <Text bold center sx={{ mb: 0.5 }}>
+                    {/* INVENTORY */}
+                    {owner && (
                     <Tooltip title={t('inventory')}>
                       <Link to={`/${brute.name}/inventory`}>
                         <Box
@@ -357,83 +360,83 @@ export const CellView = () => {
                         />
                       </Link>
                     </Tooltip>
-                  )}
-                  {t('weaponsBonuses')}
-                </Text>
-                {/* WEAPONS */}
-                <CellWeapons />
-                {/* SKILLS */}
-                <CellSkills />
-                {/* PETS */}
-                <CellPets sx={{ mt: 2 }} />
+                    )}
+                    {t('weaponsBonuses')}
+                  </Text>
+                  {/* WEAPONS */}
+                  <CellWeapons />
+                  {/* SKILLS */}
+                  <CellSkills />
+                  {/* PETS */}
+                  <CellPets sx={{ mt: 2 }} />
+                </Box>
+                {/* MAIN */}
+                <CellMain
+                  sx={{ flexGrow: 1 }}
+                  language={language}
+                  confirmSacrifice={confirmSacrifice}
+                  confirmReset={confirmReset}
+                />
               </Box>
-              {/* MAIN */}
-              <CellMain
-                sx={{ flexGrow: 1 }}
-                language={language}
-                confirmSacrifice={confirmSacrifice}
-                confirmReset={confirmReset}
-              />
-            </Box>
-            {/* RIGHT SIDE */}
-            <Box sx={{
-              position: 'relative',
-              width: 270,
-              mt: -7,
-            }}
-            >
-              {/* REF LINK */}
-              <Tooltip title={t('refLink')}>
-                <Paper sx={{
-                  p: 1,
-                  mr: 0,
-                  ml: 4,
-                  bgcolor: 'background.paperAccent',
-                  textAlign: 'center',
-                }}
-                >
-                  <Text bold sx={{ wordBreak: 'break-word' }}>{`${window.location.origin}?ref=${bruteName || ''}`}</Text>
-                </Paper>
-              </Tooltip>
-
-              {/* CLAN */}
-              {(owner || !!brute.clanId) && !brute.eventId && (
-                <CellClan brute={brute} sx={{ ml: 4 }} />
-              )}
-              {/* ADVERT */}
-              <BoxBg
-                src={`/images${mode === 'dark' ? '/dark' : ''}/${language}/cell/a-bg.webp`}
-                sx={{
-                  width: 300,
-                  height: 205,
-                  ml: 0.5,
-                }}
-              >
-                <Tooltip title={t(`${ad.name}.desc`)}>
-                  <Link to={ad.url} target="_blank" sx={{
-                    width: 200,
-                    mx: 4,
-                    display: 'inline-block',
-                  }}>
-                    <Box
-                      component="img"
-                      src={`/images/redirects/${ad.illustration}`}
-                      sx={{
-                        ml: 1,
-                        mt: 3.5,
-                      }}
-                    />
-                  </Link>
-                </Tooltip>
-              </BoxBg>
-              {/* LOGS */}
+              {/* RIGHT SIDE */}
               <Box sx={{
-                ml: 2,
-                mt: 1,
-              }}>
-                {logs.map((log) => <CellLog key={log.id} log={log} />)}
-              </Box>
-              {!brute.eventId && (
+                position: 'relative',
+                width: 270,
+                mt: -7,
+              }}
+              >
+                {/* REF LINK */}
+                <Tooltip title={t('refLink')}>
+                  <Paper sx={{
+                    p: 1,
+                    mr: 0,
+                    ml: 4,
+                    bgcolor: 'background.paperAccent',
+                    textAlign: 'center',
+                  }}
+                  >
+                    <Text bold sx={{ wordBreak: 'break-word' }}>{`${window.location.origin}?ref=${bruteName || ''}`}</Text>
+                  </Paper>
+                </Tooltip>
+
+                {/* CLAN */}
+                {(owner || !!brute.clanId) && !brute.eventId && (
+                <CellClan brute={brute} sx={{ ml: 4 }} />
+                )}
+                {/* ADVERT */}
+                <BoxBg
+                  src={`/images${mode === 'dark' ? '/dark' : ''}/${language}/cell/a-bg.webp`}
+                  sx={{
+                    width: 300,
+                    height: 205,
+                    ml: 0.5,
+                  }}
+                >
+                  <Tooltip title={t(`${ad.name}.desc`)}>
+                    <Link to={ad.url} target="_blank" sx={{
+                      width: 200,
+                      mx: 4,
+                      display: 'inline-block',
+                    }}>
+                      <Box
+                        component="img"
+                        src={`/images/redirects/${ad.illustration}`}
+                        sx={{
+                          ml: 1,
+                          mt: 3.5,
+                        }}
+                      />
+                    </Link>
+                  </Tooltip>
+                </BoxBg>
+                {/* LOGS */}
+                <Box sx={{
+                  ml: 2,
+                  mt: 1,
+                }}>
+                  {logs.map((log) => <CellLog key={log.id} log={log} />)}
+                </Box>
+                {!brute.eventId && (
                 <Box sx={{
                   display: 'flex',
                   ml: 2,
@@ -447,21 +450,21 @@ export const CellView = () => {
                     {t('tournaments')}
                   </FantasyButton>
                 </Box>
-              )}
-              <Box sx={{
-                display: 'flex',
-                ml: 2,
-                justifyContent: 'center',
-              }}>
-                <FantasyButton color="primary" to={`/${brute.name}/event/history`} sx={{ m: 1 }}>
-                  <History sx={{
-                    verticalAlign: 'middle',
-                    mr: 1,
-                  }} />
-                  {t('eventHistory')}
-                </FantasyButton>
-              </Box>
-              {user && brute.userId !== user.id && (
+                )}
+                <Box sx={{
+                  display: 'flex',
+                  ml: 2,
+                  justifyContent: 'center',
+                }}>
+                  <FantasyButton color="primary" to={`/${brute.name}/event/history`} sx={{ m: 1 }}>
+                    <History sx={{
+                      verticalAlign: 'middle',
+                      mr: 1,
+                    }} />
+                    {t('eventHistory')}
+                  </FantasyButton>
+                </Box>
+                {user && brute.userId !== user.id && (
                 <Text
                   smallCaps
                   subtitle2
@@ -474,8 +477,8 @@ export const CellView = () => {
                 >
                   {t('report')}
                 </Text>
-              )}
-              {user?.admin && (
+                )}
+                {user?.admin && (
                 <Box sx={{
                   display: 'flex',
                   ml: 2,
@@ -491,11 +494,12 @@ export const CellView = () => {
                     </IconButton>
                   </Tooltip>
                 </Box>
-              )}
+                )}
+              </Box>
             </Box>
-          </Box>
-        </Paper>
-        {nextBruteArrow}
-      </Page>
-    ));
+          </Paper>
+          {nextBruteArrow}
+        </Page>
+      )}
+  </>;
 };

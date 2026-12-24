@@ -16,6 +16,8 @@ import {
   BossName, WeaponName, Gender, Fight as FightData,
 } from '@labrute/prisma';
 import { AnimationFighter, findFighter } from './utils/findFighter';
+import { christmasProjectile } from '../christmasArt';
+import { isChristmas } from '../christmas';
 import { shakeStage } from './utils/stageAnimations';
 import { sound } from '@pixi/sound';
 import {
@@ -139,6 +141,8 @@ export class Fight {
 
   private hypnosisEffect?: HypnosisEffect;
 
+  private christmas = false;
+
   constructor(options: FightOptions) {
     this.app = options.app;
     this.colors = options.colors ?? gameFeatureColors;
@@ -152,6 +156,7 @@ export class Fight {
     this.isClanWar = !!options.fight.clanWarId;
     this.allFighters = [...options.fighters];
     this.recordsRewind = options.steps.some((step) => step.a === StepType.Rewind);
+    this.christmas = isChristmas();
 
     // A Rewind at step `r` undoes steps [r - n, r - 1], passing through states [r - n, r].
     options.steps.forEach((step, index) => {
@@ -3578,11 +3583,16 @@ export class Fight {
 
     if (!this.seeking) {
       const spritesheet = this.spritesheets.thrownWeapons;
+
       // Create thrown weapon sprite
-      const thrownWeapon = new Sprite(spritesheet.textures[`${WeaponById[step.w]}.png`]);
+      const thrownWeapon = this.christmas
+        ? christmasProjectile(Math.random() > 0.5)
+        : new Sprite(spritesheet.textures[`${WeaponById[step.w]}.png`]);
 
       // Anchor to left center
-      thrownWeapon.anchor.set(0, 0.5);
+      if (thrownWeapon instanceof Sprite) {
+        thrownWeapon.anchor.set(0, 0.5);
+      }
 
       // Get starting position
       const start = {

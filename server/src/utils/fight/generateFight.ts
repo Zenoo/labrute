@@ -145,6 +145,7 @@ export type DetailedFight = {
 }
 
 export type GenerateFightResult = {
+  winnerHp?: number;
   data: Prisma.FightCreateInput;
   boss?: {
     defeated: boolean;
@@ -437,6 +438,7 @@ export const generateFight = async ({
   }
 
   const result: GenerateFightResult = {
+    winnerHp: winner.hp,
     data: {
       brute1: { connect: { id: brute1.id } },
       winnerId: winner.id,
