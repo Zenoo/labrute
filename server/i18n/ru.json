@@ -123,5 +123,7 @@
   "userCreatedAfterTransferImplementation": "Эта функция недоступна для учетных записей, созданных после 20 апреля 2026 года. Она была добавлена для предыдущих пользователей с несколькими учетными записями, чтобы те имели возможность перенести своих Бруталов на единую учетную запись.",
   "rankingsNotReady": "Вычисление рейтинга ещё не готово. Пожалуйста, попробуйте позже.",
   "colorAlreadyUnlocked": "Этот цвет уже доступен для данной части тела",
-  "sharedBrowserNotFound": "Совместный браузер не найден"
+  "sharedBrowserNotFound": "Совместный браузер не найден",
+  "christmas.claimed": "Merry Brutemas! Santa brought you 250 gold, a customization token and 5 extra fights per brute.",
+  "christmas.hiddenFound": "You found the hidden Christmas gift! Santa brought you 100 extra gold!"
 }
