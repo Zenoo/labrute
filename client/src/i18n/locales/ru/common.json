@@ -348,6 +348,8 @@
   "log.fight.31": "{{loser}} выбирает не то время, чтобы спорить с {{winner}}.",
   "log.fight.32": "{{loser}} наступает на Лего {{winner}}.",
   "log.fight.33": "{{winner}} выводит {{loser}} из себя.",
+  "log.fight.naughty": "{{winner}} has been removed from Santa's nice list.",
+  "log.fight.snowball": "{{winner}} buried {{loser}} in snowballs.",
   "log.fight.34": "{{winner}} говорит {{loser}}, что нет Деда Мороза.",
   "log.fight.35": "{{winner}} подстреливает {{loser}} в колено.",
   "log.fight.36": "{{winner}} показывает {{loser}} верный путь.",
@@ -583,5 +585,7 @@
   "title.clan-thread": "Клановая тема | {{brand}}",
   "title.clan-post": "Клановое сообщение | {{brand}}",
   "title.clan-post-edit": "Редактировать клановое сообщение | {{brand}}",
-  "title.report": "Пожаловаться | {{brand}}"
+  "title.report": "Пожаловаться | {{brand}}",
+  "christmas.claim": "Claim Christmas Gift",
+  "christmas.claimed": "Merry Brutemas ! Check your notifications to see what Santa has brought you."
 }
