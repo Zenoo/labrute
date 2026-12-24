@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [2.105.0](https://github.com/Zenoo/labrute/compare/labrute-v2.104.9...labrute-v2.105.0) (2026-12-24)
+
+
+### Features
+
+* Christmas visuals + gift ([4d4c59b](https://github.com/Zenoo/labrute/commit/4d4c59bb74a61c552de0dce168e62dd947983210))
+
+
+### Bug Fixes
+
+* remove unused hidden christmas locale ([8e44366](https://github.com/Zenoo/labrute/commit/8e44366d66065c292c9ee9299df2a172cc035914))
+* Typo ([18207bc](https://github.com/Zenoo/labrute/commit/18207bc88777caabae5d7cfa14b73858585fdc40))
+* Typo ([28f3f12](https://github.com/Zenoo/labrute/commit/28f3f126e0b7ecd03c099e07393c5ec66205f627))
+
 ## [2.104.9](https://github.com/Zenoo/labrute/compare/labrute-v2.104.8...labrute-v2.104.9) (2026-12-22)
 
 
