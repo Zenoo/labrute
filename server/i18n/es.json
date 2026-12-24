@@ -123,5 +123,6 @@
   "userCreatedAfterTransferImplementation": "Esta función no está disponible para cuentas creadas después del 20 de abril de 2026. Solo se implementó para los usuarios anteriores con múltiples cuentas para poder transferir su bruto a una única cuenta.",
   "rankingsNotReady": "Los rankings no están listos todavía. Por favor, inténtalo de nuevo más tarde.",
   "colorAlreadyUnlocked": "Este color ya ha sido desbloqueado para esta parte del cuerpo",
-  "sharedBrowserNotFound": "Navegador compartido no encontrado"
+  "sharedBrowserNotFound": "Navegador compartido no encontrado",
+  "christmas.claimed": "Merry Brutemas! Santa brought you 250 gold, a customization token and 5 extra fights per brute."
 }

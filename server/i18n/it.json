@@ -123,5 +123,6 @@
   "userCreatedAfterTransferImplementation": "This feature is not available for accounts created after April 20th, 2026. It was only implemented for previous multiple account users to be able to transfer their brutes to a single account.",
   "rankingsNotReady": "The rankings are not ready yet. Please try again later.",
   "colorAlreadyUnlocked": "Questo colore è già stato sbloccato per questa parte del corpo",
-  "sharedBrowserNotFound": "Impossibile trovare navigatore condiviso"
+  "sharedBrowserNotFound": "Impossibile trovare navigatore condiviso",
+  "christmas.claimed": "Merry Brutemas! Santa brought you 250 gold, a customization token and 5 extra fights per brute."
 }

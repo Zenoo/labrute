@@ -123,5 +123,6 @@
   "userCreatedAfterTransferImplementation": "Diese Funktion ist nicht verfügbar für Konten, die nach dem 20. April 2026 erstellt wurden. Es wurde lediglich für Benutzer implementiert, die ehemalig mehrere Konten hatten, damit sie ihre Brutalos auf ein einzelnes Konto übertragen zu können.",
   "rankingsNotReady": "Die Rangliste ist noch nicht fertig. Bitte versuche es später erneut.",
   "colorAlreadyUnlocked": "Diese Farbe ist für diesen Körperteil bereits freigeschaltet",
-  "sharedBrowserNotFound": "Geteilter Browser nicht gefunden"
+  "sharedBrowserNotFound": "Geteilter Browser nicht gefunden",
+  "christmas.claimed": "Merry Brutemas! Santa brought you 250 gold, a customization token and 5 extra fights per brute."
 }
