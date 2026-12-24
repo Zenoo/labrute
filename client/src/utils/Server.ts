@@ -109,7 +109,7 @@ export const Server = {
     adminUpdateRoles: (id: string, data: UsersAdminUpdateRolesRequest) => Fetch<never>(`/api/user/${id}/roles`, data, 'PATCH'),
     getProfile: (id: string) => Fetch<UserGetProfileResponse>(`/api/user/${id}/profile`),
     getStats: <TRequest extends UserStatsGetRequest>(params: TRequest) => Fetch<UserStatsGetResponse<TRequest>>('/api/user/stats', params, 'POST'),
-    christmas: (id: string, action: 'open' | 'status' | 'hidden') => Fetch<{
+    christmas: (id: string, action: 'open' | 'status') => Fetch<{
       opened: boolean;
     }>(`/api/user/christmas/${id}/${action}`, {}, 'PATCH'),
     getDinoRpgRewards: () => Fetch<never>('/api/user/get-dinorpg-reward', {}, 'PATCH'),
