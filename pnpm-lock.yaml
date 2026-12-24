@@ -279,11 +279,11 @@ importers:
         specifier: 26.3.4
         version: 26.3.4(typescript@5.9.2)
       labrute-pixi-fighter:
-        specifier: ^1.0.20
-        version: 1.0.20(pixi.js@8.19.0)
-      labrute-pixi-static-portrait:
         specifier: ^1.1.1
         version: 1.1.1(pixi.js@8.19.0)
+      labrute-pixi-static-portrait:
+        specifier: ^1.2.0
+        version: 1.2.0(pixi.js@8.19.0)
       pixi-filters:
         specifier: ^6.1.5
         version: 6.1.5(pixi.js@8.19.0)
@@ -3407,13 +3407,13 @@ packages:
     resolution: {integrity: sha512-noMmNm5Jg45ifyOktpdg+XZZwQvXnzsS/p5rMjfeYjg4h1W9dHbMQNr2DWQAkFbgoia4DNeN2icfOqfxyL9JEw==}
     engines: {node: '>=18.13.0'}
 
-  labrute-pixi-fighter@1.0.20:
-    resolution: {integrity: sha512-o2wudB2XcGb/THuVANcr1WvxK1GJPuNv1TXK1UP0wiqZ0Cco5QgIynpK9k7Xz8r09M+N0Sfw4VcAZmlrbfqljQ==}
+  labrute-pixi-fighter@1.1.1:
+    resolution: {integrity: sha512-+FS1BVTSIWiOV0HDdSjAsWe5G8yb6SZmIkIWtJJ4kWfaNZabjAS0APLbgm/cfivLfa6hl58Y0sQsPUEUqcbM/A==}
     peerDependencies:
       pixi.js: ^8.19.0
 
-  labrute-pixi-static-portrait@1.1.1:
-    resolution: {integrity: sha512-8sqYQa1l2ULBHwRwxF/oEvFw2oU3AW02wByWJMJJvml3bNHR9x066CyLgGNT0y8YbyjwhET22ThjvfdRVAgJ4A==}
+  labrute-pixi-static-portrait@1.2.0:
+    resolution: {integrity: sha512-jvWCvBKrfPZ1IB4fOSwXOJOk1yy7x4yZd02nwzSTLp4WrvaWHKNqsOZlHt9iV/v19LiuXrHLpGpJZmT/PgT98A==}
     engines: {node: '>=20'}
     peerDependencies:
       pixi.js: ^8.19.0
@@ -8473,11 +8473,11 @@ snapshots:
     dependencies:
       tslib: 2.8.1
 
-  labrute-pixi-fighter@1.0.20(pixi.js@8.19.0):
+  labrute-pixi-fighter@1.1.1(pixi.js@8.19.0):
     dependencies:
       pixi.js: 8.19.0
 
-  labrute-pixi-static-portrait@1.1.1(pixi.js@8.19.0):
+  labrute-pixi-static-portrait@1.2.0(pixi.js@8.19.0):
     dependencies:
       pixi-filters: 6.1.5(pixi.js@8.19.0)
       pixi.js: 8.19.0

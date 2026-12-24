@@ -27,10 +27,12 @@ import { FighterHolder } from '../utils/fight/FighterHolder';
 import { updateShadow } from '../utils/fight/utils/updateShadow';
 import { useNavigate } from 'react-router';
 import { gsap } from 'gsap';
+import { isChristmas } from '../utils/christmas';
 
 export const DojoView = () => {
   const { t } = useTranslation('dojo');
   const theme = useTheme();
+  const christmas = isChristmas();
   const { brute } = useBrute();
   const Alert = useAlert();
   const Server = useServer();
@@ -313,6 +315,8 @@ export const DojoView = () => {
             app,
             fighter,
             speedRef,
+            1,
+            christmas,
           ),
         };
 
@@ -413,7 +417,7 @@ export const DojoView = () => {
           shield: false,
         };
 
-        const tempFH = new FighterHolder(app, fighter, speedRef);
+        const tempFH = new FighterHolder(app, fighter, speedRef, 1, christmas);
 
         const tempReady = await waitForHolderLoaded(tempFH);
 
@@ -516,7 +520,7 @@ export const DojoView = () => {
 
       destroyApp();
     };
-  }, [t, theme, pupils, brute, navigate]);
+  }, [t, theme, pupils, brute, navigate, christmas]);
 
   return brute && (
     <Page headerUrl={`/${brute.name}/cell`}>

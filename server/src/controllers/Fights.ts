@@ -15,6 +15,7 @@ import dayjs from 'dayjs';
 import type { Request, Response } from 'express';
 import { auth } from '../utils/auth.js';
 import { getOpponents } from '../utils/brute/getOpponents.js';
+import { getChristmasYear } from '../utils/christmas.js';
 import { consumeInventoryItem } from '../utils/consumeInventoryItem.js';
 import { claimFightCredit } from '../utils/fight/claimFightCredit.js';
 import { claimFriendlyFight } from '../utils/fight/claimFriendlyFight.js';
@@ -142,7 +143,9 @@ export const Fights = {
       }
 
       // Simulation collects the achievement result without writing it.
-      const { data: generatedFight, deferredAchievements } = await generateFightWithRetry({
+      const {
+        data: generatedFight, deferredAchievements, winnerHp,
+      } = await generateFightWithRetry({
         prisma,
         team1: { brutes: [brute1] },
         team2: { brutes: [brute2] },
@@ -201,6 +204,26 @@ export const Fights = {
         }));
 
         if (arenaFight) {
+          const year = getChristmasYear(new Date());
+
+          if (year !== null) {
+            const userId = user.id;
+            const pet = brute1Won && Object.keys(brute1.pets).length > 0;
+            const miracle = brute1Won && winnerHp === 1;
+
+            // An atomic upsert preserves the loss streak across concurrent fights by different brutes.
+            await tx.$executeRaw`
+              INSERT INTO "ChristmasPlayer" ("year", "userId", wins, streak, pet, miracle)
+              VALUES (${year}, ${userId}::uuid, ${Number(brute1Won)}, ${Number(!brute1Won)}, ${pet}, ${miracle})
+              ON CONFLICT ("year", "userId") DO UPDATE SET
+                wins = "ChristmasPlayer".wins + EXCLUDED.wins,
+                streak = CASE WHEN ${brute1Won} THEN 0 ELSE "ChristmasPlayer".streak + 1 END,
+                peace = "ChristmasPlayer".peace OR (NOT ${brute1Won} AND "ChristmasPlayer".streak >= 4),
+                pet = "ChristmasPlayer".pet OR EXCLUDED.pet,
+                miracle = "ChristmasPlayer".miracle OR EXCLUDED.miracle
+            `;
+          }
+
           await traced('fights.updateBrute.update', () => tx.brute.update({
             where: { id: brute1.id },
             data: {

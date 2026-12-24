@@ -14,6 +14,11 @@ export type PrismaPromise<T> = $Public.PrismaPromise<T>
 
 
 /**
+ * Model ChristmasPlayer
+ * 
+ */
+export type ChristmasPlayer = $Result.DefaultSelection<Prisma.$ChristmasPlayerPayload>
+/**
  * Model User
  * 
  */
@@ -826,8 +831,8 @@ export const StatsGranularity: typeof $Enums.StatsGranularity
  * @example
  * ```
  * const prisma = new PrismaClient()
- * // Fetch zero or more Users
- * const users = await prisma.user.findMany()
+ * // Fetch zero or more ChristmasPlayers
+ * const christmasPlayers = await prisma.christmasPlayer.findMany()
  * ```
  *
  *
@@ -847,8 +852,8 @@ export class PrismaClient<
    * @example
    * ```
    * const prisma = new PrismaClient()
-   * // Fetch zero or more Users
-   * const users = await prisma.user.findMany()
+   * // Fetch zero or more ChristmasPlayers
+   * const christmasPlayers = await prisma.christmasPlayer.findMany()
    * ```
    *
    *
@@ -938,6 +943,16 @@ export class PrismaClient<
   }>>
 
       /**
+   * `prisma.christmasPlayer`: Exposes CRUD operations for the **ChristmasPlayer** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more ChristmasPlayers
+    * const christmasPlayers = await prisma.christmasPlayer.findMany()
+    * ```
+    */
+  get christmasPlayer(): Prisma.ChristmasPlayerDelegate<ExtArgs, ClientOptions>;
+
+  /**
    * `prisma.user`: Exposes CRUD operations for the **User** model.
     * Example usage:
     * ```ts
@@ -1847,6 +1862,7 @@ export namespace Prisma {
 
 
   export const ModelName: {
+    ChristmasPlayer: 'ChristmasPlayer',
     User: 'User',
     AccountActivitySample: 'AccountActivitySample',
     AccountObservation: 'AccountObservation',
@@ -1912,10 +1928,84 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "user" | "accountActivitySample" | "accountObservation" | "userLog" | "brute" | "bruteStartingStats" | "unlockedColors" | "fight" | "log" | "destinyChoice" | "tournament" | "tournamentAchievement" | "tournamentGold" | "tournamentXp" | "bruteRanking" | "titleRequirement" | "titleProgress" | "achievement" | "bruteReport" | "serverState" | "bannedWord" | "bannedIp" | "bannedFingerprint" | "knownFingerprint" | "sharedBrowser" | "sharedBrowserExemption" | "securityAction" | "bannedBrowser" | "multipleAccountCase" | "multipleAccountCaseAction" | "multipleAccountCaseReview" | "clan" | "clanThread" | "clanPost" | "bossDamage" | "clanWar" | "clanWarFighters" | "inventoryItem" | "release" | "event" | "notification" | "config" | "clanRole" | "userStats" | "bruteStats" | "userLevelUpStat" | "bruteLevelUpStat"
+      modelProps: "christmasPlayer" | "user" | "accountActivitySample" | "accountObservation" | "userLog" | "brute" | "bruteStartingStats" | "unlockedColors" | "fight" | "log" | "destinyChoice" | "tournament" | "tournamentAchievement" | "tournamentGold" | "tournamentXp" | "bruteRanking" | "titleRequirement" | "titleProgress" | "achievement" | "bruteReport" | "serverState" | "bannedWord" | "bannedIp" | "bannedFingerprint" | "knownFingerprint" | "sharedBrowser" | "sharedBrowserExemption" | "securityAction" | "bannedBrowser" | "multipleAccountCase" | "multipleAccountCaseAction" | "multipleAccountCaseReview" | "clan" | "clanThread" | "clanPost" | "bossDamage" | "clanWar" | "clanWarFighters" | "inventoryItem" | "release" | "event" | "notification" | "config" | "clanRole" | "userStats" | "bruteStats" | "userLevelUpStat" | "bruteLevelUpStat"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
+      ChristmasPlayer: {
+        payload: Prisma.$ChristmasPlayerPayload<ExtArgs>
+        fields: Prisma.ChristmasPlayerFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.ChristmasPlayerFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ChristmasPlayerPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.ChristmasPlayerFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ChristmasPlayerPayload>
+          }
+          findFirst: {
+            args: Prisma.ChristmasPlayerFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ChristmasPlayerPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.ChristmasPlayerFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ChristmasPlayerPayload>
+          }
+          findMany: {
+            args: Prisma.ChristmasPlayerFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ChristmasPlayerPayload>[]
+          }
+          create: {
+            args: Prisma.ChristmasPlayerCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ChristmasPlayerPayload>
+          }
+          createMany: {
+            args: Prisma.ChristmasPlayerCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.ChristmasPlayerCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ChristmasPlayerPayload>[]
+          }
+          delete: {
+            args: Prisma.ChristmasPlayerDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ChristmasPlayerPayload>
+          }
+          update: {
+            args: Prisma.ChristmasPlayerUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ChristmasPlayerPayload>
+          }
+          deleteMany: {
+            args: Prisma.ChristmasPlayerDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.ChristmasPlayerUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.ChristmasPlayerUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ChristmasPlayerPayload>[]
+          }
+          upsert: {
+            args: Prisma.ChristmasPlayerUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ChristmasPlayerPayload>
+          }
+          aggregate: {
+            args: Prisma.ChristmasPlayerAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateChristmasPlayer>
+          }
+          groupBy: {
+            args: Prisma.ChristmasPlayerGroupByArgs<ExtArgs>
+            result: $Utils.Optional<ChristmasPlayerGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.ChristmasPlayerCountArgs<ExtArgs>
+            result: $Utils.Optional<ChristmasPlayerCountAggregateOutputType> | number
+          }
+        }
+      }
       User: {
         payload: Prisma.$UserPayload<ExtArgs>
         fields: Prisma.UserFieldRefs
@@ -5490,6 +5580,7 @@ export namespace Prisma {
     omit?: Prisma.GlobalOmitConfig
   }
   export type GlobalOmitConfig = {
+    christmasPlayer?: ChristmasPlayerOmit
     user?: UserOmit
     accountActivitySample?: AccountActivitySampleOmit
     accountObservation?: AccountObservationOmit
@@ -5634,6 +5725,7 @@ export namespace Prisma {
     logs: number
     stats: number
     levelUpStats: number
+    christmas: number
   }
 
   export type UserCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -5654,6 +5746,7 @@ export namespace Prisma {
     logs?: boolean | UserCountOutputTypeCountLogsArgs
     stats?: boolean | UserCountOutputTypeCountStatsArgs
     levelUpStats?: boolean | UserCountOutputTypeCountLevelUpStatsArgs
+    christmas?: boolean | UserCountOutputTypeCountChristmasArgs
   }
 
   // Custom InputTypes
@@ -5784,6 +5877,13 @@ export namespace Prisma {
    */
   export type UserCountOutputTypeCountLevelUpStatsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: UserLevelUpStatWhereInput
+  }
+
+  /**
+   * UserCountOutputType without action
+   */
+  export type UserCountOutputTypeCountChristmasArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: ChristmasPlayerWhereInput
   }
 
 
@@ -6528,6 +6628,1081 @@ export namespace Prisma {
    */
 
   /**
+   * Model ChristmasPlayer
+   */
+
+  export type AggregateChristmasPlayer = {
+    _count: ChristmasPlayerCountAggregateOutputType | null
+    _avg: ChristmasPlayerAvgAggregateOutputType | null
+    _sum: ChristmasPlayerSumAggregateOutputType | null
+    _min: ChristmasPlayerMinAggregateOutputType | null
+    _max: ChristmasPlayerMaxAggregateOutputType | null
+  }
+
+  export type ChristmasPlayerAvgAggregateOutputType = {
+    year: number | null
+  }
+
+  export type ChristmasPlayerSumAggregateOutputType = {
+    year: number | null
+  }
+
+  export type ChristmasPlayerMinAggregateOutputType = {
+    userId: string | null
+    year: number | null
+    opened: boolean | null
+  }
+
+  export type ChristmasPlayerMaxAggregateOutputType = {
+    userId: string | null
+    year: number | null
+    opened: boolean | null
+  }
+
+  export type ChristmasPlayerCountAggregateOutputType = {
+    userId: number
+    year: number
+    opened: number
+    _all: number
+  }
+
+
+  export type ChristmasPlayerAvgAggregateInputType = {
+    year?: true
+  }
+
+  export type ChristmasPlayerSumAggregateInputType = {
+    year?: true
+  }
+
+  export type ChristmasPlayerMinAggregateInputType = {
+    userId?: true
+    year?: true
+    opened?: true
+  }
+
+  export type ChristmasPlayerMaxAggregateInputType = {
+    userId?: true
+    year?: true
+    opened?: true
+  }
+
+  export type ChristmasPlayerCountAggregateInputType = {
+    userId?: true
+    year?: true
+    opened?: true
+    _all?: true
+  }
+
+  export type ChristmasPlayerAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which ChristmasPlayer to aggregate.
+     */
+    where?: ChristmasPlayerWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ChristmasPlayers to fetch.
+     */
+    orderBy?: ChristmasPlayerOrderByWithRelationInput | ChristmasPlayerOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: ChristmasPlayerWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ChristmasPlayers from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ChristmasPlayers.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned ChristmasPlayers
+    **/
+    _count?: true | ChristmasPlayerCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: ChristmasPlayerAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: ChristmasPlayerSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: ChristmasPlayerMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: ChristmasPlayerMaxAggregateInputType
+  }
+
+  export type GetChristmasPlayerAggregateType<T extends ChristmasPlayerAggregateArgs> = {
+        [P in keyof T & keyof AggregateChristmasPlayer]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateChristmasPlayer[P]>
+      : GetScalarType<T[P], AggregateChristmasPlayer[P]>
+  }
+
+
+
+
+  export type ChristmasPlayerGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: ChristmasPlayerWhereInput
+    orderBy?: ChristmasPlayerOrderByWithAggregationInput | ChristmasPlayerOrderByWithAggregationInput[]
+    by: ChristmasPlayerScalarFieldEnum[] | ChristmasPlayerScalarFieldEnum
+    having?: ChristmasPlayerScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: ChristmasPlayerCountAggregateInputType | true
+    _avg?: ChristmasPlayerAvgAggregateInputType
+    _sum?: ChristmasPlayerSumAggregateInputType
+    _min?: ChristmasPlayerMinAggregateInputType
+    _max?: ChristmasPlayerMaxAggregateInputType
+  }
+
+  export type ChristmasPlayerGroupByOutputType = {
+    userId: string
+    year: number
+    opened: boolean
+    _count: ChristmasPlayerCountAggregateOutputType | null
+    _avg: ChristmasPlayerAvgAggregateOutputType | null
+    _sum: ChristmasPlayerSumAggregateOutputType | null
+    _min: ChristmasPlayerMinAggregateOutputType | null
+    _max: ChristmasPlayerMaxAggregateOutputType | null
+  }
+
+  type GetChristmasPlayerGroupByPayload<T extends ChristmasPlayerGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<ChristmasPlayerGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof ChristmasPlayerGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], ChristmasPlayerGroupByOutputType[P]>
+            : GetScalarType<T[P], ChristmasPlayerGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type ChristmasPlayerSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    userId?: boolean
+    year?: boolean
+    opened?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["christmasPlayer"]>
+
+  export type ChristmasPlayerSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    userId?: boolean
+    year?: boolean
+    opened?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["christmasPlayer"]>
+
+  export type ChristmasPlayerSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    userId?: boolean
+    year?: boolean
+    opened?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["christmasPlayer"]>
+
+  export type ChristmasPlayerSelectScalar = {
+    userId?: boolean
+    year?: boolean
+    opened?: boolean
+  }
+
+  export type ChristmasPlayerOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"userId" | "year" | "opened", ExtArgs["result"]["christmasPlayer"]>
+  export type ChristmasPlayerInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
+  export type ChristmasPlayerIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
+  export type ChristmasPlayerIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
+
+  export type $ChristmasPlayerPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "ChristmasPlayer"
+    objects: {
+      user: Prisma.$UserPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      userId: string
+      year: number
+      opened: boolean
+    }, ExtArgs["result"]["christmasPlayer"]>
+    composites: {}
+  }
+
+  type ChristmasPlayerGetPayload<S extends boolean | null | undefined | ChristmasPlayerDefaultArgs> = $Result.GetResult<Prisma.$ChristmasPlayerPayload, S>
+
+  type ChristmasPlayerCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<ChristmasPlayerFindManyArgs, 'select' | 'include' | 'distinct' | 'omit' | 'relationLoadStrategy'> & {
+      select?: ChristmasPlayerCountAggregateInputType | true
+    }
+
+  export interface ChristmasPlayerDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['ChristmasPlayer'], meta: { name: 'ChristmasPlayer' } }
+    /**
+     * Find zero or one ChristmasPlayer that matches the filter.
+     * @param {ChristmasPlayerFindUniqueArgs} args - Arguments to find a ChristmasPlayer
+     * @example
+     * // Get one ChristmasPlayer
+     * const christmasPlayer = await prisma.christmasPlayer.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends ChristmasPlayerFindUniqueArgs>(args: SelectSubset<T, ChristmasPlayerFindUniqueArgs<ExtArgs>>): Prisma__ChristmasPlayerClient<$Result.GetResult<Prisma.$ChristmasPlayerPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one ChristmasPlayer that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {ChristmasPlayerFindUniqueOrThrowArgs} args - Arguments to find a ChristmasPlayer
+     * @example
+     * // Get one ChristmasPlayer
+     * const christmasPlayer = await prisma.christmasPlayer.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends ChristmasPlayerFindUniqueOrThrowArgs>(args: SelectSubset<T, ChristmasPlayerFindUniqueOrThrowArgs<ExtArgs>>): Prisma__ChristmasPlayerClient<$Result.GetResult<Prisma.$ChristmasPlayerPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first ChristmasPlayer that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ChristmasPlayerFindFirstArgs} args - Arguments to find a ChristmasPlayer
+     * @example
+     * // Get one ChristmasPlayer
+     * const christmasPlayer = await prisma.christmasPlayer.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends ChristmasPlayerFindFirstArgs>(args?: SelectSubset<T, ChristmasPlayerFindFirstArgs<ExtArgs>>): Prisma__ChristmasPlayerClient<$Result.GetResult<Prisma.$ChristmasPlayerPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first ChristmasPlayer that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ChristmasPlayerFindFirstOrThrowArgs} args - Arguments to find a ChristmasPlayer
+     * @example
+     * // Get one ChristmasPlayer
+     * const christmasPlayer = await prisma.christmasPlayer.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends ChristmasPlayerFindFirstOrThrowArgs>(args?: SelectSubset<T, ChristmasPlayerFindFirstOrThrowArgs<ExtArgs>>): Prisma__ChristmasPlayerClient<$Result.GetResult<Prisma.$ChristmasPlayerPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more ChristmasPlayers that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ChristmasPlayerFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all ChristmasPlayers
+     * const christmasPlayers = await prisma.christmasPlayer.findMany()
+     * 
+     * // Get first 10 ChristmasPlayers
+     * const christmasPlayers = await prisma.christmasPlayer.findMany({ take: 10 })
+     * 
+     * // Only select the `userId`
+     * const christmasPlayerWithUserIdOnly = await prisma.christmasPlayer.findMany({ select: { userId: true } })
+     * 
+     */
+    findMany<T extends ChristmasPlayerFindManyArgs>(args?: SelectSubset<T, ChristmasPlayerFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ChristmasPlayerPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a ChristmasPlayer.
+     * @param {ChristmasPlayerCreateArgs} args - Arguments to create a ChristmasPlayer.
+     * @example
+     * // Create one ChristmasPlayer
+     * const ChristmasPlayer = await prisma.christmasPlayer.create({
+     *   data: {
+     *     // ... data to create a ChristmasPlayer
+     *   }
+     * })
+     * 
+     */
+    create<T extends ChristmasPlayerCreateArgs>(args: SelectSubset<T, ChristmasPlayerCreateArgs<ExtArgs>>): Prisma__ChristmasPlayerClient<$Result.GetResult<Prisma.$ChristmasPlayerPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many ChristmasPlayers.
+     * @param {ChristmasPlayerCreateManyArgs} args - Arguments to create many ChristmasPlayers.
+     * @example
+     * // Create many ChristmasPlayers
+     * const christmasPlayer = await prisma.christmasPlayer.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends ChristmasPlayerCreateManyArgs>(args?: SelectSubset<T, ChristmasPlayerCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many ChristmasPlayers and returns the data saved in the database.
+     * @param {ChristmasPlayerCreateManyAndReturnArgs} args - Arguments to create many ChristmasPlayers.
+     * @example
+     * // Create many ChristmasPlayers
+     * const christmasPlayer = await prisma.christmasPlayer.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many ChristmasPlayers and only return the `userId`
+     * const christmasPlayerWithUserIdOnly = await prisma.christmasPlayer.createManyAndReturn({
+     *   select: { userId: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends ChristmasPlayerCreateManyAndReturnArgs>(args?: SelectSubset<T, ChristmasPlayerCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ChristmasPlayerPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a ChristmasPlayer.
+     * @param {ChristmasPlayerDeleteArgs} args - Arguments to delete one ChristmasPlayer.
+     * @example
+     * // Delete one ChristmasPlayer
+     * const ChristmasPlayer = await prisma.christmasPlayer.delete({
+     *   where: {
+     *     // ... filter to delete one ChristmasPlayer
+     *   }
+     * })
+     * 
+     */
+    delete<T extends ChristmasPlayerDeleteArgs>(args: SelectSubset<T, ChristmasPlayerDeleteArgs<ExtArgs>>): Prisma__ChristmasPlayerClient<$Result.GetResult<Prisma.$ChristmasPlayerPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one ChristmasPlayer.
+     * @param {ChristmasPlayerUpdateArgs} args - Arguments to update one ChristmasPlayer.
+     * @example
+     * // Update one ChristmasPlayer
+     * const christmasPlayer = await prisma.christmasPlayer.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends ChristmasPlayerUpdateArgs>(args: SelectSubset<T, ChristmasPlayerUpdateArgs<ExtArgs>>): Prisma__ChristmasPlayerClient<$Result.GetResult<Prisma.$ChristmasPlayerPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more ChristmasPlayers.
+     * @param {ChristmasPlayerDeleteManyArgs} args - Arguments to filter ChristmasPlayers to delete.
+     * @example
+     * // Delete a few ChristmasPlayers
+     * const { count } = await prisma.christmasPlayer.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends ChristmasPlayerDeleteManyArgs>(args?: SelectSubset<T, ChristmasPlayerDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more ChristmasPlayers.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ChristmasPlayerUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many ChristmasPlayers
+     * const christmasPlayer = await prisma.christmasPlayer.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends ChristmasPlayerUpdateManyArgs>(args: SelectSubset<T, ChristmasPlayerUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more ChristmasPlayers and returns the data updated in the database.
+     * @param {ChristmasPlayerUpdateManyAndReturnArgs} args - Arguments to update many ChristmasPlayers.
+     * @example
+     * // Update many ChristmasPlayers
+     * const christmasPlayer = await prisma.christmasPlayer.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more ChristmasPlayers and only return the `userId`
+     * const christmasPlayerWithUserIdOnly = await prisma.christmasPlayer.updateManyAndReturn({
+     *   select: { userId: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends ChristmasPlayerUpdateManyAndReturnArgs>(args: SelectSubset<T, ChristmasPlayerUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ChristmasPlayerPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one ChristmasPlayer.
+     * @param {ChristmasPlayerUpsertArgs} args - Arguments to update or create a ChristmasPlayer.
+     * @example
+     * // Update or create a ChristmasPlayer
+     * const christmasPlayer = await prisma.christmasPlayer.upsert({
+     *   create: {
+     *     // ... data to create a ChristmasPlayer
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the ChristmasPlayer we want to update
+     *   }
+     * })
+     */
+    upsert<T extends ChristmasPlayerUpsertArgs>(args: SelectSubset<T, ChristmasPlayerUpsertArgs<ExtArgs>>): Prisma__ChristmasPlayerClient<$Result.GetResult<Prisma.$ChristmasPlayerPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of ChristmasPlayers.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ChristmasPlayerCountArgs} args - Arguments to filter ChristmasPlayers to count.
+     * @example
+     * // Count the number of ChristmasPlayers
+     * const count = await prisma.christmasPlayer.count({
+     *   where: {
+     *     // ... the filter for the ChristmasPlayers we want to count
+     *   }
+     * })
+    **/
+    count<T extends ChristmasPlayerCountArgs>(
+      args?: Subset<T, ChristmasPlayerCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], ChristmasPlayerCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a ChristmasPlayer.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ChristmasPlayerAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends ChristmasPlayerAggregateArgs>(args: Subset<T, ChristmasPlayerAggregateArgs>): Prisma.PrismaPromise<GetChristmasPlayerAggregateType<T>>
+
+    /**
+     * Group by ChristmasPlayer.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ChristmasPlayerGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends ChristmasPlayerGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: ChristmasPlayerGroupByArgs['orderBy'] }
+        : { orderBy?: ChristmasPlayerGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, ChristmasPlayerGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetChristmasPlayerGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the ChristmasPlayer model
+   */
+  readonly fields: ChristmasPlayerFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for ChristmasPlayer.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__ChristmasPlayerClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    user<T extends UserDefaultArgs<ExtArgs> = {}>(args?: Subset<T, UserDefaultArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the ChristmasPlayer model
+   */
+  interface ChristmasPlayerFieldRefs {
+    readonly userId: FieldRef<"ChristmasPlayer", 'String'>
+    readonly year: FieldRef<"ChristmasPlayer", 'Int'>
+    readonly opened: FieldRef<"ChristmasPlayer", 'Boolean'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * ChristmasPlayer findUnique
+   */
+  export type ChristmasPlayerFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ChristmasPlayer
+     */
+    select?: ChristmasPlayerSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ChristmasPlayer
+     */
+    omit?: ChristmasPlayerOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ChristmasPlayerInclude<ExtArgs> | null
+    /**
+     * Filter, which ChristmasPlayer to fetch.
+     */
+    where: ChristmasPlayerWhereUniqueInput
+    relationLoadStrategy?: RelationLoadStrategy
+  }
+
+  /**
+   * ChristmasPlayer findUniqueOrThrow
+   */
+  export type ChristmasPlayerFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ChristmasPlayer
+     */
+    select?: ChristmasPlayerSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ChristmasPlayer
+     */
+    omit?: ChristmasPlayerOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ChristmasPlayerInclude<ExtArgs> | null
+    /**
+     * Filter, which ChristmasPlayer to fetch.
+     */
+    where: ChristmasPlayerWhereUniqueInput
+    relationLoadStrategy?: RelationLoadStrategy
+  }
+
+  /**
+   * ChristmasPlayer findFirst
+   */
+  export type ChristmasPlayerFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ChristmasPlayer
+     */
+    select?: ChristmasPlayerSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ChristmasPlayer
+     */
+    omit?: ChristmasPlayerOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ChristmasPlayerInclude<ExtArgs> | null
+    /**
+     * Filter, which ChristmasPlayer to fetch.
+     */
+    where?: ChristmasPlayerWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ChristmasPlayers to fetch.
+     */
+    orderBy?: ChristmasPlayerOrderByWithRelationInput | ChristmasPlayerOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for ChristmasPlayers.
+     */
+    cursor?: ChristmasPlayerWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ChristmasPlayers from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ChristmasPlayers.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of ChristmasPlayers.
+     */
+    distinct?: ChristmasPlayerScalarFieldEnum | ChristmasPlayerScalarFieldEnum[]
+    relationLoadStrategy?: RelationLoadStrategy
+  }
+
+  /**
+   * ChristmasPlayer findFirstOrThrow
+   */
+  export type ChristmasPlayerFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ChristmasPlayer
+     */
+    select?: ChristmasPlayerSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ChristmasPlayer
+     */
+    omit?: ChristmasPlayerOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ChristmasPlayerInclude<ExtArgs> | null
+    /**
+     * Filter, which ChristmasPlayer to fetch.
+     */
+    where?: ChristmasPlayerWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ChristmasPlayers to fetch.
+     */
+    orderBy?: ChristmasPlayerOrderByWithRelationInput | ChristmasPlayerOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for ChristmasPlayers.
+     */
+    cursor?: ChristmasPlayerWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ChristmasPlayers from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ChristmasPlayers.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of ChristmasPlayers.
+     */
+    distinct?: ChristmasPlayerScalarFieldEnum | ChristmasPlayerScalarFieldEnum[]
+    relationLoadStrategy?: RelationLoadStrategy
+  }
+
+  /**
+   * ChristmasPlayer findMany
+   */
+  export type ChristmasPlayerFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ChristmasPlayer
+     */
+    select?: ChristmasPlayerSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ChristmasPlayer
+     */
+    omit?: ChristmasPlayerOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ChristmasPlayerInclude<ExtArgs> | null
+    /**
+     * Filter, which ChristmasPlayers to fetch.
+     */
+    where?: ChristmasPlayerWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ChristmasPlayers to fetch.
+     */
+    orderBy?: ChristmasPlayerOrderByWithRelationInput | ChristmasPlayerOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing ChristmasPlayers.
+     */
+    cursor?: ChristmasPlayerWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ChristmasPlayers from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ChristmasPlayers.
+     */
+    skip?: number
+    distinct?: ChristmasPlayerScalarFieldEnum | ChristmasPlayerScalarFieldEnum[]
+    relationLoadStrategy?: RelationLoadStrategy
+  }
+
+  /**
+   * ChristmasPlayer create
+   */
+  export type ChristmasPlayerCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ChristmasPlayer
+     */
+    select?: ChristmasPlayerSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ChristmasPlayer
+     */
+    omit?: ChristmasPlayerOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ChristmasPlayerInclude<ExtArgs> | null
+    /**
+     * The data needed to create a ChristmasPlayer.
+     */
+    data: XOR<ChristmasPlayerCreateInput, ChristmasPlayerUncheckedCreateInput>
+    relationLoadStrategy?: RelationLoadStrategy
+  }
+
+  /**
+   * ChristmasPlayer createMany
+   */
+  export type ChristmasPlayerCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many ChristmasPlayers.
+     */
+    data: ChristmasPlayerCreateManyInput | ChristmasPlayerCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * ChristmasPlayer createManyAndReturn
+   */
+  export type ChristmasPlayerCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ChristmasPlayer
+     */
+    select?: ChristmasPlayerSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the ChristmasPlayer
+     */
+    omit?: ChristmasPlayerOmit<ExtArgs> | null
+    /**
+     * The data used to create many ChristmasPlayers.
+     */
+    data: ChristmasPlayerCreateManyInput | ChristmasPlayerCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ChristmasPlayerIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * ChristmasPlayer update
+   */
+  export type ChristmasPlayerUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ChristmasPlayer
+     */
+    select?: ChristmasPlayerSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ChristmasPlayer
+     */
+    omit?: ChristmasPlayerOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ChristmasPlayerInclude<ExtArgs> | null
+    /**
+     * The data needed to update a ChristmasPlayer.
+     */
+    data: XOR<ChristmasPlayerUpdateInput, ChristmasPlayerUncheckedUpdateInput>
+    /**
+     * Choose, which ChristmasPlayer to update.
+     */
+    where: ChristmasPlayerWhereUniqueInput
+    relationLoadStrategy?: RelationLoadStrategy
+  }
+
+  /**
+   * ChristmasPlayer updateMany
+   */
+  export type ChristmasPlayerUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update ChristmasPlayers.
+     */
+    data: XOR<ChristmasPlayerUpdateManyMutationInput, ChristmasPlayerUncheckedUpdateManyInput>
+    /**
+     * Filter which ChristmasPlayers to update
+     */
+    where?: ChristmasPlayerWhereInput
+    /**
+     * Limit how many ChristmasPlayers to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * ChristmasPlayer updateManyAndReturn
+   */
+  export type ChristmasPlayerUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ChristmasPlayer
+     */
+    select?: ChristmasPlayerSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the ChristmasPlayer
+     */
+    omit?: ChristmasPlayerOmit<ExtArgs> | null
+    /**
+     * The data used to update ChristmasPlayers.
+     */
+    data: XOR<ChristmasPlayerUpdateManyMutationInput, ChristmasPlayerUncheckedUpdateManyInput>
+    /**
+     * Filter which ChristmasPlayers to update
+     */
+    where?: ChristmasPlayerWhereInput
+    /**
+     * Limit how many ChristmasPlayers to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ChristmasPlayerIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * ChristmasPlayer upsert
+   */
+  export type ChristmasPlayerUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ChristmasPlayer
+     */
+    select?: ChristmasPlayerSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ChristmasPlayer
+     */
+    omit?: ChristmasPlayerOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ChristmasPlayerInclude<ExtArgs> | null
+    /**
+     * The filter to search for the ChristmasPlayer to update in case it exists.
+     */
+    where: ChristmasPlayerWhereUniqueInput
+    /**
+     * In case the ChristmasPlayer found by the `where` argument doesn't exist, create a new ChristmasPlayer with this data.
+     */
+    create: XOR<ChristmasPlayerCreateInput, ChristmasPlayerUncheckedCreateInput>
+    /**
+     * In case the ChristmasPlayer was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<ChristmasPlayerUpdateInput, ChristmasPlayerUncheckedUpdateInput>
+    relationLoadStrategy?: RelationLoadStrategy
+  }
+
+  /**
+   * ChristmasPlayer delete
+   */
+  export type ChristmasPlayerDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ChristmasPlayer
+     */
+    select?: ChristmasPlayerSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ChristmasPlayer
+     */
+    omit?: ChristmasPlayerOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ChristmasPlayerInclude<ExtArgs> | null
+    /**
+     * Filter which ChristmasPlayer to delete.
+     */
+    where: ChristmasPlayerWhereUniqueInput
+    relationLoadStrategy?: RelationLoadStrategy
+  }
+
+  /**
+   * ChristmasPlayer deleteMany
+   */
+  export type ChristmasPlayerDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which ChristmasPlayers to delete
+     */
+    where?: ChristmasPlayerWhereInput
+    /**
+     * Limit how many ChristmasPlayers to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * ChristmasPlayer without action
+   */
+  export type ChristmasPlayerDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ChristmasPlayer
+     */
+    select?: ChristmasPlayerSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ChristmasPlayer
+     */
+    omit?: ChristmasPlayerOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ChristmasPlayerInclude<ExtArgs> | null
+  }
+
+
+  /**
    * Model User
    */
 
@@ -6903,6 +8078,7 @@ export namespace Prisma {
     stats?: boolean | User$statsArgs<ExtArgs>
     levelUpStats?: boolean | User$levelUpStatsArgs<ExtArgs>
     sharedBrowser?: boolean | User$sharedBrowserArgs<ExtArgs>
+    christmas?: boolean | User$christmasArgs<ExtArgs>
     _count?: boolean | UserCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["user"]>
 
@@ -7012,6 +8188,7 @@ export namespace Prisma {
     stats?: boolean | User$statsArgs<ExtArgs>
     levelUpStats?: boolean | User$levelUpStatsArgs<ExtArgs>
     sharedBrowser?: boolean | User$sharedBrowserArgs<ExtArgs>
+    christmas?: boolean | User$christmasArgs<ExtArgs>
     _count?: boolean | UserCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type UserIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -7042,6 +8219,7 @@ export namespace Prisma {
       stats: Prisma.$UserStatsPayload<ExtArgs>[]
       levelUpStats: Prisma.$UserLevelUpStatPayload<ExtArgs>[]
       sharedBrowser: Prisma.$SharedBrowserPayload<ExtArgs> | null
+      christmas: Prisma.$ChristmasPlayerPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -7481,6 +8659,7 @@ export namespace Prisma {
     stats<T extends User$statsArgs<ExtArgs> = {}>(args?: Subset<T, User$statsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$UserStatsPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     levelUpStats<T extends User$levelUpStatsArgs<ExtArgs> = {}>(args?: Subset<T, User$levelUpStatsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$UserLevelUpStatPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     sharedBrowser<T extends User$sharedBrowserArgs<ExtArgs> = {}>(args?: Subset<T, User$sharedBrowserArgs<ExtArgs>>): Prisma__SharedBrowserClient<$Result.GetResult<Prisma.$SharedBrowserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+    christmas<T extends User$christmasArgs<ExtArgs> = {}>(args?: Subset<T, User$christmasArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ChristmasPlayerPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -8364,6 +9543,30 @@ export namespace Prisma {
      */
     include?: SharedBrowserInclude<ExtArgs> | null
     where?: SharedBrowserWhereInput
+  }
+
+  /**
+   * User.christmas
+   */
+  export type User$christmasArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ChristmasPlayer
+     */
+    select?: ChristmasPlayerSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ChristmasPlayer
+     */
+    omit?: ChristmasPlayerOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ChristmasPlayerInclude<ExtArgs> | null
+    where?: ChristmasPlayerWhereInput
+    orderBy?: ChristmasPlayerOrderByWithRelationInput | ChristmasPlayerOrderByWithRelationInput[]
+    cursor?: ChristmasPlayerWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: ChristmasPlayerScalarFieldEnum | ChristmasPlayerScalarFieldEnum[]
   }
 
   /**
@@ -62283,6 +63486,23 @@ export namespace Prisma {
   export type TransactionIsolationLevel = (typeof TransactionIsolationLevel)[keyof typeof TransactionIsolationLevel]
 
 
+  export const ChristmasPlayerScalarFieldEnum: {
+    userId: 'userId',
+    year: 'year',
+    opened: 'opened'
+  };
+
+  export type ChristmasPlayerScalarFieldEnum = (typeof ChristmasPlayerScalarFieldEnum)[keyof typeof ChristmasPlayerScalarFieldEnum]
+
+
+  export const RelationLoadStrategy: {
+    query: 'query',
+    join: 'join'
+  };
+
+  export type RelationLoadStrategy = (typeof RelationLoadStrategy)[keyof typeof RelationLoadStrategy]
+
+
   export const UserScalarFieldEnum: {
     id: 'id',
     appealReference: 'appealReference',
@@ -62312,14 +63532,6 @@ export namespace Prisma {
   };
 
   export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
-
-
-  export const RelationLoadStrategy: {
-    query: 'query',
-    join: 'join'
-  };
-
-  export type RelationLoadStrategy = (typeof RelationLoadStrategy)[keyof typeof RelationLoadStrategy]
 
 
   export const AccountActivitySampleScalarFieldEnum: {
@@ -63043,16 +64255,16 @@ export namespace Prisma {
 
 
   /**
-   * Reference to a field of type 'Lang'
+   * Reference to a field of type 'Int'
    */
-  export type EnumLangFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Lang'>
+  export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int'>
     
 
 
   /**
-   * Reference to a field of type 'Lang[]'
+   * Reference to a field of type 'Int[]'
    */
-  export type ListEnumLangFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Lang[]'>
+  export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
     
 
 
@@ -63064,16 +64276,16 @@ export namespace Prisma {
 
 
   /**
-   * Reference to a field of type 'Int'
+   * Reference to a field of type 'Lang'
    */
-  export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int'>
+  export type EnumLangFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Lang'>
     
 
 
   /**
-   * Reference to a field of type 'Int[]'
+   * Reference to a field of type 'Lang[]'
    */
-  export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
+  export type ListEnumLangFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Lang[]'>
     
 
 
@@ -63458,6 +64670,54 @@ export namespace Prisma {
    */
 
 
+  export type ChristmasPlayerWhereInput = {
+    AND?: ChristmasPlayerWhereInput | ChristmasPlayerWhereInput[]
+    OR?: ChristmasPlayerWhereInput[]
+    NOT?: ChristmasPlayerWhereInput | ChristmasPlayerWhereInput[]
+    userId?: UuidFilter<"ChristmasPlayer"> | string
+    year?: IntFilter<"ChristmasPlayer"> | number
+    opened?: BoolFilter<"ChristmasPlayer"> | boolean
+    user?: XOR<UserScalarRelationFilter, UserWhereInput>
+  }
+
+  export type ChristmasPlayerOrderByWithRelationInput = {
+    userId?: SortOrder
+    year?: SortOrder
+    opened?: SortOrder
+    user?: UserOrderByWithRelationInput
+  }
+
+  export type ChristmasPlayerWhereUniqueInput = Prisma.AtLeast<{
+    year_userId?: ChristmasPlayerYearUserIdCompoundUniqueInput
+    AND?: ChristmasPlayerWhereInput | ChristmasPlayerWhereInput[]
+    OR?: ChristmasPlayerWhereInput[]
+    NOT?: ChristmasPlayerWhereInput | ChristmasPlayerWhereInput[]
+    userId?: UuidFilter<"ChristmasPlayer"> | string
+    year?: IntFilter<"ChristmasPlayer"> | number
+    opened?: BoolFilter<"ChristmasPlayer"> | boolean
+    user?: XOR<UserScalarRelationFilter, UserWhereInput>
+  }, "year_userId">
+
+  export type ChristmasPlayerOrderByWithAggregationInput = {
+    userId?: SortOrder
+    year?: SortOrder
+    opened?: SortOrder
+    _count?: ChristmasPlayerCountOrderByAggregateInput
+    _avg?: ChristmasPlayerAvgOrderByAggregateInput
+    _max?: ChristmasPlayerMaxOrderByAggregateInput
+    _min?: ChristmasPlayerMinOrderByAggregateInput
+    _sum?: ChristmasPlayerSumOrderByAggregateInput
+  }
+
+  export type ChristmasPlayerScalarWhereWithAggregatesInput = {
+    AND?: ChristmasPlayerScalarWhereWithAggregatesInput | ChristmasPlayerScalarWhereWithAggregatesInput[]
+    OR?: ChristmasPlayerScalarWhereWithAggregatesInput[]
+    NOT?: ChristmasPlayerScalarWhereWithAggregatesInput | ChristmasPlayerScalarWhereWithAggregatesInput[]
+    userId?: UuidWithAggregatesFilter<"ChristmasPlayer"> | string
+    year?: IntWithAggregatesFilter<"ChristmasPlayer"> | number
+    opened?: BoolWithAggregatesFilter<"ChristmasPlayer"> | boolean
+  }
+
   export type UserWhereInput = {
     AND?: UserWhereInput | UserWhereInput[]
     OR?: UserWhereInput[]
@@ -63505,6 +64765,7 @@ export namespace Prisma {
     stats?: UserStatsListRelationFilter
     levelUpStats?: UserLevelUpStatListRelationFilter
     sharedBrowser?: XOR<SharedBrowserNullableScalarRelationFilter, SharedBrowserWhereInput> | null
+    christmas?: ChristmasPlayerListRelationFilter
   }
 
   export type UserOrderByWithRelationInput = {
@@ -63551,6 +64812,7 @@ export namespace Prisma {
     stats?: UserStatsOrderByRelationAggregateInput
     levelUpStats?: UserLevelUpStatOrderByRelationAggregateInput
     sharedBrowser?: SharedBrowserOrderByWithRelationInput
+    christmas?: ChristmasPlayerOrderByRelationAggregateInput
   }
 
   export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -63600,6 +64862,7 @@ export namespace Prisma {
     stats?: UserStatsListRelationFilter
     levelUpStats?: UserLevelUpStatListRelationFilter
     sharedBrowser?: XOR<SharedBrowserNullableScalarRelationFilter, SharedBrowserWhereInput> | null
+    christmas?: ChristmasPlayerListRelationFilter
   }, "id" | "id" | "appealReference" | "sessionTokenHash">
 
   export type UserOrderByWithAggregationInput = {
@@ -67201,6 +68464,47 @@ export namespace Prisma {
     updatedAt?: DateTimeWithAggregatesFilter<"BruteLevelUpStat"> | Date | string
   }
 
+  export type ChristmasPlayerCreateInput = {
+    year: number
+    opened?: boolean
+    user: UserCreateNestedOneWithoutChristmasInput
+  }
+
+  export type ChristmasPlayerUncheckedCreateInput = {
+    userId: string
+    year: number
+    opened?: boolean
+  }
+
+  export type ChristmasPlayerUpdateInput = {
+    year?: IntFieldUpdateOperationsInput | number
+    opened?: BoolFieldUpdateOperationsInput | boolean
+    user?: UserUpdateOneRequiredWithoutChristmasNestedInput
+  }
+
+  export type ChristmasPlayerUncheckedUpdateInput = {
+    userId?: StringFieldUpdateOperationsInput | string
+    year?: IntFieldUpdateOperationsInput | number
+    opened?: BoolFieldUpdateOperationsInput | boolean
+  }
+
+  export type ChristmasPlayerCreateManyInput = {
+    userId: string
+    year: number
+    opened?: boolean
+  }
+
+  export type ChristmasPlayerUpdateManyMutationInput = {
+    year?: IntFieldUpdateOperationsInput | number
+    opened?: BoolFieldUpdateOperationsInput | boolean
+  }
+
+  export type ChristmasPlayerUncheckedUpdateManyInput = {
+    userId?: StringFieldUpdateOperationsInput | string
+    year?: IntFieldUpdateOperationsInput | number
+    opened?: BoolFieldUpdateOperationsInput | boolean
+  }
+
   export type UserCreateInput = {
     id: string
     appealReference?: string
@@ -67244,6 +68548,7 @@ export namespace Prisma {
     stats?: UserStatsCreateNestedManyWithoutUserInput
     levelUpStats?: UserLevelUpStatCreateNestedManyWithoutUserInput
     sharedBrowser?: SharedBrowserCreateNestedOneWithoutUsersInput
+    christmas?: ChristmasPlayerCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateInput = {
@@ -67289,6 +68594,7 @@ export namespace Prisma {
     logs?: UserLogUncheckedCreateNestedManyWithoutUserInput
     stats?: UserStatsUncheckedCreateNestedManyWithoutUserInput
     levelUpStats?: UserLevelUpStatUncheckedCreateNestedManyWithoutUserInput
+    christmas?: ChristmasPlayerUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserUpdateInput = {
@@ -67334,6 +68640,7 @@ export namespace Prisma {
     stats?: UserStatsUpdateManyWithoutUserNestedInput
     levelUpStats?: UserLevelUpStatUpdateManyWithoutUserNestedInput
     sharedBrowser?: SharedBrowserUpdateOneWithoutUsersNestedInput
+    christmas?: ChristmasPlayerUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateInput = {
@@ -67379,6 +68686,7 @@ export namespace Prisma {
     logs?: UserLogUncheckedUpdateManyWithoutUserNestedInput
     stats?: UserStatsUncheckedUpdateManyWithoutUserNestedInput
     levelUpStats?: UserLevelUpStatUncheckedUpdateManyWithoutUserNestedInput
+    christmas?: ChristmasPlayerUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type UserCreateManyInput = {
@@ -71241,6 +72549,97 @@ export namespace Prisma {
     not?: NestedUuidFilter<$PrismaModel> | string
   }
 
+  export type IntFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel>
+    in?: number[] | ListIntFieldRefInput<$PrismaModel>
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntFilter<$PrismaModel> | number
+  }
+
+  export type BoolFilter<$PrismaModel = never> = {
+    equals?: boolean | BooleanFieldRefInput<$PrismaModel>
+    not?: NestedBoolFilter<$PrismaModel> | boolean
+  }
+
+  export type UserScalarRelationFilter = {
+    is?: UserWhereInput
+    isNot?: UserWhereInput
+  }
+
+  export type ChristmasPlayerYearUserIdCompoundUniqueInput = {
+    year: number
+    userId: string
+  }
+
+  export type ChristmasPlayerCountOrderByAggregateInput = {
+    userId?: SortOrder
+    year?: SortOrder
+    opened?: SortOrder
+  }
+
+  export type ChristmasPlayerAvgOrderByAggregateInput = {
+    year?: SortOrder
+  }
+
+  export type ChristmasPlayerMaxOrderByAggregateInput = {
+    userId?: SortOrder
+    year?: SortOrder
+    opened?: SortOrder
+  }
+
+  export type ChristmasPlayerMinOrderByAggregateInput = {
+    userId?: SortOrder
+    year?: SortOrder
+    opened?: SortOrder
+  }
+
+  export type ChristmasPlayerSumOrderByAggregateInput = {
+    year?: SortOrder
+  }
+
+  export type UuidWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: string | StringFieldRefInput<$PrismaModel>
+    in?: string[] | ListStringFieldRefInput<$PrismaModel>
+    notIn?: string[] | ListStringFieldRefInput<$PrismaModel>
+    lt?: string | StringFieldRefInput<$PrismaModel>
+    lte?: string | StringFieldRefInput<$PrismaModel>
+    gt?: string | StringFieldRefInput<$PrismaModel>
+    gte?: string | StringFieldRefInput<$PrismaModel>
+    mode?: QueryMode
+    not?: NestedUuidWithAggregatesFilter<$PrismaModel> | string
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedStringFilter<$PrismaModel>
+    _max?: NestedStringFilter<$PrismaModel>
+  }
+
+  export type IntWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel>
+    in?: number[] | ListIntFieldRefInput<$PrismaModel>
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntWithAggregatesFilter<$PrismaModel> | number
+    _count?: NestedIntFilter<$PrismaModel>
+    _avg?: NestedFloatFilter<$PrismaModel>
+    _sum?: NestedIntFilter<$PrismaModel>
+    _min?: NestedIntFilter<$PrismaModel>
+    _max?: NestedIntFilter<$PrismaModel>
+  }
+
+  export type BoolWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: boolean | BooleanFieldRefInput<$PrismaModel>
+    not?: NestedBoolWithAggregatesFilter<$PrismaModel> | boolean
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedBoolFilter<$PrismaModel>
+    _max?: NestedBoolFilter<$PrismaModel>
+  }
+
   export type StringFilter<$PrismaModel = never> = {
     equals?: string | StringFieldRefInput<$PrismaModel>
     in?: string[] | ListStringFieldRefInput<$PrismaModel>
@@ -71261,22 +72660,6 @@ export namespace Prisma {
     in?: $Enums.Lang[] | ListEnumLangFieldRefInput<$PrismaModel>
     notIn?: $Enums.Lang[] | ListEnumLangFieldRefInput<$PrismaModel>
     not?: NestedEnumLangFilter<$PrismaModel> | $Enums.Lang
-  }
-
-  export type BoolFilter<$PrismaModel = never> = {
-    equals?: boolean | BooleanFieldRefInput<$PrismaModel>
-    not?: NestedBoolFilter<$PrismaModel> | boolean
-  }
-
-  export type IntFilter<$PrismaModel = never> = {
-    equals?: number | IntFieldRefInput<$PrismaModel>
-    in?: number[] | ListIntFieldRefInput<$PrismaModel>
-    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
-    lt?: number | IntFieldRefInput<$PrismaModel>
-    lte?: number | IntFieldRefInput<$PrismaModel>
-    gt?: number | IntFieldRefInput<$PrismaModel>
-    gte?: number | IntFieldRefInput<$PrismaModel>
-    not?: NestedIntFilter<$PrismaModel> | number
   }
 
   export type DateTimeNullableFilter<$PrismaModel = never> = {
@@ -71431,6 +72814,12 @@ export namespace Prisma {
     isNot?: SharedBrowserWhereInput | null
   }
 
+  export type ChristmasPlayerListRelationFilter = {
+    every?: ChristmasPlayerWhereInput
+    some?: ChristmasPlayerWhereInput
+    none?: ChristmasPlayerWhereInput
+  }
+
   export type SortOrderInput = {
     sort: SortOrder
     nulls?: NullsOrder
@@ -71493,6 +72882,10 @@ export namespace Prisma {
   }
 
   export type UserLevelUpStatOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type ChristmasPlayerOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -71588,21 +72981,6 @@ export namespace Prisma {
     transferedBrutesCount?: SortOrder
   }
 
-  export type UuidWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: string | StringFieldRefInput<$PrismaModel>
-    in?: string[] | ListStringFieldRefInput<$PrismaModel>
-    notIn?: string[] | ListStringFieldRefInput<$PrismaModel>
-    lt?: string | StringFieldRefInput<$PrismaModel>
-    lte?: string | StringFieldRefInput<$PrismaModel>
-    gt?: string | StringFieldRefInput<$PrismaModel>
-    gte?: string | StringFieldRefInput<$PrismaModel>
-    mode?: QueryMode
-    not?: NestedUuidWithAggregatesFilter<$PrismaModel> | string
-    _count?: NestedIntFilter<$PrismaModel>
-    _min?: NestedStringFilter<$PrismaModel>
-    _max?: NestedStringFilter<$PrismaModel>
-  }
-
   export type StringWithAggregatesFilter<$PrismaModel = never> = {
     equals?: string | StringFieldRefInput<$PrismaModel>
     in?: string[] | ListStringFieldRefInput<$PrismaModel>
@@ -71629,30 +73007,6 @@ export namespace Prisma {
     _count?: NestedIntFilter<$PrismaModel>
     _min?: NestedEnumLangFilter<$PrismaModel>
     _max?: NestedEnumLangFilter<$PrismaModel>
-  }
-
-  export type BoolWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: boolean | BooleanFieldRefInput<$PrismaModel>
-    not?: NestedBoolWithAggregatesFilter<$PrismaModel> | boolean
-    _count?: NestedIntFilter<$PrismaModel>
-    _min?: NestedBoolFilter<$PrismaModel>
-    _max?: NestedBoolFilter<$PrismaModel>
-  }
-
-  export type IntWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: number | IntFieldRefInput<$PrismaModel>
-    in?: number[] | ListIntFieldRefInput<$PrismaModel>
-    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
-    lt?: number | IntFieldRefInput<$PrismaModel>
-    lte?: number | IntFieldRefInput<$PrismaModel>
-    gt?: number | IntFieldRefInput<$PrismaModel>
-    gte?: number | IntFieldRefInput<$PrismaModel>
-    not?: NestedIntWithAggregatesFilter<$PrismaModel> | number
-    _count?: NestedIntFilter<$PrismaModel>
-    _avg?: NestedFloatFilter<$PrismaModel>
-    _sum?: NestedIntFilter<$PrismaModel>
-    _min?: NestedIntFilter<$PrismaModel>
-    _max?: NestedIntFilter<$PrismaModel>
   }
 
   export type DateTimeNullableWithAggregatesFilter<$PrismaModel = never> = {
@@ -71746,11 +73100,6 @@ export namespace Prisma {
     fingerprint?: SortOrder
     ip?: SortOrder
     observedAt?: SortOrder
-  }
-
-  export type UserScalarRelationFilter = {
-    is?: UserWhereInput
-    isNot?: UserWhereInput
   }
 
   export type AccountObservationCountOrderByAggregateInput = {
@@ -74532,6 +75881,36 @@ export namespace Prisma {
     picked?: SortOrder
   }
 
+  export type UserCreateNestedOneWithoutChristmasInput = {
+    create?: XOR<UserCreateWithoutChristmasInput, UserUncheckedCreateWithoutChristmasInput>
+    connectOrCreate?: UserCreateOrConnectWithoutChristmasInput
+    connect?: UserWhereUniqueInput
+  }
+
+  export type IntFieldUpdateOperationsInput = {
+    set?: number
+    increment?: number
+    decrement?: number
+    multiply?: number
+    divide?: number
+  }
+
+  export type BoolFieldUpdateOperationsInput = {
+    set?: boolean
+  }
+
+  export type UserUpdateOneRequiredWithoutChristmasNestedInput = {
+    create?: XOR<UserCreateWithoutChristmasInput, UserUncheckedCreateWithoutChristmasInput>
+    connectOrCreate?: UserCreateOrConnectWithoutChristmasInput
+    upsert?: UserUpsertWithoutChristmasInput
+    connect?: UserWhereUniqueInput
+    update?: XOR<XOR<UserUpdateToOneWithWhereWithoutChristmasInput, UserUpdateWithoutChristmasInput>, UserUncheckedUpdateWithoutChristmasInput>
+  }
+
+  export type StringFieldUpdateOperationsInput = {
+    set?: string
+  }
+
   export type UserCreateipsInput = {
     set: string[]
   }
@@ -74666,6 +76045,13 @@ export namespace Prisma {
     connect?: SharedBrowserWhereUniqueInput
   }
 
+  export type ChristmasPlayerCreateNestedManyWithoutUserInput = {
+    create?: XOR<ChristmasPlayerCreateWithoutUserInput, ChristmasPlayerUncheckedCreateWithoutUserInput> | ChristmasPlayerCreateWithoutUserInput[] | ChristmasPlayerUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: ChristmasPlayerCreateOrConnectWithoutUserInput | ChristmasPlayerCreateOrConnectWithoutUserInput[]
+    createMany?: ChristmasPlayerCreateManyUserInputEnvelope
+    connect?: ChristmasPlayerWhereUniqueInput | ChristmasPlayerWhereUniqueInput[]
+  }
+
   export type AccountObservationUncheckedCreateNestedManyWithoutUserInput = {
     create?: XOR<AccountObservationCreateWithoutUserInput, AccountObservationUncheckedCreateWithoutUserInput> | AccountObservationCreateWithoutUserInput[] | AccountObservationUncheckedCreateWithoutUserInput[]
     connectOrCreate?: AccountObservationCreateOrConnectWithoutUserInput | AccountObservationCreateOrConnectWithoutUserInput[]
@@ -74782,24 +76168,15 @@ export namespace Prisma {
     connect?: UserLevelUpStatWhereUniqueInput | UserLevelUpStatWhereUniqueInput[]
   }
 
-  export type StringFieldUpdateOperationsInput = {
-    set?: string
+  export type ChristmasPlayerUncheckedCreateNestedManyWithoutUserInput = {
+    create?: XOR<ChristmasPlayerCreateWithoutUserInput, ChristmasPlayerUncheckedCreateWithoutUserInput> | ChristmasPlayerCreateWithoutUserInput[] | ChristmasPlayerUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: ChristmasPlayerCreateOrConnectWithoutUserInput | ChristmasPlayerCreateOrConnectWithoutUserInput[]
+    createMany?: ChristmasPlayerCreateManyUserInputEnvelope
+    connect?: ChristmasPlayerWhereUniqueInput | ChristmasPlayerWhereUniqueInput[]
   }
 
   export type EnumLangFieldUpdateOperationsInput = {
     set?: $Enums.Lang
-  }
-
-  export type BoolFieldUpdateOperationsInput = {
-    set?: boolean
-  }
-
-  export type IntFieldUpdateOperationsInput = {
-    set?: number
-    increment?: number
-    decrement?: number
-    multiply?: number
-    divide?: number
   }
 
   export type NullableDateTimeFieldUpdateOperationsInput = {
@@ -75074,6 +76451,20 @@ export namespace Prisma {
     update?: XOR<XOR<SharedBrowserUpdateToOneWithWhereWithoutUsersInput, SharedBrowserUpdateWithoutUsersInput>, SharedBrowserUncheckedUpdateWithoutUsersInput>
   }
 
+  export type ChristmasPlayerUpdateManyWithoutUserNestedInput = {
+    create?: XOR<ChristmasPlayerCreateWithoutUserInput, ChristmasPlayerUncheckedCreateWithoutUserInput> | ChristmasPlayerCreateWithoutUserInput[] | ChristmasPlayerUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: ChristmasPlayerCreateOrConnectWithoutUserInput | ChristmasPlayerCreateOrConnectWithoutUserInput[]
+    upsert?: ChristmasPlayerUpsertWithWhereUniqueWithoutUserInput | ChristmasPlayerUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: ChristmasPlayerCreateManyUserInputEnvelope
+    set?: ChristmasPlayerWhereUniqueInput | ChristmasPlayerWhereUniqueInput[]
+    disconnect?: ChristmasPlayerWhereUniqueInput | ChristmasPlayerWhereUniqueInput[]
+    delete?: ChristmasPlayerWhereUniqueInput | ChristmasPlayerWhereUniqueInput[]
+    connect?: ChristmasPlayerWhereUniqueInput | ChristmasPlayerWhereUniqueInput[]
+    update?: ChristmasPlayerUpdateWithWhereUniqueWithoutUserInput | ChristmasPlayerUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: ChristmasPlayerUpdateManyWithWhereWithoutUserInput | ChristmasPlayerUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: ChristmasPlayerScalarWhereInput | ChristmasPlayerScalarWhereInput[]
+  }
+
   export type AccountObservationUncheckedUpdateManyWithoutUserNestedInput = {
     create?: XOR<AccountObservationCreateWithoutUserInput, AccountObservationUncheckedCreateWithoutUserInput> | AccountObservationCreateWithoutUserInput[] | AccountObservationUncheckedCreateWithoutUserInput[]
     connectOrCreate?: AccountObservationCreateOrConnectWithoutUserInput | AccountObservationCreateOrConnectWithoutUserInput[]
@@ -75307,6 +76698,20 @@ export namespace Prisma {
     update?: UserLevelUpStatUpdateWithWhereUniqueWithoutUserInput | UserLevelUpStatUpdateWithWhereUniqueWithoutUserInput[]
     updateMany?: UserLevelUpStatUpdateManyWithWhereWithoutUserInput | UserLevelUpStatUpdateManyWithWhereWithoutUserInput[]
     deleteMany?: UserLevelUpStatScalarWhereInput | UserLevelUpStatScalarWhereInput[]
+  }
+
+  export type ChristmasPlayerUncheckedUpdateManyWithoutUserNestedInput = {
+    create?: XOR<ChristmasPlayerCreateWithoutUserInput, ChristmasPlayerUncheckedCreateWithoutUserInput> | ChristmasPlayerCreateWithoutUserInput[] | ChristmasPlayerUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: ChristmasPlayerCreateOrConnectWithoutUserInput | ChristmasPlayerCreateOrConnectWithoutUserInput[]
+    upsert?: ChristmasPlayerUpsertWithWhereUniqueWithoutUserInput | ChristmasPlayerUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: ChristmasPlayerCreateManyUserInputEnvelope
+    set?: ChristmasPlayerWhereUniqueInput | ChristmasPlayerWhereUniqueInput[]
+    disconnect?: ChristmasPlayerWhereUniqueInput | ChristmasPlayerWhereUniqueInput[]
+    delete?: ChristmasPlayerWhereUniqueInput | ChristmasPlayerWhereUniqueInput[]
+    connect?: ChristmasPlayerWhereUniqueInput | ChristmasPlayerWhereUniqueInput[]
+    update?: ChristmasPlayerUpdateWithWhereUniqueWithoutUserInput | ChristmasPlayerUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: ChristmasPlayerUpdateManyWithWhereWithoutUserInput | ChristmasPlayerUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: ChristmasPlayerScalarWhereInput | ChristmasPlayerScalarWhereInput[]
   }
 
   export type UserCreateNestedOneWithoutAccountActivitySamplesInput = {
@@ -78607,6 +80012,36 @@ export namespace Prisma {
     not?: NestedUuidFilter<$PrismaModel> | string
   }
 
+  export type NestedIntFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel>
+    in?: number[] | ListIntFieldRefInput<$PrismaModel>
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntFilter<$PrismaModel> | number
+  }
+
+  export type NestedBoolFilter<$PrismaModel = never> = {
+    equals?: boolean | BooleanFieldRefInput<$PrismaModel>
+    not?: NestedBoolFilter<$PrismaModel> | boolean
+  }
+
+  export type NestedUuidWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: string | StringFieldRefInput<$PrismaModel>
+    in?: string[] | ListStringFieldRefInput<$PrismaModel>
+    notIn?: string[] | ListStringFieldRefInput<$PrismaModel>
+    lt?: string | StringFieldRefInput<$PrismaModel>
+    lte?: string | StringFieldRefInput<$PrismaModel>
+    gt?: string | StringFieldRefInput<$PrismaModel>
+    gte?: string | StringFieldRefInput<$PrismaModel>
+    not?: NestedUuidWithAggregatesFilter<$PrismaModel> | string
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedStringFilter<$PrismaModel>
+    _max?: NestedStringFilter<$PrismaModel>
+  }
+
   export type NestedStringFilter<$PrismaModel = never> = {
     equals?: string | StringFieldRefInput<$PrismaModel>
     in?: string[] | ListStringFieldRefInput<$PrismaModel>
@@ -78621,19 +80056,7 @@ export namespace Prisma {
     not?: NestedStringFilter<$PrismaModel> | string
   }
 
-  export type NestedEnumLangFilter<$PrismaModel = never> = {
-    equals?: $Enums.Lang | EnumLangFieldRefInput<$PrismaModel>
-    in?: $Enums.Lang[] | ListEnumLangFieldRefInput<$PrismaModel>
-    notIn?: $Enums.Lang[] | ListEnumLangFieldRefInput<$PrismaModel>
-    not?: NestedEnumLangFilter<$PrismaModel> | $Enums.Lang
-  }
-
-  export type NestedBoolFilter<$PrismaModel = never> = {
-    equals?: boolean | BooleanFieldRefInput<$PrismaModel>
-    not?: NestedBoolFilter<$PrismaModel> | boolean
-  }
-
-  export type NestedIntFilter<$PrismaModel = never> = {
+  export type NestedIntWithAggregatesFilter<$PrismaModel = never> = {
     equals?: number | IntFieldRefInput<$PrismaModel>
     in?: number[] | ListIntFieldRefInput<$PrismaModel>
     notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
@@ -78641,7 +80064,38 @@ export namespace Prisma {
     lte?: number | IntFieldRefInput<$PrismaModel>
     gt?: number | IntFieldRefInput<$PrismaModel>
     gte?: number | IntFieldRefInput<$PrismaModel>
-    not?: NestedIntFilter<$PrismaModel> | number
+    not?: NestedIntWithAggregatesFilter<$PrismaModel> | number
+    _count?: NestedIntFilter<$PrismaModel>
+    _avg?: NestedFloatFilter<$PrismaModel>
+    _sum?: NestedIntFilter<$PrismaModel>
+    _min?: NestedIntFilter<$PrismaModel>
+    _max?: NestedIntFilter<$PrismaModel>
+  }
+
+  export type NestedFloatFilter<$PrismaModel = never> = {
+    equals?: number | FloatFieldRefInput<$PrismaModel>
+    in?: number[] | ListFloatFieldRefInput<$PrismaModel>
+    notIn?: number[] | ListFloatFieldRefInput<$PrismaModel>
+    lt?: number | FloatFieldRefInput<$PrismaModel>
+    lte?: number | FloatFieldRefInput<$PrismaModel>
+    gt?: number | FloatFieldRefInput<$PrismaModel>
+    gte?: number | FloatFieldRefInput<$PrismaModel>
+    not?: NestedFloatFilter<$PrismaModel> | number
+  }
+
+  export type NestedBoolWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: boolean | BooleanFieldRefInput<$PrismaModel>
+    not?: NestedBoolWithAggregatesFilter<$PrismaModel> | boolean
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedBoolFilter<$PrismaModel>
+    _max?: NestedBoolFilter<$PrismaModel>
+  }
+
+  export type NestedEnumLangFilter<$PrismaModel = never> = {
+    equals?: $Enums.Lang | EnumLangFieldRefInput<$PrismaModel>
+    in?: $Enums.Lang[] | ListEnumLangFieldRefInput<$PrismaModel>
+    notIn?: $Enums.Lang[] | ListEnumLangFieldRefInput<$PrismaModel>
+    not?: NestedEnumLangFilter<$PrismaModel> | $Enums.Lang
   }
 
   export type NestedDateTimeNullableFilter<$PrismaModel = never> = {
@@ -78691,20 +80145,6 @@ export namespace Prisma {
     not?: NestedUuidNullableFilter<$PrismaModel> | string | null
   }
 
-  export type NestedUuidWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: string | StringFieldRefInput<$PrismaModel>
-    in?: string[] | ListStringFieldRefInput<$PrismaModel>
-    notIn?: string[] | ListStringFieldRefInput<$PrismaModel>
-    lt?: string | StringFieldRefInput<$PrismaModel>
-    lte?: string | StringFieldRefInput<$PrismaModel>
-    gt?: string | StringFieldRefInput<$PrismaModel>
-    gte?: string | StringFieldRefInput<$PrismaModel>
-    not?: NestedUuidWithAggregatesFilter<$PrismaModel> | string
-    _count?: NestedIntFilter<$PrismaModel>
-    _min?: NestedStringFilter<$PrismaModel>
-    _max?: NestedStringFilter<$PrismaModel>
-  }
-
   export type NestedStringWithAggregatesFilter<$PrismaModel = never> = {
     equals?: string | StringFieldRefInput<$PrismaModel>
     in?: string[] | ListStringFieldRefInput<$PrismaModel>
@@ -78730,41 +80170,6 @@ export namespace Prisma {
     _count?: NestedIntFilter<$PrismaModel>
     _min?: NestedEnumLangFilter<$PrismaModel>
     _max?: NestedEnumLangFilter<$PrismaModel>
-  }
-
-  export type NestedBoolWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: boolean | BooleanFieldRefInput<$PrismaModel>
-    not?: NestedBoolWithAggregatesFilter<$PrismaModel> | boolean
-    _count?: NestedIntFilter<$PrismaModel>
-    _min?: NestedBoolFilter<$PrismaModel>
-    _max?: NestedBoolFilter<$PrismaModel>
-  }
-
-  export type NestedIntWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: number | IntFieldRefInput<$PrismaModel>
-    in?: number[] | ListIntFieldRefInput<$PrismaModel>
-    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
-    lt?: number | IntFieldRefInput<$PrismaModel>
-    lte?: number | IntFieldRefInput<$PrismaModel>
-    gt?: number | IntFieldRefInput<$PrismaModel>
-    gte?: number | IntFieldRefInput<$PrismaModel>
-    not?: NestedIntWithAggregatesFilter<$PrismaModel> | number
-    _count?: NestedIntFilter<$PrismaModel>
-    _avg?: NestedFloatFilter<$PrismaModel>
-    _sum?: NestedIntFilter<$PrismaModel>
-    _min?: NestedIntFilter<$PrismaModel>
-    _max?: NestedIntFilter<$PrismaModel>
-  }
-
-  export type NestedFloatFilter<$PrismaModel = never> = {
-    equals?: number | FloatFieldRefInput<$PrismaModel>
-    in?: number[] | ListFloatFieldRefInput<$PrismaModel>
-    notIn?: number[] | ListFloatFieldRefInput<$PrismaModel>
-    lt?: number | FloatFieldRefInput<$PrismaModel>
-    lte?: number | FloatFieldRefInput<$PrismaModel>
-    gt?: number | FloatFieldRefInput<$PrismaModel>
-    gte?: number | FloatFieldRefInput<$PrismaModel>
-    not?: NestedFloatFilter<$PrismaModel> | number
   }
 
   export type NestedDateTimeNullableWithAggregatesFilter<$PrismaModel = never> = {
@@ -79281,6 +80686,202 @@ export namespace Prisma {
     _count?: NestedIntFilter<$PrismaModel>
     _min?: NestedEnumStatsGranularityFilter<$PrismaModel>
     _max?: NestedEnumStatsGranularityFilter<$PrismaModel>
+  }
+
+  export type UserCreateWithoutChristmasInput = {
+    id: string
+    appealReference?: string
+    lang?: $Enums.Lang
+    name: string
+    admin?: boolean
+    moderator?: boolean
+    bruteLimit?: number
+    gold?: number
+    fightSpeed?: number
+    backgroundMusic?: boolean
+    dinorpgDone?: Date | string | null
+    ips?: UserCreateipsInput | string[]
+    fingerprints?: UserCreatefingerprintsInput | string[]
+    browserIds?: UserCreatebrowserIdsInput | string[]
+    createdAt?: Date | string
+    bannedAt?: Date | string | null
+    banReason?: string | null
+    banAppealCode?: string | null
+    displayVersusPage?: boolean
+    alwaysDisplayScrubber?: boolean
+    displayOpponentDetails?: boolean
+    transferedBrutesCount?: number
+    termsAccepted?: boolean
+    lastSeen?: Date | string
+    accountObservations?: AccountObservationCreateNestedManyWithoutUserInput
+    accountActivitySamples?: AccountActivitySampleCreateNestedManyWithoutUserInput
+    sharedBrowserExemptions?: SharedBrowserExemptionCreateNestedManyWithoutUserInput
+    brutes?: BruteCreateNestedManyWithoutUserInput
+    achievements?: AchievementCreateNestedManyWithoutUserInput
+    pendingAchievements?: TournamentAchievementCreateNestedManyWithoutUserInput
+    titles?: TitleProgressCreateNestedManyWithoutUserInput
+    reports?: BruteReportCreateNestedManyWithoutUsersInput
+    tournamentGolds?: TournamentGoldCreateNestedManyWithoutUserInput
+    inventory?: InventoryItemCreateNestedManyWithoutUserInput
+    favoriteFights?: FightCreateNestedManyWithoutFavoritedByInput
+    following?: BruteCreateNestedManyWithoutFollowersInput
+    notifications?: NotificationCreateNestedManyWithoutUserInput
+    reportsHandled?: BruteReportCreateNestedManyWithoutHandlerInput
+    logs?: UserLogCreateNestedManyWithoutUserInput
+    stats?: UserStatsCreateNestedManyWithoutUserInput
+    levelUpStats?: UserLevelUpStatCreateNestedManyWithoutUserInput
+    sharedBrowser?: SharedBrowserCreateNestedOneWithoutUsersInput
+  }
+
+  export type UserUncheckedCreateWithoutChristmasInput = {
+    id: string
+    appealReference?: string
+    lang?: $Enums.Lang
+    name: string
+    admin?: boolean
+    moderator?: boolean
+    bruteLimit?: number
+    gold?: number
+    fightSpeed?: number
+    backgroundMusic?: boolean
+    dinorpgDone?: Date | string | null
+    ips?: UserCreateipsInput | string[]
+    fingerprints?: UserCreatefingerprintsInput | string[]
+    browserIds?: UserCreatebrowserIdsInput | string[]
+    createdAt?: Date | string
+    bannedAt?: Date | string | null
+    banReason?: string | null
+    banAppealCode?: string | null
+    displayVersusPage?: boolean
+    alwaysDisplayScrubber?: boolean
+    displayOpponentDetails?: boolean
+    transferedBrutesCount?: number
+    termsAccepted?: boolean
+    lastSeen?: Date | string
+    sharedBrowserId?: string | null
+    accountObservations?: AccountObservationUncheckedCreateNestedManyWithoutUserInput
+    accountActivitySamples?: AccountActivitySampleUncheckedCreateNestedManyWithoutUserInput
+    sharedBrowserExemptions?: SharedBrowserExemptionUncheckedCreateNestedManyWithoutUserInput
+    brutes?: BruteUncheckedCreateNestedManyWithoutUserInput
+    achievements?: AchievementUncheckedCreateNestedManyWithoutUserInput
+    pendingAchievements?: TournamentAchievementUncheckedCreateNestedManyWithoutUserInput
+    titles?: TitleProgressUncheckedCreateNestedManyWithoutUserInput
+    reports?: BruteReportUncheckedCreateNestedManyWithoutUsersInput
+    tournamentGolds?: TournamentGoldUncheckedCreateNestedManyWithoutUserInput
+    inventory?: InventoryItemUncheckedCreateNestedManyWithoutUserInput
+    favoriteFights?: FightUncheckedCreateNestedManyWithoutFavoritedByInput
+    following?: BruteUncheckedCreateNestedManyWithoutFollowersInput
+    notifications?: NotificationUncheckedCreateNestedManyWithoutUserInput
+    reportsHandled?: BruteReportUncheckedCreateNestedManyWithoutHandlerInput
+    logs?: UserLogUncheckedCreateNestedManyWithoutUserInput
+    stats?: UserStatsUncheckedCreateNestedManyWithoutUserInput
+    levelUpStats?: UserLevelUpStatUncheckedCreateNestedManyWithoutUserInput
+  }
+
+  export type UserCreateOrConnectWithoutChristmasInput = {
+    where: UserWhereUniqueInput
+    create: XOR<UserCreateWithoutChristmasInput, UserUncheckedCreateWithoutChristmasInput>
+  }
+
+  export type UserUpsertWithoutChristmasInput = {
+    update: XOR<UserUpdateWithoutChristmasInput, UserUncheckedUpdateWithoutChristmasInput>
+    create: XOR<UserCreateWithoutChristmasInput, UserUncheckedCreateWithoutChristmasInput>
+    where?: UserWhereInput
+  }
+
+  export type UserUpdateToOneWithWhereWithoutChristmasInput = {
+    where?: UserWhereInput
+    data: XOR<UserUpdateWithoutChristmasInput, UserUncheckedUpdateWithoutChristmasInput>
+  }
+
+  export type UserUpdateWithoutChristmasInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    appealReference?: StringFieldUpdateOperationsInput | string
+    lang?: EnumLangFieldUpdateOperationsInput | $Enums.Lang
+    name?: StringFieldUpdateOperationsInput | string
+    admin?: BoolFieldUpdateOperationsInput | boolean
+    moderator?: BoolFieldUpdateOperationsInput | boolean
+    bruteLimit?: IntFieldUpdateOperationsInput | number
+    gold?: IntFieldUpdateOperationsInput | number
+    fightSpeed?: IntFieldUpdateOperationsInput | number
+    backgroundMusic?: BoolFieldUpdateOperationsInput | boolean
+    dinorpgDone?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    ips?: UserUpdateipsInput | string[]
+    fingerprints?: UserUpdatefingerprintsInput | string[]
+    browserIds?: UserUpdatebrowserIdsInput | string[]
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    bannedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    banReason?: NullableStringFieldUpdateOperationsInput | string | null
+    banAppealCode?: NullableStringFieldUpdateOperationsInput | string | null
+    displayVersusPage?: BoolFieldUpdateOperationsInput | boolean
+    alwaysDisplayScrubber?: BoolFieldUpdateOperationsInput | boolean
+    displayOpponentDetails?: BoolFieldUpdateOperationsInput | boolean
+    transferedBrutesCount?: IntFieldUpdateOperationsInput | number
+    termsAccepted?: BoolFieldUpdateOperationsInput | boolean
+    lastSeen?: DateTimeFieldUpdateOperationsInput | Date | string
+    accountObservations?: AccountObservationUpdateManyWithoutUserNestedInput
+    accountActivitySamples?: AccountActivitySampleUpdateManyWithoutUserNestedInput
+    sharedBrowserExemptions?: SharedBrowserExemptionUpdateManyWithoutUserNestedInput
+    brutes?: BruteUpdateManyWithoutUserNestedInput
+    achievements?: AchievementUpdateManyWithoutUserNestedInput
+    pendingAchievements?: TournamentAchievementUpdateManyWithoutUserNestedInput
+    titles?: TitleProgressUpdateManyWithoutUserNestedInput
+    reports?: BruteReportUpdateManyWithoutUsersNestedInput
+    tournamentGolds?: TournamentGoldUpdateManyWithoutUserNestedInput
+    inventory?: InventoryItemUpdateManyWithoutUserNestedInput
+    favoriteFights?: FightUpdateManyWithoutFavoritedByNestedInput
+    following?: BruteUpdateManyWithoutFollowersNestedInput
+    notifications?: NotificationUpdateManyWithoutUserNestedInput
+    reportsHandled?: BruteReportUpdateManyWithoutHandlerNestedInput
+    logs?: UserLogUpdateManyWithoutUserNestedInput
+    stats?: UserStatsUpdateManyWithoutUserNestedInput
+    levelUpStats?: UserLevelUpStatUpdateManyWithoutUserNestedInput
+    sharedBrowser?: SharedBrowserUpdateOneWithoutUsersNestedInput
+  }
+
+  export type UserUncheckedUpdateWithoutChristmasInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    appealReference?: StringFieldUpdateOperationsInput | string
+    lang?: EnumLangFieldUpdateOperationsInput | $Enums.Lang
+    name?: StringFieldUpdateOperationsInput | string
+    admin?: BoolFieldUpdateOperationsInput | boolean
+    moderator?: BoolFieldUpdateOperationsInput | boolean
+    bruteLimit?: IntFieldUpdateOperationsInput | number
+    gold?: IntFieldUpdateOperationsInput | number
+    fightSpeed?: IntFieldUpdateOperationsInput | number
+    backgroundMusic?: BoolFieldUpdateOperationsInput | boolean
+    dinorpgDone?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    ips?: UserUpdateipsInput | string[]
+    fingerprints?: UserUpdatefingerprintsInput | string[]
+    browserIds?: UserUpdatebrowserIdsInput | string[]
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    bannedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    banReason?: NullableStringFieldUpdateOperationsInput | string | null
+    banAppealCode?: NullableStringFieldUpdateOperationsInput | string | null
+    displayVersusPage?: BoolFieldUpdateOperationsInput | boolean
+    alwaysDisplayScrubber?: BoolFieldUpdateOperationsInput | boolean
+    displayOpponentDetails?: BoolFieldUpdateOperationsInput | boolean
+    transferedBrutesCount?: IntFieldUpdateOperationsInput | number
+    termsAccepted?: BoolFieldUpdateOperationsInput | boolean
+    lastSeen?: DateTimeFieldUpdateOperationsInput | Date | string
+    sharedBrowserId?: NullableStringFieldUpdateOperationsInput | string | null
+    accountObservations?: AccountObservationUncheckedUpdateManyWithoutUserNestedInput
+    accountActivitySamples?: AccountActivitySampleUncheckedUpdateManyWithoutUserNestedInput
+    sharedBrowserExemptions?: SharedBrowserExemptionUncheckedUpdateManyWithoutUserNestedInput
+    brutes?: BruteUncheckedUpdateManyWithoutUserNestedInput
+    achievements?: AchievementUncheckedUpdateManyWithoutUserNestedInput
+    pendingAchievements?: TournamentAchievementUncheckedUpdateManyWithoutUserNestedInput
+    titles?: TitleProgressUncheckedUpdateManyWithoutUserNestedInput
+    reports?: BruteReportUncheckedUpdateManyWithoutUsersNestedInput
+    tournamentGolds?: TournamentGoldUncheckedUpdateManyWithoutUserNestedInput
+    inventory?: InventoryItemUncheckedUpdateManyWithoutUserNestedInput
+    favoriteFights?: FightUncheckedUpdateManyWithoutFavoritedByNestedInput
+    following?: BruteUncheckedUpdateManyWithoutFollowersNestedInput
+    notifications?: NotificationUncheckedUpdateManyWithoutUserNestedInput
+    reportsHandled?: BruteReportUncheckedUpdateManyWithoutHandlerNestedInput
+    logs?: UserLogUncheckedUpdateManyWithoutUserNestedInput
+    stats?: UserStatsUncheckedUpdateManyWithoutUserNestedInput
+    levelUpStats?: UserLevelUpStatUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type AccountObservationCreateWithoutUserInput = {
@@ -80137,6 +81738,26 @@ export namespace Prisma {
     create: XOR<SharedBrowserCreateWithoutUsersInput, SharedBrowserUncheckedCreateWithoutUsersInput>
   }
 
+  export type ChristmasPlayerCreateWithoutUserInput = {
+    year: number
+    opened?: boolean
+  }
+
+  export type ChristmasPlayerUncheckedCreateWithoutUserInput = {
+    year: number
+    opened?: boolean
+  }
+
+  export type ChristmasPlayerCreateOrConnectWithoutUserInput = {
+    where: ChristmasPlayerWhereUniqueInput
+    create: XOR<ChristmasPlayerCreateWithoutUserInput, ChristmasPlayerUncheckedCreateWithoutUserInput>
+  }
+
+  export type ChristmasPlayerCreateManyUserInputEnvelope = {
+    data: ChristmasPlayerCreateManyUserInput | ChristmasPlayerCreateManyUserInput[]
+    skipDuplicates?: boolean
+  }
+
   export type AccountObservationUpsertWithWhereUniqueWithoutUserInput = {
     where: AccountObservationWhereUniqueInput
     update: XOR<AccountObservationUpdateWithoutUserInput, AccountObservationUncheckedUpdateWithoutUserInput>
@@ -80703,6 +82324,31 @@ export namespace Prisma {
     exemptions?: SharedBrowserExemptionUncheckedUpdateManyWithoutBrowserNestedInput
   }
 
+  export type ChristmasPlayerUpsertWithWhereUniqueWithoutUserInput = {
+    where: ChristmasPlayerWhereUniqueInput
+    update: XOR<ChristmasPlayerUpdateWithoutUserInput, ChristmasPlayerUncheckedUpdateWithoutUserInput>
+    create: XOR<ChristmasPlayerCreateWithoutUserInput, ChristmasPlayerUncheckedCreateWithoutUserInput>
+  }
+
+  export type ChristmasPlayerUpdateWithWhereUniqueWithoutUserInput = {
+    where: ChristmasPlayerWhereUniqueInput
+    data: XOR<ChristmasPlayerUpdateWithoutUserInput, ChristmasPlayerUncheckedUpdateWithoutUserInput>
+  }
+
+  export type ChristmasPlayerUpdateManyWithWhereWithoutUserInput = {
+    where: ChristmasPlayerScalarWhereInput
+    data: XOR<ChristmasPlayerUpdateManyMutationInput, ChristmasPlayerUncheckedUpdateManyWithoutUserInput>
+  }
+
+  export type ChristmasPlayerScalarWhereInput = {
+    AND?: ChristmasPlayerScalarWhereInput | ChristmasPlayerScalarWhereInput[]
+    OR?: ChristmasPlayerScalarWhereInput[]
+    NOT?: ChristmasPlayerScalarWhereInput | ChristmasPlayerScalarWhereInput[]
+    userId?: UuidFilter<"ChristmasPlayer"> | string
+    year?: IntFilter<"ChristmasPlayer"> | number
+    opened?: BoolFilter<"ChristmasPlayer"> | boolean
+  }
+
   export type UserCreateWithoutAccountActivitySamplesInput = {
     id: string
     appealReference?: string
@@ -80745,6 +82391,7 @@ export namespace Prisma {
     stats?: UserStatsCreateNestedManyWithoutUserInput
     levelUpStats?: UserLevelUpStatCreateNestedManyWithoutUserInput
     sharedBrowser?: SharedBrowserCreateNestedOneWithoutUsersInput
+    christmas?: ChristmasPlayerCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutAccountActivitySamplesInput = {
@@ -80789,6 +82436,7 @@ export namespace Prisma {
     logs?: UserLogUncheckedCreateNestedManyWithoutUserInput
     stats?: UserStatsUncheckedCreateNestedManyWithoutUserInput
     levelUpStats?: UserLevelUpStatUncheckedCreateNestedManyWithoutUserInput
+    christmas?: ChristmasPlayerUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutAccountActivitySamplesInput = {
@@ -80849,6 +82497,7 @@ export namespace Prisma {
     stats?: UserStatsUpdateManyWithoutUserNestedInput
     levelUpStats?: UserLevelUpStatUpdateManyWithoutUserNestedInput
     sharedBrowser?: SharedBrowserUpdateOneWithoutUsersNestedInput
+    christmas?: ChristmasPlayerUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutAccountActivitySamplesInput = {
@@ -80893,6 +82542,7 @@ export namespace Prisma {
     logs?: UserLogUncheckedUpdateManyWithoutUserNestedInput
     stats?: UserStatsUncheckedUpdateManyWithoutUserNestedInput
     levelUpStats?: UserLevelUpStatUncheckedUpdateManyWithoutUserNestedInput
+    christmas?: ChristmasPlayerUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type UserCreateWithoutAccountObservationsInput = {
@@ -80937,6 +82587,7 @@ export namespace Prisma {
     stats?: UserStatsCreateNestedManyWithoutUserInput
     levelUpStats?: UserLevelUpStatCreateNestedManyWithoutUserInput
     sharedBrowser?: SharedBrowserCreateNestedOneWithoutUsersInput
+    christmas?: ChristmasPlayerCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutAccountObservationsInput = {
@@ -80981,6 +82632,7 @@ export namespace Prisma {
     logs?: UserLogUncheckedCreateNestedManyWithoutUserInput
     stats?: UserStatsUncheckedCreateNestedManyWithoutUserInput
     levelUpStats?: UserLevelUpStatUncheckedCreateNestedManyWithoutUserInput
+    christmas?: ChristmasPlayerUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutAccountObservationsInput = {
@@ -81041,6 +82693,7 @@ export namespace Prisma {
     stats?: UserStatsUpdateManyWithoutUserNestedInput
     levelUpStats?: UserLevelUpStatUpdateManyWithoutUserNestedInput
     sharedBrowser?: SharedBrowserUpdateOneWithoutUsersNestedInput
+    christmas?: ChristmasPlayerUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutAccountObservationsInput = {
@@ -81085,6 +82738,7 @@ export namespace Prisma {
     logs?: UserLogUncheckedUpdateManyWithoutUserNestedInput
     stats?: UserStatsUncheckedUpdateManyWithoutUserNestedInput
     levelUpStats?: UserLevelUpStatUncheckedUpdateManyWithoutUserNestedInput
+    christmas?: ChristmasPlayerUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type UserCreateWithoutLogsInput = {
@@ -81129,6 +82783,7 @@ export namespace Prisma {
     stats?: UserStatsCreateNestedManyWithoutUserInput
     levelUpStats?: UserLevelUpStatCreateNestedManyWithoutUserInput
     sharedBrowser?: SharedBrowserCreateNestedOneWithoutUsersInput
+    christmas?: ChristmasPlayerCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutLogsInput = {
@@ -81173,6 +82828,7 @@ export namespace Prisma {
     reportsHandled?: BruteReportUncheckedCreateNestedManyWithoutHandlerInput
     stats?: UserStatsUncheckedCreateNestedManyWithoutUserInput
     levelUpStats?: UserLevelUpStatUncheckedCreateNestedManyWithoutUserInput
+    christmas?: ChristmasPlayerUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutLogsInput = {
@@ -81414,6 +83070,7 @@ export namespace Prisma {
     stats?: UserStatsUpdateManyWithoutUserNestedInput
     levelUpStats?: UserLevelUpStatUpdateManyWithoutUserNestedInput
     sharedBrowser?: SharedBrowserUpdateOneWithoutUsersNestedInput
+    christmas?: ChristmasPlayerUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutLogsInput = {
@@ -81458,6 +83115,7 @@ export namespace Prisma {
     reportsHandled?: BruteReportUncheckedUpdateManyWithoutHandlerNestedInput
     stats?: UserStatsUncheckedUpdateManyWithoutUserNestedInput
     levelUpStats?: UserLevelUpStatUncheckedUpdateManyWithoutUserNestedInput
+    christmas?: ChristmasPlayerUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type BruteUpsertWithoutUserlogsInput = {
@@ -81689,6 +83347,7 @@ export namespace Prisma {
     stats?: UserStatsCreateNestedManyWithoutUserInput
     levelUpStats?: UserLevelUpStatCreateNestedManyWithoutUserInput
     sharedBrowser?: SharedBrowserCreateNestedOneWithoutUsersInput
+    christmas?: ChristmasPlayerCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutBrutesInput = {
@@ -81733,6 +83392,7 @@ export namespace Prisma {
     logs?: UserLogUncheckedCreateNestedManyWithoutUserInput
     stats?: UserStatsUncheckedCreateNestedManyWithoutUserInput
     levelUpStats?: UserLevelUpStatUncheckedCreateNestedManyWithoutUserInput
+    christmas?: ChristmasPlayerUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutBrutesInput = {
@@ -83114,6 +84774,7 @@ export namespace Prisma {
     stats?: UserStatsCreateNestedManyWithoutUserInput
     levelUpStats?: UserLevelUpStatCreateNestedManyWithoutUserInput
     sharedBrowser?: SharedBrowserCreateNestedOneWithoutUsersInput
+    christmas?: ChristmasPlayerCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutFollowingInput = {
@@ -83158,6 +84819,7 @@ export namespace Prisma {
     logs?: UserLogUncheckedCreateNestedManyWithoutUserInput
     stats?: UserStatsUncheckedCreateNestedManyWithoutUserInput
     levelUpStats?: UserLevelUpStatUncheckedCreateNestedManyWithoutUserInput
+    christmas?: ChristmasPlayerUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutFollowingInput = {
@@ -83485,6 +85147,7 @@ export namespace Prisma {
     stats?: UserStatsUpdateManyWithoutUserNestedInput
     levelUpStats?: UserLevelUpStatUpdateManyWithoutUserNestedInput
     sharedBrowser?: SharedBrowserUpdateOneWithoutUsersNestedInput
+    christmas?: ChristmasPlayerUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutBrutesInput = {
@@ -83529,6 +85192,7 @@ export namespace Prisma {
     logs?: UserLogUncheckedUpdateManyWithoutUserNestedInput
     stats?: UserStatsUncheckedUpdateManyWithoutUserNestedInput
     levelUpStats?: UserLevelUpStatUncheckedUpdateManyWithoutUserNestedInput
+    christmas?: ChristmasPlayerUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type BruteUpsertWithoutPupilsInput = {
@@ -85776,6 +87440,7 @@ export namespace Prisma {
     stats?: UserStatsCreateNestedManyWithoutUserInput
     levelUpStats?: UserLevelUpStatCreateNestedManyWithoutUserInput
     sharedBrowser?: SharedBrowserCreateNestedOneWithoutUsersInput
+    christmas?: ChristmasPlayerCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutFavoriteFightsInput = {
@@ -85820,6 +87485,7 @@ export namespace Prisma {
     logs?: UserLogUncheckedCreateNestedManyWithoutUserInput
     stats?: UserStatsUncheckedCreateNestedManyWithoutUserInput
     levelUpStats?: UserLevelUpStatUncheckedCreateNestedManyWithoutUserInput
+    christmas?: ChristmasPlayerUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutFavoriteFightsInput = {
@@ -87864,6 +89530,7 @@ export namespace Prisma {
     stats?: UserStatsCreateNestedManyWithoutUserInput
     levelUpStats?: UserLevelUpStatCreateNestedManyWithoutUserInput
     sharedBrowser?: SharedBrowserCreateNestedOneWithoutUsersInput
+    christmas?: ChristmasPlayerCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutPendingAchievementsInput = {
@@ -87908,6 +89575,7 @@ export namespace Prisma {
     logs?: UserLogUncheckedCreateNestedManyWithoutUserInput
     stats?: UserStatsUncheckedCreateNestedManyWithoutUserInput
     levelUpStats?: UserLevelUpStatUncheckedCreateNestedManyWithoutUserInput
+    christmas?: ChristmasPlayerUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutPendingAchievementsInput = {
@@ -88155,6 +89823,7 @@ export namespace Prisma {
     stats?: UserStatsUpdateManyWithoutUserNestedInput
     levelUpStats?: UserLevelUpStatUpdateManyWithoutUserNestedInput
     sharedBrowser?: SharedBrowserUpdateOneWithoutUsersNestedInput
+    christmas?: ChristmasPlayerUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutPendingAchievementsInput = {
@@ -88199,6 +89868,7 @@ export namespace Prisma {
     logs?: UserLogUncheckedUpdateManyWithoutUserNestedInput
     stats?: UserStatsUncheckedUpdateManyWithoutUserNestedInput
     levelUpStats?: UserLevelUpStatUncheckedUpdateManyWithoutUserNestedInput
+    christmas?: ChristmasPlayerUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type UserCreateWithoutTournamentGoldsInput = {
@@ -88243,6 +89913,7 @@ export namespace Prisma {
     stats?: UserStatsCreateNestedManyWithoutUserInput
     levelUpStats?: UserLevelUpStatCreateNestedManyWithoutUserInput
     sharedBrowser?: SharedBrowserCreateNestedOneWithoutUsersInput
+    christmas?: ChristmasPlayerCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutTournamentGoldsInput = {
@@ -88287,6 +89958,7 @@ export namespace Prisma {
     logs?: UserLogUncheckedCreateNestedManyWithoutUserInput
     stats?: UserStatsUncheckedCreateNestedManyWithoutUserInput
     levelUpStats?: UserLevelUpStatUncheckedCreateNestedManyWithoutUserInput
+    christmas?: ChristmasPlayerUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutTournamentGoldsInput = {
@@ -88347,6 +90019,7 @@ export namespace Prisma {
     stats?: UserStatsUpdateManyWithoutUserNestedInput
     levelUpStats?: UserLevelUpStatUpdateManyWithoutUserNestedInput
     sharedBrowser?: SharedBrowserUpdateOneWithoutUsersNestedInput
+    christmas?: ChristmasPlayerUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutTournamentGoldsInput = {
@@ -88391,6 +90064,7 @@ export namespace Prisma {
     logs?: UserLogUncheckedUpdateManyWithoutUserNestedInput
     stats?: UserStatsUncheckedUpdateManyWithoutUserNestedInput
     levelUpStats?: UserLevelUpStatUncheckedUpdateManyWithoutUserNestedInput
+    christmas?: ChristmasPlayerUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type BruteCreateWithoutTournamentXpsInput = {
@@ -89171,6 +90845,7 @@ export namespace Prisma {
     stats?: UserStatsCreateNestedManyWithoutUserInput
     levelUpStats?: UserLevelUpStatCreateNestedManyWithoutUserInput
     sharedBrowser?: SharedBrowserCreateNestedOneWithoutUsersInput
+    christmas?: ChristmasPlayerCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutTitlesInput = {
@@ -89215,6 +90890,7 @@ export namespace Prisma {
     logs?: UserLogUncheckedCreateNestedManyWithoutUserInput
     stats?: UserStatsUncheckedCreateNestedManyWithoutUserInput
     levelUpStats?: UserLevelUpStatUncheckedCreateNestedManyWithoutUserInput
+    christmas?: ChristmasPlayerUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutTitlesInput = {
@@ -89456,6 +91132,7 @@ export namespace Prisma {
     stats?: UserStatsUpdateManyWithoutUserNestedInput
     levelUpStats?: UserLevelUpStatUpdateManyWithoutUserNestedInput
     sharedBrowser?: SharedBrowserUpdateOneWithoutUsersNestedInput
+    christmas?: ChristmasPlayerUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutTitlesInput = {
@@ -89500,6 +91177,7 @@ export namespace Prisma {
     logs?: UserLogUncheckedUpdateManyWithoutUserNestedInput
     stats?: UserStatsUncheckedUpdateManyWithoutUserNestedInput
     levelUpStats?: UserLevelUpStatUncheckedUpdateManyWithoutUserNestedInput
+    christmas?: ChristmasPlayerUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type BruteUpsertWithoutTitlesInput = {
@@ -89912,6 +91590,7 @@ export namespace Prisma {
     stats?: UserStatsCreateNestedManyWithoutUserInput
     levelUpStats?: UserLevelUpStatCreateNestedManyWithoutUserInput
     sharedBrowser?: SharedBrowserCreateNestedOneWithoutUsersInput
+    christmas?: ChristmasPlayerCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutAchievementsInput = {
@@ -89956,6 +91635,7 @@ export namespace Prisma {
     logs?: UserLogUncheckedCreateNestedManyWithoutUserInput
     stats?: UserStatsUncheckedCreateNestedManyWithoutUserInput
     levelUpStats?: UserLevelUpStatUncheckedCreateNestedManyWithoutUserInput
+    christmas?: ChristmasPlayerUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutAchievementsInput = {
@@ -90203,6 +91883,7 @@ export namespace Prisma {
     stats?: UserStatsUpdateManyWithoutUserNestedInput
     levelUpStats?: UserLevelUpStatUpdateManyWithoutUserNestedInput
     sharedBrowser?: SharedBrowserUpdateOneWithoutUsersNestedInput
+    christmas?: ChristmasPlayerUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutAchievementsInput = {
@@ -90247,6 +91928,7 @@ export namespace Prisma {
     logs?: UserLogUncheckedUpdateManyWithoutUserNestedInput
     stats?: UserStatsUncheckedUpdateManyWithoutUserNestedInput
     levelUpStats?: UserLevelUpStatUncheckedUpdateManyWithoutUserNestedInput
+    christmas?: ChristmasPlayerUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type BruteCreateWithoutReportsInput = {
@@ -90472,6 +92154,7 @@ export namespace Prisma {
     stats?: UserStatsCreateNestedManyWithoutUserInput
     levelUpStats?: UserLevelUpStatCreateNestedManyWithoutUserInput
     sharedBrowser?: SharedBrowserCreateNestedOneWithoutUsersInput
+    christmas?: ChristmasPlayerCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutReportsInput = {
@@ -90516,6 +92199,7 @@ export namespace Prisma {
     logs?: UserLogUncheckedCreateNestedManyWithoutUserInput
     stats?: UserStatsUncheckedCreateNestedManyWithoutUserInput
     levelUpStats?: UserLevelUpStatUncheckedCreateNestedManyWithoutUserInput
+    christmas?: ChristmasPlayerUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutReportsInput = {
@@ -90565,6 +92249,7 @@ export namespace Prisma {
     stats?: UserStatsCreateNestedManyWithoutUserInput
     levelUpStats?: UserLevelUpStatCreateNestedManyWithoutUserInput
     sharedBrowser?: SharedBrowserCreateNestedOneWithoutUsersInput
+    christmas?: ChristmasPlayerCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutReportsHandledInput = {
@@ -90609,6 +92294,7 @@ export namespace Prisma {
     logs?: UserLogUncheckedCreateNestedManyWithoutUserInput
     stats?: UserStatsUncheckedCreateNestedManyWithoutUserInput
     levelUpStats?: UserLevelUpStatUncheckedCreateNestedManyWithoutUserInput
+    christmas?: ChristmasPlayerUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutReportsHandledInput = {
@@ -90872,6 +92558,7 @@ export namespace Prisma {
     stats?: UserStatsUpdateManyWithoutUserNestedInput
     levelUpStats?: UserLevelUpStatUpdateManyWithoutUserNestedInput
     sharedBrowser?: SharedBrowserUpdateOneWithoutUsersNestedInput
+    christmas?: ChristmasPlayerUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutReportsHandledInput = {
@@ -90916,6 +92603,7 @@ export namespace Prisma {
     logs?: UserLogUncheckedUpdateManyWithoutUserNestedInput
     stats?: UserStatsUncheckedUpdateManyWithoutUserNestedInput
     levelUpStats?: UserLevelUpStatUncheckedUpdateManyWithoutUserNestedInput
+    christmas?: ChristmasPlayerUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type UserCreateWithoutSharedBrowserInput = {
@@ -90960,6 +92648,7 @@ export namespace Prisma {
     logs?: UserLogCreateNestedManyWithoutUserInput
     stats?: UserStatsCreateNestedManyWithoutUserInput
     levelUpStats?: UserLevelUpStatCreateNestedManyWithoutUserInput
+    christmas?: ChristmasPlayerCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutSharedBrowserInput = {
@@ -91004,6 +92693,7 @@ export namespace Prisma {
     logs?: UserLogUncheckedCreateNestedManyWithoutUserInput
     stats?: UserStatsUncheckedCreateNestedManyWithoutUserInput
     levelUpStats?: UserLevelUpStatUncheckedCreateNestedManyWithoutUserInput
+    christmas?: ChristmasPlayerUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutSharedBrowserInput = {
@@ -91133,6 +92823,7 @@ export namespace Prisma {
     stats?: UserStatsCreateNestedManyWithoutUserInput
     levelUpStats?: UserLevelUpStatCreateNestedManyWithoutUserInput
     sharedBrowser?: SharedBrowserCreateNestedOneWithoutUsersInput
+    christmas?: ChristmasPlayerCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutSharedBrowserExemptionsInput = {
@@ -91177,6 +92868,7 @@ export namespace Prisma {
     logs?: UserLogUncheckedCreateNestedManyWithoutUserInput
     stats?: UserStatsUncheckedCreateNestedManyWithoutUserInput
     levelUpStats?: UserLevelUpStatUncheckedCreateNestedManyWithoutUserInput
+    christmas?: ChristmasPlayerUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutSharedBrowserExemptionsInput = {
@@ -91262,6 +92954,7 @@ export namespace Prisma {
     stats?: UserStatsUpdateManyWithoutUserNestedInput
     levelUpStats?: UserLevelUpStatUpdateManyWithoutUserNestedInput
     sharedBrowser?: SharedBrowserUpdateOneWithoutUsersNestedInput
+    christmas?: ChristmasPlayerUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutSharedBrowserExemptionsInput = {
@@ -91306,6 +92999,7 @@ export namespace Prisma {
     logs?: UserLogUncheckedUpdateManyWithoutUserNestedInput
     stats?: UserStatsUncheckedUpdateManyWithoutUserNestedInput
     levelUpStats?: UserLevelUpStatUncheckedUpdateManyWithoutUserNestedInput
+    christmas?: ChristmasPlayerUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type MultipleAccountCaseReviewCreateWithoutCaseInput = {
@@ -95269,6 +96963,7 @@ export namespace Prisma {
     stats?: UserStatsCreateNestedManyWithoutUserInput
     levelUpStats?: UserLevelUpStatCreateNestedManyWithoutUserInput
     sharedBrowser?: SharedBrowserCreateNestedOneWithoutUsersInput
+    christmas?: ChristmasPlayerCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutInventoryInput = {
@@ -95313,6 +97008,7 @@ export namespace Prisma {
     logs?: UserLogUncheckedCreateNestedManyWithoutUserInput
     stats?: UserStatsUncheckedCreateNestedManyWithoutUserInput
     levelUpStats?: UserLevelUpStatUncheckedCreateNestedManyWithoutUserInput
+    christmas?: ChristmasPlayerUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutInventoryInput = {
@@ -95560,6 +97256,7 @@ export namespace Prisma {
     stats?: UserStatsUpdateManyWithoutUserNestedInput
     levelUpStats?: UserLevelUpStatUpdateManyWithoutUserNestedInput
     sharedBrowser?: SharedBrowserUpdateOneWithoutUsersNestedInput
+    christmas?: ChristmasPlayerUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutInventoryInput = {
@@ -95604,6 +97301,7 @@ export namespace Prisma {
     logs?: UserLogUncheckedUpdateManyWithoutUserNestedInput
     stats?: UserStatsUncheckedUpdateManyWithoutUserNestedInput
     levelUpStats?: UserLevelUpStatUncheckedUpdateManyWithoutUserNestedInput
+    christmas?: ChristmasPlayerUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type BruteCreateWithoutEventInput = {
@@ -96270,6 +97968,7 @@ export namespace Prisma {
     stats?: UserStatsCreateNestedManyWithoutUserInput
     levelUpStats?: UserLevelUpStatCreateNestedManyWithoutUserInput
     sharedBrowser?: SharedBrowserCreateNestedOneWithoutUsersInput
+    christmas?: ChristmasPlayerCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutNotificationsInput = {
@@ -96314,6 +98013,7 @@ export namespace Prisma {
     logs?: UserLogUncheckedCreateNestedManyWithoutUserInput
     stats?: UserStatsUncheckedCreateNestedManyWithoutUserInput
     levelUpStats?: UserLevelUpStatUncheckedCreateNestedManyWithoutUserInput
+    christmas?: ChristmasPlayerUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutNotificationsInput = {
@@ -96374,6 +98074,7 @@ export namespace Prisma {
     stats?: UserStatsUpdateManyWithoutUserNestedInput
     levelUpStats?: UserLevelUpStatUpdateManyWithoutUserNestedInput
     sharedBrowser?: SharedBrowserUpdateOneWithoutUsersNestedInput
+    christmas?: ChristmasPlayerUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutNotificationsInput = {
@@ -96418,6 +98119,7 @@ export namespace Prisma {
     logs?: UserLogUncheckedUpdateManyWithoutUserNestedInput
     stats?: UserStatsUncheckedUpdateManyWithoutUserNestedInput
     levelUpStats?: UserLevelUpStatUncheckedUpdateManyWithoutUserNestedInput
+    christmas?: ChristmasPlayerUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type ClanCreateWithoutRolesInput = {
@@ -96760,6 +98462,7 @@ export namespace Prisma {
     logs?: UserLogCreateNestedManyWithoutUserInput
     levelUpStats?: UserLevelUpStatCreateNestedManyWithoutUserInput
     sharedBrowser?: SharedBrowserCreateNestedOneWithoutUsersInput
+    christmas?: ChristmasPlayerCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutStatsInput = {
@@ -96804,6 +98507,7 @@ export namespace Prisma {
     reportsHandled?: BruteReportUncheckedCreateNestedManyWithoutHandlerInput
     logs?: UserLogUncheckedCreateNestedManyWithoutUserInput
     levelUpStats?: UserLevelUpStatUncheckedCreateNestedManyWithoutUserInput
+    christmas?: ChristmasPlayerUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutStatsInput = {
@@ -96864,6 +98568,7 @@ export namespace Prisma {
     logs?: UserLogUpdateManyWithoutUserNestedInput
     levelUpStats?: UserLevelUpStatUpdateManyWithoutUserNestedInput
     sharedBrowser?: SharedBrowserUpdateOneWithoutUsersNestedInput
+    christmas?: ChristmasPlayerUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutStatsInput = {
@@ -96908,6 +98613,7 @@ export namespace Prisma {
     reportsHandled?: BruteReportUncheckedUpdateManyWithoutHandlerNestedInput
     logs?: UserLogUncheckedUpdateManyWithoutUserNestedInput
     levelUpStats?: UserLevelUpStatUncheckedUpdateManyWithoutUserNestedInput
+    christmas?: ChristmasPlayerUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type BruteCreateWithoutStatsInput = {
@@ -97320,6 +99026,7 @@ export namespace Prisma {
     logs?: UserLogCreateNestedManyWithoutUserInput
     stats?: UserStatsCreateNestedManyWithoutUserInput
     sharedBrowser?: SharedBrowserCreateNestedOneWithoutUsersInput
+    christmas?: ChristmasPlayerCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutLevelUpStatsInput = {
@@ -97364,6 +99071,7 @@ export namespace Prisma {
     reportsHandled?: BruteReportUncheckedCreateNestedManyWithoutHandlerInput
     logs?: UserLogUncheckedCreateNestedManyWithoutUserInput
     stats?: UserStatsUncheckedCreateNestedManyWithoutUserInput
+    christmas?: ChristmasPlayerUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutLevelUpStatsInput = {
@@ -97424,6 +99132,7 @@ export namespace Prisma {
     logs?: UserLogUpdateManyWithoutUserNestedInput
     stats?: UserStatsUpdateManyWithoutUserNestedInput
     sharedBrowser?: SharedBrowserUpdateOneWithoutUsersNestedInput
+    christmas?: ChristmasPlayerUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutLevelUpStatsInput = {
@@ -97468,6 +99177,7 @@ export namespace Prisma {
     reportsHandled?: BruteReportUncheckedUpdateManyWithoutHandlerNestedInput
     logs?: UserLogUncheckedUpdateManyWithoutUserNestedInput
     stats?: UserStatsUncheckedUpdateManyWithoutUserNestedInput
+    christmas?: ChristmasPlayerUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type BruteCreateWithoutLevelUpStatsInput = {
@@ -98027,6 +99737,11 @@ export namespace Prisma {
     picked?: number
     createdAt?: Date | string
     updatedAt?: Date | string
+  }
+
+  export type ChristmasPlayerCreateManyUserInput = {
+    year: number
+    opened?: boolean
   }
 
   export type AccountObservationUpdateWithoutUserInput = {
@@ -98990,6 +100705,21 @@ export namespace Prisma {
     picked?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ChristmasPlayerUpdateWithoutUserInput = {
+    year?: IntFieldUpdateOperationsInput | number
+    opened?: BoolFieldUpdateOperationsInput | boolean
+  }
+
+  export type ChristmasPlayerUncheckedUpdateWithoutUserInput = {
+    year?: IntFieldUpdateOperationsInput | number
+    opened?: BoolFieldUpdateOperationsInput | boolean
+  }
+
+  export type ChristmasPlayerUncheckedUpdateManyWithoutUserInput = {
+    year?: IntFieldUpdateOperationsInput | number
+    opened?: BoolFieldUpdateOperationsInput | boolean
   }
 
   export type BruteCreateManyMasterInput = {
@@ -100458,6 +102188,7 @@ export namespace Prisma {
     stats?: UserStatsUpdateManyWithoutUserNestedInput
     levelUpStats?: UserLevelUpStatUpdateManyWithoutUserNestedInput
     sharedBrowser?: SharedBrowserUpdateOneWithoutUsersNestedInput
+    christmas?: ChristmasPlayerUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutFollowingInput = {
@@ -100502,6 +102233,7 @@ export namespace Prisma {
     logs?: UserLogUncheckedUpdateManyWithoutUserNestedInput
     stats?: UserStatsUncheckedUpdateManyWithoutUserNestedInput
     levelUpStats?: UserLevelUpStatUncheckedUpdateManyWithoutUserNestedInput
+    christmas?: ChristmasPlayerUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateManyWithoutFollowingInput = {
@@ -100832,6 +102564,7 @@ export namespace Prisma {
     stats?: UserStatsUpdateManyWithoutUserNestedInput
     levelUpStats?: UserLevelUpStatUpdateManyWithoutUserNestedInput
     sharedBrowser?: SharedBrowserUpdateOneWithoutUsersNestedInput
+    christmas?: ChristmasPlayerUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutFavoriteFightsInput = {
@@ -100876,6 +102609,7 @@ export namespace Prisma {
     logs?: UserLogUncheckedUpdateManyWithoutUserNestedInput
     stats?: UserStatsUncheckedUpdateManyWithoutUserNestedInput
     levelUpStats?: UserLevelUpStatUncheckedUpdateManyWithoutUserNestedInput
+    christmas?: ChristmasPlayerUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateManyWithoutFavoriteFightsInput = {
@@ -101313,6 +103047,7 @@ export namespace Prisma {
     stats?: UserStatsUpdateManyWithoutUserNestedInput
     levelUpStats?: UserLevelUpStatUpdateManyWithoutUserNestedInput
     sharedBrowser?: SharedBrowserUpdateOneWithoutUsersNestedInput
+    christmas?: ChristmasPlayerUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutReportsInput = {
@@ -101357,6 +103092,7 @@ export namespace Prisma {
     logs?: UserLogUncheckedUpdateManyWithoutUserNestedInput
     stats?: UserStatsUncheckedUpdateManyWithoutUserNestedInput
     levelUpStats?: UserLevelUpStatUncheckedUpdateManyWithoutUserNestedInput
+    christmas?: ChristmasPlayerUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateManyWithoutReportsInput = {
@@ -101463,6 +103199,7 @@ export namespace Prisma {
     logs?: UserLogUpdateManyWithoutUserNestedInput
     stats?: UserStatsUpdateManyWithoutUserNestedInput
     levelUpStats?: UserLevelUpStatUpdateManyWithoutUserNestedInput
+    christmas?: ChristmasPlayerUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutSharedBrowserInput = {
@@ -101507,6 +103244,7 @@ export namespace Prisma {
     logs?: UserLogUncheckedUpdateManyWithoutUserNestedInput
     stats?: UserStatsUncheckedUpdateManyWithoutUserNestedInput
     levelUpStats?: UserLevelUpStatUncheckedUpdateManyWithoutUserNestedInput
+    christmas?: ChristmasPlayerUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateManyWithoutSharedBrowserInput = {

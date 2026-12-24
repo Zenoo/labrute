@@ -5,13 +5,14 @@ import {
   BossName, Gender, PetName,
 } from '@labrute/prisma';
 import dayjs from 'dayjs';
+import { isChristmas } from '../christmas';
 import { AdjustmentFilter } from 'pixi-filters/adjustment';
 import { Application, Filter } from 'pixi.js';
 import {
   Animation, FighterAppearance, FighterHolder as PixiFighterHolder, SpeedRef,
 } from 'labrute-pixi-fighter';
 
-const appearance = (fighter: Fighter): FighterAppearance => {
+const appearance = (fighter: Fighter, christmas: boolean): FighterAppearance => {
   const boss = fighter.type === 'boss' ? bosses.find(({ name }) => name === fighter.name) : undefined;
 
   if (fighter.type === 'boss' && !boss) {
@@ -38,30 +39,18 @@ const appearance = (fighter: Fighter): FighterAppearance => {
 
   let filters: Filter[] = [];
 
-  // Change color on bosses
-  if (fighter.type === 'boss') {
-    const aprilFools = dayjs.utc().isSame(dayjs.utc('04-01', 'MM-DD'), 'day');
+  let furColor: string | undefined;
 
-    // Apply color
-    if (fighter.name === BossName.GoldClaw) {
-      filters = [new AdjustmentFilter({
-        gamma: 1,
-        brightness: aprilFools ? 0.8 : 4,
-        red: aprilFools ? 4 : 1,
-      })];
-    } else if (fighter.name === BossName.EmberFang) {
-      filters = [new AdjustmentFilter({
-        red: aprilFools ? 0.8 : 2.2,
-        green: 0.8,
-        blue: aprilFools ? 6 : 0.8,
-      })];
-    } else if (fighter.name === BossName.Cerberus) {
-      filters = [new AdjustmentFilter({
-        gamma: 1,
-        brightness: 0.37,
-        red: 1.1,
-        blue: 1.02,
-      })];
+  if (boss) {
+    const now = dayjs.utc();
+    const aprilFools = now.month() === 3 && now.date() === 1;
+
+    if (boss.name === BossName.GoldClaw) {
+      furColor = aprilFools ? '#ce4021' : '#f5b438';
+    } else if (boss.name === BossName.EmberFang) {
+      furColor = aprilFools ? '#436def' : '#cf4026';
+    } else if (boss.name === BossName.Cerberus) {
+      furColor = '#422f2c';
     }
   }
 
@@ -85,6 +74,8 @@ const appearance = (fighter: Fighter): FighterAppearance => {
     type: fighter.type,
     name: fighter.name,
     model,
+    furColor,
+    santaHat: christmas,
     team: fighter.team,
     shield: fighter.shield,
     parts: readBodyString(fighter.body || '0'.repeat(11)),
@@ -105,11 +96,13 @@ export class FighterHolder extends PixiFighterHolder {
   declare readonly name: Fighter['name'];
   readonly skills: Fighter['skills'];
 
-  constructor(app: Application, fighter: Fighter, speed: SpeedRef, scale = 1) {
+  constructor(
+    app: Application, fighter: Fighter, speed: SpeedRef, scale = 1, christmas = isChristmas(),
+  ) {
     const boss = fighter.type === 'boss' ? bosses.find(({ name }) => name === fighter.name) : undefined;
     const modelScale = fighter.type === 'pet' && fighter.name === PetName.panther ? 1.5 : boss?.scale ?? 1;
 
-    super(app, appearance(fighter), speed, scale * modelScale);
+    super(app, appearance(fighter, christmas), speed, scale * modelScale);
     this.skills = fighter.skills;
   }
 

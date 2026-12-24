@@ -16,6 +16,7 @@ import { Notifications } from './controllers/Notifications.js';
 import { OAuth } from './controllers/OAuth.js';
 import { Tournaments } from './controllers/Tournaments.js';
 import { Users } from './controllers/Users.js';
+import { christmas } from './controllers/Christmas.js';
 import { ServerState } from './utils/ServerState.js';
 import { Configs } from './controllers/Configs.js';
 import { UserLogs } from './controllers/UserLogs.js';
@@ -63,6 +64,7 @@ export const initRoutes = (server: Express, config: Config, prisma: PrismaClient
   app.patch('/api/user/browser/unban', Users.unbanBrowser(prisma));
   app.patch('/api/user/browser/ban', Users.banBrowser(prisma));
   app.post('/api/user/authenticate', Users.authenticate(prisma));
+  app.patch('/api/user/christmas/:bruteId/:action', christmas(prisma));
   app.patch('/api/user/get-dinorpg-reward', Users.getDinoRpgRewards(prisma));
   app.get('/api/user/:identifier/admin', Users.get(prisma));
   app.get('/api/user/:userId/related-accounts', Users.relatedAccounts(prisma));

@@ -1,0 +1,32 @@
+.brutemas-snow {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  background-image: radial-gradient(circle, #fff 1px, transparent 2px),
+    radial-gradient(circle, #ffffffc0 2px, transparent 3px);
+  background-size: 71px 97px, 131px 149px;
+  animation: brutemas-fall 6s linear infinite;
+}
+.brutemas-arena {
+  position: absolute;
+  box-shadow: inset 0 -7px 4px #effaffcc;
+  overflow: hidden;
+  font-size: 20px;
+}
+.brutemas-arena::after {
+  content: '🛷';
+  position: absolute;
+  top: 16%;
+  left: -12%;
+  animation: brutemas-sleigh 38s linear infinite;
+}
+@keyframes brutemas-fall {
+  to { background-position: 71px 194px, 0 447px; }
+}
+@keyframes brutemas-sleigh {
+  20%, 100% { transform: translateX(600px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brutemas-snow, .brutemas-arena::after { animation: none; }
+}

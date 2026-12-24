@@ -4,6 +4,7 @@ import {
 import {
   Box, Paper, PaperProps, Tooltip, useTheme,
 } from '@mui/material';
+import { isChristmas } from '../../utils/christmas';
 import dayjs from 'dayjs';
 import React from 'react';
 import { Trans, useTranslation } from 'react-i18next';
@@ -27,6 +28,14 @@ export const CellLog = ({
 }: CellLogProps) => {
   const { t } = useTranslation();
   const theme = useTheme();
+  const festive = isChristmas(new Date(log.date));
+  let template = log.template ?? '0';
+
+  if (festive && template === '34') {
+    template = 'naughty';
+  } else if (festive && Number(template) % 4 === 0) {
+    template = 'snowball';
+  }
 
   const getProgressionMessage = () => {
     if (log.type === LogType.lvl) {
@@ -141,7 +150,7 @@ export const CellLog = ({
               >
                 <Text bold color={negativeLogs.includes(log.type) ? 'error.main' : 'success.main'} sx={{ lineHeight: '13px' }}>
                   {combatLogs.includes(log.type)
-                    ? t(`log.fight.${log.template ?? '0'}`, {
+                    ? t(`log.fight.${template}`, {
 
                       winner: log.type === LogType.win ? log.currentBrute.name : log.brute,
                       loser: log.type === LogType.win ? log.brute : log.currentBrute.name,
