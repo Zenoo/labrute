@@ -37,11 +37,6 @@ export const christmas = (prisma: PrismaClient) => async (req: Request, res: Res
 
       return {
         opened: player?.opened ?? false,
-        hidden: player?.hidden ?? false,
-        wins: player?.wins ?? 0,
-        peace: player?.peace ?? false,
-        pet: player?.pet ?? false,
-        miracle: player?.miracle ?? false,
       };
     };
 
