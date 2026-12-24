@@ -348,6 +348,8 @@
   "log.fight.31": "{{loser}} hat den falschen Zeitpunkt gewählt, um sich mit {{winner}} anzulegen.",
   "log.fight.32": "{{loser}} ist auf einen Legostein von {{winner}} getreten.",
   "log.fight.33": "{{winner}} ist {{loser}} auf den Zeiger gegangen.",
+  "log.fight.naughty": "{{winner}} has been removed from Santa's nice list.",
+  "log.fight.snowball": "{{winner}} buried {{loser}} in snowballs.",
   "log.fight.34": "{{winner}} hat {{loser}} gesagt, dass es keinen Weihnachtsmann gibt.",
   "log.fight.35": "{{winner}} hat {{loser}} einen Pfeil ins Knie gejagt.",
   "log.fight.36": "{{winner}} hat {{loser}} den Weg gezeigt.",
@@ -583,5 +585,7 @@
   "title.clan-thread": "Klanthema | {{brand}}",
   "title.clan-post": "Klanbeitrag | {{brand}}",
   "title.clan-post-edit": "Klanbeitrag editieren | {{brand}}",
-  "title.report": "Melden | {{brand}}"
+  "title.report": "Melden | {{brand}}",
+  "christmas.claim": "Claim Christmas Gift",
+  "christmas.claimed": "Merry Brutemas ! Check your notifications to see what Santa has brought you."
 }
