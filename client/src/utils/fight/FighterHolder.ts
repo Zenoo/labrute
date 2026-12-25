@@ -6,8 +6,7 @@ import {
 } from '@labrute/prisma';
 import dayjs from 'dayjs';
 import { isChristmas } from '../christmas';
-import { AdjustmentFilter } from 'pixi-filters/adjustment';
-import { Application, Filter } from 'pixi.js';
+import { Application } from 'pixi.js';
 import {
   Animation, FighterAppearance, FighterHolder as PixiFighterHolder, SpeedRef,
 } from 'labrute-pixi-fighter';
@@ -37,8 +36,6 @@ const appearance = (fighter: Fighter, christmas: boolean): FighterAppearance => 
     dimensionType = 'bear';
   }
 
-  let filters: Filter[] = [];
-
   let furColor: string | undefined;
 
   if (boss) {
@@ -52,21 +49,12 @@ const appearance = (fighter: Fighter, christmas: boolean): FighterAppearance => 
     } else if (boss.name === BossName.Cerberus) {
       furColor = '#422f2c';
     }
-  }
-
-  // Change color for dog2 and dog3
-  if (fighter.type === 'pet') {
+  } else if (fighter.type === 'pet') {
+    // The renderer derives shadows and outlines from the base fur color.
     if (fighter.name === PetName.dog2) {
-      filters = [new AdjustmentFilter({
-        gamma: 1,
-        brightness: 1.1,
-        red: 1.3,
-      })];
+      furColor = '#f45123';
     } else if (fighter.name === PetName.dog3) {
-      filters = [new AdjustmentFilter({
-        brightness: 2.5,
-        red: 0.7,
-      })];
+      furColor = '#ffdf00';
     }
   }
 
@@ -82,7 +70,6 @@ const appearance = (fighter: Fighter, christmas: boolean): FighterAppearance => 
     colors: readColorString(fighter.gender ?? Gender.male, fighter.colors || '0'.repeat(96)),
     width: FIGHTER_WIDTH[dimensionType],
     height: FIGHTER_HEIGHT[dimensionType],
-    filters,
     colorOffset: fighter.type === 'pet' && fighter.name === PetName.panther
       ? {
         r: -82,
