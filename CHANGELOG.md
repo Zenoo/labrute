@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [2.105.1](https://github.com/Zenoo/labrute/compare/labrute-v2.105.0...labrute-v2.105.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* Typo ([0b50b51](https://github.com/Zenoo/labrute/commit/0b50b517a6e3df377790ade34f04004860406894))
+
 ## [2.105.0](https://github.com/Zenoo/labrute/compare/labrute-v2.104.9...labrute-v2.105.0) (2026-12-24)
 
 
