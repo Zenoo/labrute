@@ -151,6 +151,8 @@ export const Christmas = {
           },
         });
       });
+
+      res.send({ success: true });
     } catch (error) {
       sendError(res, error);
     }
