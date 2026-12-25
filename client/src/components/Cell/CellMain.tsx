@@ -1,5 +1,5 @@
 import {
-  BruteRanking, getCalculatedBrute, getFightsLeft, getMaxFightsPerDay,
+  BruteRanking, ChristmasStatus, getCalculatedBrute, getFightsLeft, getMaxFightsPerDay,
   getWinsNeededToRankUp, getXPNeeded,
 } from '@labrute/core';
 import { Lang } from '@labrute/prisma';
@@ -60,7 +60,7 @@ export const CellMain = ({
   const [
     christmasState,
     setChristmasState,
-  ] = useState<Awaited<ReturnType<typeof Server.User.christmas>>>();
+  ] = useState<ChristmasStatus>();
 
   const xpNeededForNextLevel = useMemo(
     () => (brute ? getXPNeeded(brute.level + 1) : 0),
@@ -74,7 +74,7 @@ export const CellMain = ({
 
   // Fetch Christmas state on mount
   useEffect(() => {
-    if (!brute || !isChristmas()) {
+    if (!brute || !owner || !isChristmas()) {
       return undefined;
     }
 
@@ -82,7 +82,7 @@ export const CellMain = ({
 
 
     if (!document.hidden) {
-      Server.User.christmas(brute.id, 'status').then((data) => {
+      Server.User.christmasStatus().then((data) => {
         if (!disposed) {
           setChristmasState(data);
         }
@@ -92,7 +92,7 @@ export const CellMain = ({
     return () => {
       disposed = true;
     };
-  }, [Server.User, Alert, brute]);
+  }, [Server.User, Alert, brute, owner]);
 
   // Rank up
   const rankUp = useCallback(() => {
@@ -130,9 +130,9 @@ export const CellMain = ({
     setChristmasGiftLoading(true);
 
     try {
-      const result = await Server.User.christmas(brute?.id ?? '', 'open');
+      await Server.User.openChristmas(brute.id);
 
-      setChristmasState(result);
+      setChristmasState({ opened: true });
 
       Alert.open('success', t('christmas.claimed'));
 
@@ -300,7 +300,7 @@ export const CellMain = ({
         )}
 
       {/* Christmas */}
-      {isChristmas() && christmasState && !christmasState.opened && (
+      {owner && isChristmas() && christmasState && !christmasState.opened && (
         <Box sx={{ mt: 2 }}>
           <FantasyButton
             color="success"

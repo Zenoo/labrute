@@ -7,6 +7,7 @@ import {
   MultipleAccountCaseReview, MultipleAccountCaseAction, Notification,
   PetName, SecurityAction, SharedBrowser, SharedBrowserExemption, SkillName, Tournament,
   User, UserLog, UserLogType, UserStats, WeaponName,
+  ChristmasPlayer,
 } from '@labrute/prisma';
 import { SkillId } from './brute/skills.js';
 import {
@@ -1173,6 +1174,8 @@ export type GetFingerprintResponse = {
   eventId: string;
   visitorId: string;
 };
+
+export type ChristmasStatus = Pick<ChristmasPlayer, 'opened'>;
 
 /** Here, sabotaged contains the initiative malus. damaged contains the damage malus. */
 export type FightWeapon = Tiered<Weapon> & {

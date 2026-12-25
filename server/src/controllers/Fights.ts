@@ -142,9 +142,7 @@ export const Fights = {
       }
 
       // Simulation collects the achievement result without writing it.
-      const {
-        data: generatedFight, deferredAchievements, winnerHp,
-      } = await generateFightWithRetry({
+      const { data: generatedFight, deferredAchievements } = await generateFightWithRetry({
         prisma,
         team1: { brutes: [brute1] },
         team2: { brutes: [brute2] },

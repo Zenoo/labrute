@@ -1,4 +1,5 @@
 import {
+  ChristmasStatus,
   ExpectedError, getMaxFightsPerDay, getTieredSkills, isUuid,
 } from '@labrute/core';
 import { InventoryItemType, PrismaClient } from '@labrute/prisma';
@@ -10,74 +11,94 @@ import { sendError } from '../utils/sendError.js';
 import { ServerState } from '../utils/ServerState.js';
 import { translate } from '../utils/translate.js';
 
-export const christmas = (prisma: PrismaClient) => async (req: Request, res: Response) => {
-  try {
-    const user = await auth(prisma, req);
-    const { bruteId, action } = req.params;
-    const now = new Date();
-    const year = getChristmasYear(now);
-    const invalid = new ExpectedError(translate('invalidParameters', user));
+export const Christmas = {
+  status: (prisma: PrismaClient) => async (req: Request, res: Response<ChristmasStatus>) => {
+    try {
+      const user = await auth(prisma, req);
+      const now = new Date();
+      const year = getChristmasYear(now);
 
-    if (year === null
-      || !bruteId || !isUuid(bruteId) || !action || !['status', 'open'].includes(action)) {
-      throw invalid;
-    }
+      if (!year) {
+        throw new ExpectedError(translate('unauthorized', user));
+      }
 
-    const userId = user.id;
+      const userId = user.id;
 
-    const where = {
-      year_userId: {
-        year,
-        userId,
-      },
-    };
-
-    const status = async () => {
-      const player = await prisma.christmasPlayer.findUnique({ where });
-
-      return {
-        opened: player?.opened ?? false,
-      };
-    };
-
-    if (action === 'status') {
-      res.send(await status());
-
-      return;
-    }
-
-    const modifiers = await ServerState.getModifiers(prisma);
-
-    await prisma.$transaction(async (tx) => {
-      await lock.User(tx, userId);
-
-      // Arena persistence locks the brute before updating Christmas progress.
-      const brutes = action === 'open'
-        ? await lock.OwnedBrutes(tx, userId, ['skills', 'lastFight', 'fightsLeft', 'eventId'])
-        : [];
-
-      const player = await tx.christmasPlayer.upsert({
-        where,
-        create: {
-          year,
-          userId,
+      const player = await prisma.christmasPlayer.findUnique({
+        where: {
+          year_userId: {
+            year,
+            userId,
+          },
         },
-        update: {},
+        select: {
+          opened: true,
+        },
       });
 
-      if (action === 'open') {
+      res.send({
+        opened: player?.opened ?? false,
+      });
+    } catch (error) {
+      sendError(res, error);
+    }
+  },
+  open: (prisma: PrismaClient) => async (req: Request, res: Response) => {
+    try {
+      const user = await auth(prisma, req);
+      const now = new Date();
+      const year = getChristmasYear(now);
+
+      if (!year) {
+        throw new ExpectedError(translate('unauthorized', user));
+      }
+
+      const { bruteId } = req.params;
+
+      if (!bruteId || !isUuid(bruteId)) {
+        throw new ExpectedError(translate('invalidParameters', user));
+      }
+
+      const userId = user.id;
+
+      await prisma.$transaction(async (tx) => {
+        await lock.User(tx, userId);
+
+        // Locks the brutes before rewarding.
+        const brutes = await lock.OwnedBrutes(tx, userId, ['skills', 'lastFight', 'fightsLeft', 'eventId']);
+
+        if (!brutes.some((brute) => brute.id === bruteId)) {
+          throw new ExpectedError(translate('invalidParameters', user));
+        }
+
+        const player = await tx.christmasPlayer.upsert({
+          where: {
+            year_userId: {
+              year,
+              userId,
+            },
+          },
+          create: {
+            year,
+            userId,
+          },
+          update: {},
+        });
+
         if (player.opened) {
           throw new ExpectedError(translate('alreadyClaimed', user));
         }
 
-        if (!brutes.some((brute) => brute.id === bruteId)) {
-          throw invalid;
-        }
-
         await tx.christmasPlayer.update({
-          where,
+          where: {
+            year_userId: {
+              year,
+              userId,
+            },
+          },
           data: { opened: true },
         });
+
         await tx.user.update({
           where: { id: userId },
           data: { gold: { increment: 250 } },
@@ -109,7 +130,7 @@ export const christmas = (prisma: PrismaClient) => async (req: Request, res: Res
             ? brute.fightsLeft
             : getMaxFightsPerDay({
               ...brute,
-              skills: getTieredSkills(brute, modifiers),
+              skills: getTieredSkills(brute, await ServerState.getModifiers(prisma)),
             });
 
           await tx.brute.update({
@@ -129,15 +150,9 @@ export const christmas = (prisma: PrismaClient) => async (req: Request, res: Res
             message: translate('christmas.claimed', user),
           },
         });
-
-        return;
-      }
-    });
-
-    res.send({
-      ...await status(),
-    });
-  } catch (error) {
-    sendError(res, error);
-  }
+      });
+    } catch (error) {
+      sendError(res, error);
+    }
+  },
 };
