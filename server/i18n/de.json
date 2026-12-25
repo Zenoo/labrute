@@ -15,7 +15,7 @@
   "destinyChoiceNotFound": "Auswahl im Schicksal nicht gefunden",
   "slowDown": "Wooow, immer langsam mit dem Klicken!",
   "cannotDeleteSameDay": "Du kannst dein Konto nicht am Tag seiner Erstellung löschen",
-  "deleteAccountSignInRequired": "Sign in again before deleting an account.",
+  "deleteAccountSignInRequired": "Du musst dich anmelden, bevor du ein Konto löschen kannst.",
   "cannotSacrificeSameDay": "Du kannst deinen Brutalo nicht am Tag seiner Erstellung opfern",
   "cannotSacrificeClanMaster": "Der Klanführer kann nicht geopfert werden",
   "missingName": "Name fehlt",
