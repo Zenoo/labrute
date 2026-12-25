@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [2.105.2](https://github.com/Zenoo/labrute/compare/labrute-v2.105.1...labrute-v2.105.2) (2026-12-25)
+
+
+### Bug Fixes
+
+* Improved snow effect ([64d14c9](https://github.com/Zenoo/labrute/commit/64d14c97dd62bb39dd51b87d44d758b6724b225c))
+* Prevent christmas open route hang ([4bc2001](https://github.com/Zenoo/labrute/commit/4bc20017d854fd1e9d5fee1b41e929d7d43f4e05))
+* Refactor christmas handlers ([0c1357b](https://github.com/Zenoo/labrute/commit/0c1357be5100ad78c09e7689d7e008303a9a70f6))
+* Use fur color instead of filters for different dog types ([c2547dc](https://github.com/Zenoo/labrute/commit/c2547dcb2c92a72eed285c773402fc6a1eeb0373))
+
 ## [2.105.1](https://github.com/Zenoo/labrute/compare/labrute-v2.105.0...labrute-v2.105.1) (2026-12-25)
 
 
