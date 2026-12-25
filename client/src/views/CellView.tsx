@@ -38,6 +38,7 @@ import { CellMobileView } from './mobile/CellMobileView';
 import { useServer } from '../hooks/useServer';
 import { catchError } from '../utils/catchError';
 import { isChristmas } from '../utils/christmas';
+import { ChristmasSnow } from '../components/ChristmasSnow';
 
 /**
  * CellView component
@@ -274,7 +275,7 @@ export const CellView = () => {
   );
 
   return brute && <>
-    {isChristmas() && <div className="brutemas-snow" />}
+    {isChristmas() && <ChristmasSnow />}
     {smallScreen
       ? (
         <>

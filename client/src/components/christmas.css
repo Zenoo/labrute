@@ -1,13 +1,91 @@
-.brutemas-snow {
+/* no background: the snow sits on whatever is behind the stage */
+.snow-stage {
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 4;
-  background-image: radial-gradient(circle, #fff 1px, transparent 2px),
-    radial-gradient(circle, #ffffffc0 2px, transparent 3px);
-  background-size: 71px 97px, 131px 149px;
-  animation: brutemas-fall 6s linear infinite;
+  overflow: hidden;
 }
+
+/* each flake is a column as tall as the stage; the dot rides on top of it */
+.flake {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--size);
+  animation: fs-fall linear infinite;
+  animation-duration: calc(var(--fall) * var(--speed) * var(--pace, 1));
+  animation-delay: calc(var(--fall) * var(--speed) * var(--pace, 1) * var(--start) * -1);
+}
+
+/* the visible flake, which sways on its own clock */
+.flake::before {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: #ffffff;
+  opacity: var(--glow, 1);
+  box-shadow: 0 0 4px 1px rgba(96, 132, 184, .8), 0 1px 2px rgba(40, 70, 120, .35);
+  animation: fs-sway ease-in-out infinite alternate;
+  animation-duration: var(--sway);
+  animation-delay: calc(var(--sway) * var(--start) * -2);
+}
+
+/* depth: every third flake is far, middle or near */
+.flake:nth-child(3n+1) { --size: 3px; --glow: .6;  --fall: 15s;   --sway: 4.2s; }
+.flake:nth-child(3n+2) { --size: 5px; --glow: .85; --fall: 10.5s; --sway: 3.4s; }
+.flake:nth-child(3n)   { --size: 8px; --glow: 1;   --fall: 7.5s;  --sway: 2.7s; }
+
+/* ten columns across */
+.flake:nth-child(10n+1) { left: 3%; }
+.flake:nth-child(10n+2) { left: 13%; }
+.flake:nth-child(10n+3) { left: 22%; }
+.flake:nth-child(10n+4) { left: 32%; }
+.flake:nth-child(10n+5) { left: 41%; }
+.flake:nth-child(10n+6) { left: 51%; }
+.flake:nth-child(10n+7) { left: 60%; }
+.flake:nth-child(10n+8) { left: 70%; }
+.flake:nth-child(10n+9) { left: 79%; }
+.flake:nth-child(10n)   { left: 89%; }
+
+/* a speed and a small nudge, every fourth flake */
+.flake:nth-child(4n+1) { --speed: 1; }
+.flake:nth-child(4n+2) { --speed: 1.17; margin-left: 3%; }
+.flake:nth-child(4n+3) { --speed: .88;  margin-left: -2%; }
+.flake:nth-child(4n)   { --speed: 1.08; margin-left: 5%; }
+
+/* where in its fall each flake starts, every seventh */
+.flake:nth-child(7n+1) { --start: .05; }
+.flake:nth-child(7n+2) { --start: .62; }
+.flake:nth-child(7n+3) { --start: .31; }
+.flake:nth-child(7n+4) { --start: .87; }
+.flake:nth-child(7n+5) { --start: .44; }
+.flake:nth-child(7n+6) { --start: .18; }
+.flake:nth-child(7n)   { --start: .73; }
+
+/* fading at both ends hides the clip line when the stage has no edge */
+@keyframes fs-fall {
+  from { transform: translateY(0); opacity: 0; }
+  10%  { opacity: 1; }
+  88%  { opacity: 1; }
+  to   { transform: translateY(calc(100% + 12px)); opacity: 0; }
+}
+
+@keyframes fs-sway {
+  from { transform: translateX(-160%); }
+  to   { transform: translateX(160%); }
+}
+
+/* paused, not removed, so the snow stays on the stage */
+@media (prefers-reduced-motion: reduce) {
+  .flake,
+  .flake::before { animation-play-state: paused; }
+}
+
 .brutemas-arena {
   position: absolute;
   box-shadow: inset 0 -7px 4px #effaffcc;
@@ -21,12 +99,6 @@
   left: -12%;
   animation: brutemas-sleigh 38s linear infinite;
 }
-@keyframes brutemas-fall {
-  to { background-position: 71px 194px, 0 447px; }
-}
 @keyframes brutemas-sleigh {
   20%, 100% { transform: translateX(600px); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .brutemas-snow, .brutemas-arena::after { animation: none; }
 }
